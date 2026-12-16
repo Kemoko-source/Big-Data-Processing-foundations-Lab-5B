@@ -1,0 +1,19 @@
+# Secrets: only ever in .env, never committed.
+.env
+
+# Personal working files, not deliverables: course notes and AI assistant context.
+/CLAUDE.md
+/.vscode/
+
+# Raw feed written by event_generator.py: evidence, regenerated, never edited by us.
+landing/
+
+# Spark streaming checkpoints and local scratch state.
+checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Python and notebook caches.
+__pycache__/
+.ipynb_checkpoints/
