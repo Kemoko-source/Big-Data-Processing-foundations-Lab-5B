@@ -2,13 +2,13 @@
 # diagnose.sh <label> [folder in the container] [--min-seq N] [--max-seq N]: run the read-only feed checks
 # (jobs/diagnosis/diagnose.py) and save the output, stamped with the container's limits,
 # the UTC time, the file count and what else was running, to evidence/diagnosis/<label>.txt.
-# Default folder: the landing folder (/opt/kloudkart/landing). Stop the generator first.
+# Default folder: the repo's landing/ as mounted read-only at /opt/kloudkart/landing_host (the dev run and normal run 1).
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 label="${1:?usage: ./scripts/diagnose.sh <label> [folder in the container]}"
-folder="${2:-/opt/kloudkart/landing}"
+folder="${2:-/opt/kloudkart/landing_host}"   # the repo's landing/, read-only (LANDING_DIR is now a volume)
 shift $(( $# >= 2 ? 2 : 1 ))   # anything after the folder goes to diagnose.py (--min-seq/--max-seq)
 mkdir -p evidence/diagnosis
 out="evidence/diagnosis/$label.txt"

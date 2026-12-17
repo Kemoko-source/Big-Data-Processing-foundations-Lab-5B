@@ -1,0 +1,29 @@
+# listing benchmark, 2026-12-17T15:17:03Z. Spark container 2 CPU / 4 GB, local[2]; no streaming job running (live_v1 stopped 15:16:41Z); nothing else running. /opt/kloudkart/landing/live = Windows bind mount (9p); /tmp/listing_bench = a copy of the same 598 files on the container's own filesystem (overlay on the WSL2 VM's ext4, like a Docker volume).
+run 0 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4923 ms python_scandir=480 ms
+run 0 /tmp/listing_bench: files=598 hadoop_listStatus=954 ms python_scandir=3 ms
+run 0 /opt/kloudkart/landing: files=459 hadoop_listStatus=3413 ms python_scandir=506 ms
+run 1 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4748 ms python_scandir=469 ms
+run 1 /tmp/listing_bench: files=598 hadoop_listStatus=743 ms python_scandir=2 ms
+run 1 /opt/kloudkart/landing: files=459 hadoop_listStatus=2289 ms python_scandir=372 ms
+run 2 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4730 ms python_scandir=545 ms
+run 2 /tmp/listing_bench: files=598 hadoop_listStatus=800 ms python_scandir=4 ms
+run 2 /opt/kloudkart/landing: files=459 hadoop_listStatus=2445 ms python_scandir=610 ms
+run 3 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=6072 ms python_scandir=520 ms
+run 3 /tmp/listing_bench: files=598 hadoop_listStatus=891 ms python_scandir=2 ms
+run 3 /opt/kloudkart/landing: files=459 hadoop_listStatus=2257 ms python_scandir=329 ms
+run 4 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=5436 ms python_scandir=529 ms
+run 4 /tmp/listing_bench: files=598 hadoop_listStatus=742 ms python_scandir=2 ms
+run 4 /opt/kloudkart/landing: files=459 hadoop_listStatus=2553 ms python_scandir=348 ms
+run 5 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=5147 ms python_scandir=578 ms
+run 5 /tmp/listing_bench: files=598 hadoop_listStatus=734 ms python_scandir=2 ms
+run 5 /opt/kloudkart/landing: files=459 hadoop_listStatus=2386 ms python_scandir=350 ms
+run 6 /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4903 ms python_scandir=719 ms
+run 6 /tmp/listing_bench: files=598 hadoop_listStatus=671 ms python_scandir=2 ms
+run 6 /opt/kloudkart/landing: files=459 hadoop_listStatus=2223 ms python_scandir=351 ms
+median /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4923 ms python_scandir=529 ms (n=7)
+median /tmp/listing_bench: files=598 hadoop_listStatus=743 ms python_scandir=2 ms (n=7)
+median /opt/kloudkart/landing: files=459 hadoop_listStatus=2386 ms python_scandir=351 ms (n=7)
+# listing benchmark v2 (listStatus timed alone), 2026-12-17T15:18:32Z. Same setup as above: Spark container 2 CPU / 4 GB, local[2], no streaming job, nothing else running.
+median /opt/kloudkart/landing/live: files=598 hadoop_listStatus=4655 ms python_scandir=495 ms (n=7)
+median /tmp/listing_bench: files=598 hadoop_listStatus=16 ms python_scandir=2 ms (n=7)
+median /opt/kloudkart/landing: files=461 hadoop_listStatus=1795 ms python_scandir=395 ms (n=7)

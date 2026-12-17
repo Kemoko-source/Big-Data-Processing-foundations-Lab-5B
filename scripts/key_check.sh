@@ -11,8 +11,8 @@ cd "$(dirname "$0")/.."
 label="${1:?usage: ./scripts/key_check.sh <label>}"
 mkdir -p evidence/diagnosis
 out="evidence/diagnosis/$label.txt"
-args=(--run-folder /opt/kloudkart/landing --run-seq 63-461
-      --replay-folder /opt/kloudkart/landing/replay_test --window-seq 233-461)
+args=(--run-folder /opt/kloudkart/landing_host --run-seq 63-461
+      --replay-folder /opt/kloudkart/landing_host/replay_test --window-seq 233-461)
 
 {
     echo "# key check $label: started $(date -u +%Y-%m-%dT%H:%M:%SZ), ${args[*]}"

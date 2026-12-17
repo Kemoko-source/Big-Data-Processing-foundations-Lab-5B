@@ -20,3 +20,11 @@ services:
         source: ./resources Module 5B/event_generator.py
         target: /opt/kloudkart/event_generator.py
         read_only: true
+      # The repo's landing/ (dev run, normal run 1, replay_test/, live/ = live run 1), kept on
+      # the Windows folder as evidence and mounted read-only so the diagnosis checks still
+      # reproduce. The job's own landing folder is LANDING_DIR, a Docker volume since the
+      # listing measurement (evidence/listing/listing_bench.txt).
+      - type: bind
+        source: ./landing
+        target: /opt/kloudkart/landing_host
+        read_only: true

@@ -1,0 +1,19 @@
+# live run 2 latency summary, made 2026-12-17T15:43:52Z
+# measured on: Spark container 2 CPU / 4 GB (cgroup cpu.max 200000 100000, memory.max 4294967296), local[2], trigger 5 s; landing on the Docker volume spark_landing (ext4 in the WSL2 VM); checkpoints still on the Windows bind mount (9p). Generator in its own one-off container (own 2 CPU / 4 GB cgroup). PostgreSQL 16 container (no limit set). Host i7-10510U 4C/8T, 31.8 GiB, Docker Desktop WSL2 VM 8 CPU / 15.5 GiB. Also running: the probe (1 s polls). File times and commit times both come from the VM clock: no host clock offset.
+files measured: 400, first landed 2026-12-17T15:22:48Z, last landed 2026-12-17T15:42:47Z
+landed-to-queryable, probe (seconds): n= 400  median=  6.22  p95= 10.07  p99= 11.14  max= 16.81
+landed-to-commit, job (seconds):      n= 400  median=  5.74  p95=  9.54  p99= 10.68  max= 16.68
+files over 30 s (probe): 0
+
+by 5-minute slice of landing time (probe seconds):
+  minutes   0-  5: n= 100  median=  4.57  p95=  7.79  p99= 16.81  max= 16.81
+  minutes   5- 10: n= 100  median=  4.47  p95=  9.27  p99= 10.29  max= 10.29
+  minutes  10- 15: n= 100  median=  7.61  p95= 10.19  p99= 11.14  max= 11.14
+  minutes  15- 20: n= 100  median=  7.84  p95=  9.98  p99= 11.76  max= 11.76
+
+batches with files: 239; files per batch: n= 239  median=  2.00  p95=  2.00  p99=  2.00  max=  5.00
+batch write time (s): n= 239  median=  0.92  p95=  1.56  p99=  2.16  max= 11.04
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+batches whose trigger ran over 5 s (Spark WARN ProcessingTimeExecutor 'falling behind'):
+64

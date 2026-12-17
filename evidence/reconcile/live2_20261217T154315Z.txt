@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-17T15:43:15Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema live2; streams live2_v1 <- /opt/kloudkart/landing/live2
+# files on disk 400, lines on disk 32048; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# live2_v1: 239 batches; ledger files 400, lines 32048, data 31657, keyed 31475, new sources 31247, new events 31000, quarantined 182
+PASS  R4 live2_v1: ledger totals that differ from batch_files: 0
+PASS  R5 live2_v1: ledger totals that differ from the tables: 0
+PASS  R6 live2_v1: missing batch ids in 0..238: 0
+PASS  R7 events without the source row of their first file: 0
+# events 31000, scoreboard total 31000; purchase events 868, scoreboard purchases 868
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-17T15:43:46Z

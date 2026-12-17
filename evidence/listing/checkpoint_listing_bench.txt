@@ -1,0 +1,4 @@
+# checkpoint listing benchmark, 2026-12-17T15:44:19Z. Spark container 2 CPU / 4 GB, local[2]. live2_v1 job still running (idle: no new files); nothing else. offsets/ of live2_v1 on the Windows bind mount (9p) vs a copy on the container filesystem. Entries include the .crc files.
+median /opt/kloudkart/checkpoints/live2_v1/offsets: files=101 hadoop_listStatus=1899 ms python_scandir=4 ms (n=7)
+median /tmp/ckpt_bench/offsets: files=101 hadoop_listStatus=6 ms python_scandir=0 ms (n=7)
+median /opt/kloudkart/checkpoints/live2_v1/commits: files=101 hadoop_listStatus=2068 ms python_scandir=4 ms (n=7)
