@@ -1,0 +1,297 @@
+# Runbook: Kloud Kart live shopper activity (Lab 05B)
+
+> DRAFT, 17 Dec 2026, written before the drills. Items marked **[DECISION]** are open and must
+> be filled in by the pipeline owner before the drills; nothing else in this file is a guess:
+> every command below was run on 17 Dec (section 8).
+
+For an on-call teammate who has never seen the code. Every command runs from the repo root in
+Git Bash. Folders given to the scripts are paths **inside the Spark container**
+(`/opt/kloudkart/...`); on this machine `/opt/kloudkart/landing` is the repo's `landing/`.
+
+## 1. What runs, and where
+
+- **Two containers**, started with `./scripts/dc.sh up -d`:
+  - `kk05b-spark-1`: the streaming job runs here. Limits 2 CPU, 4 GB. Spark UI at
+    http://localhost:4042 while a job runs.
+  - `kloudkart_analytics`: PostgreSQL 16, the analytics database.
+- **One job per stream.** A stream is one watched folder, one PostgreSQL schema and one stream
+  name. The stream name names the checkpoint folder (`checkpoints/<stream>/`) and the rows the
+  job writes to `batch_ledger`.
+- **The live stream:** folder `/opt/kloudkart/landing/live`, schema `shopper`, stream `live_v1`.
+  **[DECISION]** confirm these names before the drills.
+- **What the job does:** it watches the folder and picks up each new `events_*.csv`, about every
+  5 s. It cleans each batch of files and writes it to PostgreSQL **in one transaction**: the
+  whole batch is stored or none of it is.
+- **Tables** (all in the stream's schema):
+
+  | Table | Holds |
+  |---|---|
+  | `events` | one row per shopper event |
+  | `event_sources` | every file each event arrived in |
+  | `quarantine` | every line the job could not use, with the reason |
+  | `batch_files` | one row per file loaded, with its landing time |
+  | `batch_ledger` | one row per committed batch |
+  | `scoreboard` | views, cart adds and purchases per category per minute |
+
+- **`landing/` is evidence.** Never edit, move, rename or delete anything in it. The job only
+  reads it.
+- **Logs:**
+  - `logs/<stream>.log`: one line per batch, starting `# <UTC time> batch N:`.
+  - Spark's own warnings, in the same file.
+
+## 2. Start, stop and check
+
+**Start:**
+
+```bash
+./scripts/start_job.sh shopper live_v1 /opt/kloudkart/landing/live
+```
+
+- Returns at once; the job keeps running after the terminal closes.
+- Refuses to start a second copy of the same stream.
+- Creates any missing table first, which is safe to repeat.
+- The job needs about 10 to 15 s to start, plus the time to list the folder: 2 to 8 s for 459
+  files on 17 Dec.
+
+**Stop:**
+
+```bash
+./scripts/stop_job.sh live_v1
+```
+
+- Sends a normal stop, waits up to 60 s, then forces it.
+- A batch being written when the job stops is rolled back by PostgreSQL, never half-stored
+  (section 5).
+- Safe to run when nothing is running.
+
+**Check:**
+
+```bash
+./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live
+```
+
+It prints three things:
+- `process=running` or `process=NOT_RUNNING`
+- one freshness line: `state=FRESH`, `STALE` or `UNKNOWN`, with the numbers behind it
+- the last batch lines of the log
+
+Exit codes: 0 running and fresh, 1 stale, 2 the check itself failed, 3 not running.
+
+| Field | Meaning |
+|---|---|
+| `pending` | files in the folder the job has not stored yet |
+| `oldest_pending_wait_s` | how long the oldest of them has waited since it landed |
+| `recent_worst_landed_to_commit_s` | slowest landing-to-stored time among files stored in the last 120 s |
+| `since_last_commit_s` | seconds since the last batch was stored |
+| `state=STALE` | either wait above is over 30 s (the freshness target) |
+
+**Check the whole stream against the files on disk** (section 6):
+
+```bash
+./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing/live
+```
+
+**Containers and database:**
+
+```bash
+./scripts/dc.sh ps                          # both containers Up, the database (healthy)
+./scripts/psql.sh -c "SELECT 1"             # the database answers
+```
+
+## 3. Healthy, stuck or dead
+
+| Sign | Healthy | Stuck | Dead |
+|---|---|---|---|
+| `job_status.sh` | `process=running`, `state=FRESH` | `process=running`, `state=STALE`, and `pending` or `oldest_pending_wait_s` keeps growing between two checks a minute apart | `process=NOT_RUNNING` (exit 3) |
+| Log | a `batch N:` line every few seconds while files arrive | no new `batch` line for over 2 min while files arrive, or the same error repeating | last lines show an error, or a `refused:` line (section 7) |
+| Database | `SELECT 1` answers | `SELECT 1` hangs or fails: the job cannot store anything | |
+
+**Not a fault:**
+- Right after a start or restart, the first batch reads every file not yet stored. It can stay
+  `STALE` until that batch is stored and the 120 s window has passed.
+- A test run over an old folder shows `STALE` because its files landed hours ago.
+
+**If it is stuck:**
+1. Read the last 50 lines of `logs/<stream>.log`.
+2. Check the database answers (`SELECT 1`).
+3. Stop the job, then start it again (section 2).
+4. If it is still stuck after one restart, escalate (section 4).
+
+**If it is dead:** follow section 5.
+
+## 4. When the freshness alert fires
+
+**[DECISION]** These are not yet decided:
+- the channel (Mailpit email, webhook or log)
+- the threshold (the target is 30 s from landing to stored)
+- the check interval, and how often a firing alert repeats
+- who receives it first, and who they escalate to
+
+First steps for whoever receives it:
+
+1. Run `./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live`.
+2. If it shows `process=NOT_RUNNING`: the job is dead. Follow section 5.
+3. If it shows `process=running` and `state=STALE`: compare `pending` with a check one minute
+   later.
+   - **Falling:** the job is catching up, for example after a restart or a burst of files.
+     Keep watching until `state=FRESH`.
+   - **Not falling:** the job is stuck. Follow section 3.
+4. If it shows `state=UNKNOWN`: the check itself failed, usually because the database is down.
+   Check the containers and the database (section 2).
+5. If it shows `state=FRESH`: the alert has cleared.
+6. Tell **[DECISION: who, e.g. Nana's analyst]** when the numbers were not fresh, and for how
+   long. `recent_worst_landed_to_commit_s` and the log's batch lines give the times.
+
+## 5. The job died mid-batch (drill 1)
+
+**What a stopped job leaves behind:**
+- The job stores a batch in **one PostgreSQL transaction**. If the job dies before that
+  transaction commits, PostgreSQL rolls it back. No events, scoreboard counts or ledger row of
+  that batch are left.
+- Spark writes `checkpoints/<stream>/offsets/N` when it **plans** batch N (which files) and
+  `checkpoints/<stream>/commits/N` when the batch is **finished**.
+- On restart, Spark runs again any planned batch that has no `commits/N`, **with the same
+  files**.
+- The job first checks `batch_ledger`. If batch N is already there (the job died after the
+  database commit but before Spark wrote `commits/N`), it logs
+  `batch N: already in batch_ledger, skipped`.
+- Even without that check, every insert ignores rows already stored. A re-run batch cannot add
+  an event or a scoreboard count twice.
+
+**Steps:**
+
+1. **Confirm it is dead:** `./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live`
+   shows `process=NOT_RUNNING`. Note the time (UTC).
+2. **Find what was in flight.** Do not change anything in `checkpoints/`.
+
+   ```bash
+   ls checkpoints/live_v1/offsets checkpoints/live_v1/commits     # planned vs finished batches
+   ./scripts/psql.sh -c "SELECT max(batch_id), max(committed_at) FROM shopper.batch_ledger WHERE stream_name = 'live_v1'"
+   tail -5 logs/live_v1.log
+   ```
+
+   - Highest `offsets` number = highest `commits` number: no batch was in flight.
+   - `offsets` has N and `commits` does not, and the ledger's max is N − 1: batch N was being
+     written and was rolled back. Its files are listed in `checkpoints/live_v1/sources/0/`, on
+     the lines with `"batchId":N`.
+   - `offsets` has N, `commits` does not, and the ledger's max is N: batch N reached the
+     database. Spark will skip it on restart.
+3. **Restart under the same stream name:**
+   `./scripts/start_job.sh shopper live_v1 /opt/kloudkart/landing/live`.
+4. **Watch it catch up:** run `job_status.sh` every minute until `state=FRESH`. The log shows
+   batch N run again (or skipped), then new batches.
+5. **Prove nothing was lost or counted twice:**
+   `./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing/live --grace 30`. Every
+   check must PASS and the last line must be `# RECONCILED`. The output is saved in
+   `evidence/reconcile/`. `--grace 30` reports files that landed in the last 30 s as pending,
+   not missing, because the job is running.
+6. Keep `logs/live_v1.log`, the reconcile output and the step 2 output for the post-mortem.
+
+## 6. What `reconcile.sh` proves
+
+It reads the files on disk and the tables. It changes nothing.
+
+| Check | Must be 0 |
+|---|---|
+| R1 | files on disk never stored, or stored files gone from disk |
+| R2 | stored files whose line count or landing time differs from disk now (a file read while it was still being written) |
+| R3 | per file: data lines ≠ event copies + quarantined lines |
+| R4, R5 | the ledger's totals differ from `batch_files` and the tables |
+| R6 | missing batch numbers |
+| R7 | events without the source row of the file they first arrived in |
+| R8 | scoreboard cells that differ from a recount of `events` |
+
+**If a check fails:**
+- Do not restart or delete anything. Save the output.
+- **R2 failing:** a file was read half-written. **[DECISION]** what to do: re-read under a new
+  stream name (section 7) or reload that file.
+- Any other check failing: escalate.
+
+## 7. Deleting a checkpoint
+
+**Facts:**
+- The checkpoint records which files the stream has read. It is the job's own folder, not
+  evidence.
+- Without it, the job reads every file in the folder again.
+- Re-reading is safe for the numbers. Measured on 17 Dec, 2 CPU / 4 GB: re-reading 459 files
+  under a new stream name stored 0 new events, 0 new sources and 0 scoreboard changes, and
+  reconciled.
+- Re-reading costs time, and the job is `STALE` until it catches up: 45 s from the start
+  command to the batch being stored, 17.9 s of it the batch itself.
+- The job **refuses to start** if the checkpoint is missing but `batch_ledger` already has rows
+  for that stream name. It logs `refused: ... Start under a new stream name`. Batch numbers
+  restart at 0 with a new checkpoint, so reusing the name would make the job skip new files as
+  "already stored".
+
+**Never:**
+- delete a checkpoint while its job is running
+- delete a checkpoint and restart under the same stream name (the job refuses)
+- delete or edit single files inside a checkpoint
+
+**When it is safe** (corrupt checkpoint, or a change it cannot absorb):
+
+1. Stop the job: `./scripts/stop_job.sh live_v1`.
+2. Move the checkpoint aside; do not delete it yet:
+   `mv checkpoints/live_v1 checkpoints/retired_live_v1_$(date -u +%Y%m%dT%H%M%SZ)`.
+3. Start under the next stream name:
+   `./scripts/start_job.sh shopper live_v2 /opt/kloudkart/landing/live`.
+4. When it is `FRESH`, reconcile both names:
+   `./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing/live live_v2=/opt/kloudkart/landing/live --grace 30`.
+5. Delete the retired folder only after step 4 shows `# RECONCILED`, and the post-mortem has
+   what it needs from it.
+
+## 8. A change the checkpoint cannot absorb (drill 2)
+
+Facts about this design:
+- The scoreboard is a **PostgreSQL table**, not Spark state. The checkpoint holds only which
+  files were read (`state/` does not exist in it).
+- The scoreboard can be rebuilt at any time from `events`, which hold every stored event once.
+  Check R8 compares the two.
+- Two ways to ship the change:
+  - keep the checkpoint and stream name, and change only the table and the code that fills it
+  - or move to a new stream name (section 7)
+
+**[DECISION]** Which way, and why, goes in the ADR for the drill. The exact change is given on
+the day.
+
+Steps common to both:
+
+1. Stop the job (`stop_job.sh`). Record `max(batch_id)` from `batch_ledger` and the time. This
+   is the cut-over point.
+2. Add the new table in a new numbered file in `sql/`, so it is created by committed SQL. Apply
+   it with `./scripts/apply_sql.sh shopper`.
+3. Rebuild the new table from `events` in one transaction while the job is stopped. Then the
+   history for the day so far comes from the raw events, not from re-reading files.
+4. Change the job's code, then start it (section 2 or section 7).
+5. Prove the switch-over counted nothing twice and skipped nothing:
+   - the reconcile passes
+   - the new table equals a recount from `events`, both at the cut-over and after new batches
+   - the events stored after the cut-over raised the new table by exactly their own counts
+
+## 9. Who owns what
+
+- Pipeline owner: Kemoko.
+- First responder to the alert, and their back-up: **[DECISION]**.
+- Who tells Nana's analyst when numbers were stale or wrong: **[DECISION]**.
+
+## 10. How this runbook was tested (17 Dec 2026)
+
+Tests used a throwaway schema `test_ops`, the frozen dev feed (`landing/`, 459 files), and Spark
+at 2 CPU / 4 GB, `local[2]`. Evidence is in `evidence/runbook_test/test_ops.log` and
+`evidence/reconcile/test_ops_20261217T135949Z.txt`.
+
+| Step | Result |
+|---|---|
+| `start_job.sh` | started; a second start of the same stream was refused |
+| `stop_job.sh` | stopped twice while batch 0 was being written; no ledger row; `offsets/0` without `commits/0` |
+| Restart | batch 0 ran again and was stored once |
+| Restart with nothing new | no new batch |
+| `job_status.sh` | exit 1 (stale) while running over the old folder, exit 3 when stopped |
+| Checkpoint deleted, restart under the same name | refused |
+| Restart as `test_ops_v2` | re-read every file, stored nothing new |
+| `reconcile.sh` over both names | `# RECONCILED` |
+
+Not yet tested:
+- a stop **during** the database commit
+- the alert (not built yet)
+- following this runbook cold, by someone other than its author

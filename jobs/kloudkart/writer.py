@@ -121,6 +121,14 @@ def is_committed(schema: str, stream: str, batch_id: int) -> bool:
         return cur.fetchone() is not None
 
 
+def ledger_has_stream(schema: str, stream: str) -> bool:
+    """True if any batch of this stream is already committed (used at start-up)."""
+    with psycopg.connect() as conn:
+        cur = _begin(conn, schema)
+        cur.execute("SELECT 1 FROM batch_ledger WHERE stream_name = %s LIMIT 1", (stream,))
+        return cur.fetchone() is not None
+
+
 def write_batch(schema: str, stream: str, batch_id: int, rows, started_at: dt.datetime) -> dict:
     """rows: an iterable of tuples in STAGE_COLUMNS order (all text or None)."""
     params = {"stream": stream, "batch": batch_id}

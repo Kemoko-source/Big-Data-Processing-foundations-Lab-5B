@@ -1,4 +1,4 @@
-# reconcile: started 2026-12-17T13:21:36Z
+# reconcile: started 2026-12-17T14:00:57Z
 # limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
 # schema test_root; streams test_root_v1 <- /opt/kloudkart/landing, test_replay_v1 <- /opt/kloudkart/landing/replay_test
 # files on disk 688, lines on disk 55209; grace 0s
@@ -19,4 +19,4 @@ PASS  R7 events without the source row of their first file: 0
 # events 35519, scoreboard total 35519; purchase events 991, scoreboard purchases 991
 PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
 # RECONCILED
-# reconcile: ended 2026-12-17T13:22:30Z
+# reconcile: ended 2026-12-17T14:01:33Z

@@ -17,3 +17,5 @@ derby.log
 # Python and notebook caches.
 __pycache__/
 .ipynb_checkpoints/
+# Job logs (copies kept as evidence go under evidence/).
+logs/

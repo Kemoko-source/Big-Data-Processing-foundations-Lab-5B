@@ -22,7 +22,7 @@ from kloudkart.contract import FILE_GLOB, LINE_SCHEMA
 from kloudkart.feed import file_columns
 from kloudkart.session import spark_session
 from kloudkart.transform import OUT_COLUMNS, prepare
-from kloudkart.writer import STAGE_COLUMNS, is_committed, write_batch
+from kloudkart.writer import STAGE_COLUMNS, is_committed, ledger_has_stream, write_batch
 
 # How often the job looks for new files. A tuning knob for the 30-second freshness target:
 # measured in latency_report.md before it is changed.
@@ -49,6 +49,15 @@ def main() -> int:
     folder = args.folder.rstrip("/")
     stream = args.stream_name or f"{os.path.basename(folder) or 'landing'}_v1"
     checkpoint = f"{args.checkpoint_root}/{stream}"
+
+    # A stream name and its checkpoint belong together. Batch ids restart at 0 with a new
+    # checkpoint, so reusing a name whose checkpoint was deleted would match the old
+    # ledger rows and skip new files as "already committed". Refuse: use a new name.
+    if not os.path.isdir(f"{checkpoint}/offsets") and ledger_has_stream(args.schema, stream):
+        log(f"refused: {args.schema}.batch_ledger already has stream {stream} but its checkpoint "
+            f"{checkpoint} is missing or empty. Start under a new stream name (runbook.md, "
+            f"'Deleting a checkpoint').")
+        return 2
 
     spark = spark_session(f"kloudkart-stream-{stream}")
     log(f"start: folder={folder} schema={args.schema} stream={stream} checkpoint={checkpoint} "

@@ -127,19 +127,19 @@ def main() -> int:
         check("R2b committed files changed on disk after they were read", len(moved), moved)
 
         per_file = rows("""
-            WITH s AS (SELECT stream_name, file_name, sum(copies) AS keyed FROM event_sources
-                       WHERE stream_name = ANY(%(n)s) GROUP BY 1, 2),
-                 q AS (SELECT stream_name, file_name, sum(copies) AS quarantined,
+            WITH s AS (SELECT file_name, sum(copies) AS keyed FROM event_sources
+                       GROUP BY 1),
+                 q AS (SELECT file_name, sum(copies) AS quarantined,
                               bool_or(reason = 'bad_header') AS bad_header
-                       FROM quarantine WHERE stream_name = ANY(%(n)s) GROUP BY 1, 2)
+                       FROM quarantine GROUP BY 1)
             SELECT b.stream_name, b.file_name,
                    b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END AS expected,
                    coalesce(s.keyed, 0) AS keyed, coalesce(q.quarantined, 0) AS quarantined
-            FROM bf b LEFT JOIN s USING (stream_name, file_name)
-                      LEFT JOIN q USING (stream_name, file_name)
+            FROM bf b LEFT JOIN s USING (file_name)
+                      LEFT JOIN q USING (file_name)
             WHERE b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END
                   <> coalesce(s.keyed, 0) + coalesce(q.quarantined, 0)
-            ORDER BY 1, 2""", {"n": names})
+            ORDER BY 1, 2""")
         check("R3 files whose data lines != event_sources + quarantine", len(per_file), per_file)
 
         for stream in names:
@@ -152,11 +152,18 @@ def main() -> int:
             b_files, b_lines, b_data = rows(
                 """SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(data_lines), 0)
                    FROM bf WHERE stream_name = %s""", (stream,))[0]
-            t_keyed, t_src = rows("""SELECT coalesce(sum(copies), 0), count(*) FROM event_sources
-                                     WHERE stream_name = %s""", (stream,))[0]
-            t_new = rows("SELECT count(*) FROM events WHERE stream_name = %s", (stream,))[0][0]
+            # Rows are stored once per file, by whichever stream read the file first; a
+            # stream that re-reads a folder (a new checkpoint) adds no rows, so keyed and
+            # quarantined lines are matched by the stream's files, new rows by its name.
+            t_keyed = rows("""SELECT coalesce(sum(copies), 0) FROM event_sources
+                              WHERE file_name IN (SELECT file_name FROM bf
+                                                  WHERE stream_name = %s)""", (stream,))[0][0]
             t_quar = rows("""SELECT coalesce(sum(copies), 0) FROM quarantine
-                             WHERE stream_name = %s""", (stream,))[0][0]
+                             WHERE file_name IN (SELECT file_name FROM bf
+                                                 WHERE stream_name = %s)""", (stream,))[0][0]
+            t_src = rows("SELECT count(*) FROM event_sources WHERE stream_name = %s",
+                         (stream,))[0][0]
+            t_new = rows("SELECT count(*) FROM events WHERE stream_name = %s", (stream,))[0][0]
             say(f"# {stream}: {batches} batches; ledger files {l_files}, lines {l_lines}, "
                 f"data {l_data}, keyed {l_keyed}, new sources {l_src}, new events {l_new}, "
                 f"quarantined {l_quar}")
@@ -164,10 +171,10 @@ def main() -> int:
                                                ("lines", l_lines, b_lines),
                                                ("data_lines", l_data, b_data)] if a != b]
             check(f"R4 {stream}: ledger totals that differ from batch_files", len(diff4), diff4)
-            diff5 = [(k, a, b) for k, a, b in [("keyed_rows vs event_sources copies", l_keyed, t_keyed),
-                                               ("new_sources vs event_sources rows", l_src, t_src),
-                                               ("new_events vs events rows", l_new, t_new),
-                                               ("quarantined vs quarantine copies", l_quar, t_quar)]
+            diff5 = [(k, a, b) for k, a, b in [("keyed_rows vs event_sources copies of its files", l_keyed, t_keyed),
+                                               ("new_sources vs event_sources rows it stored", l_src, t_src),
+                                               ("new_events vs events rows it stored", l_new, t_new),
+                                               ("quarantined vs quarantine copies of its files", l_quar, t_quar)]
                      if a != b]
             check(f"R5 {stream}: ledger totals that differ from the tables", len(diff5), diff5)
             check(f"R6 {stream}: missing batch ids in 0..{max_id}", max_id + 1 - batches,

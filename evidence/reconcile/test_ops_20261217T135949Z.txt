@@ -1,0 +1,22 @@
+# reconcile: started 2026-12-17T13:59:49Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema test_ops; streams test_ops_v1 <- /opt/kloudkart/landing, test_ops_v2 <- /opt/kloudkart/landing
+# files on disk 918, lines on disk 73408; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# test_ops_v1: 1 batches; ledger files 459, lines 36704, data 36256, keyed 36051, new sources 35797, new events 35519, quarantined 205
+PASS  R4 test_ops_v1: ledger totals that differ from batch_files: 0
+PASS  R5 test_ops_v1: ledger totals that differ from the tables: 0
+PASS  R6 test_ops_v1: missing batch ids in 0..0: 0
+# test_ops_v2: 1 batches; ledger files 459, lines 36704, data 36256, keyed 36051, new sources 0, new events 0, quarantined 205
+PASS  R4 test_ops_v2: ledger totals that differ from batch_files: 0
+PASS  R5 test_ops_v2: ledger totals that differ from the tables: 0
+PASS  R6 test_ops_v2: missing batch ids in 0..0: 0
+PASS  R7 events without the source row of their first file: 0
+# events 35519, scoreboard total 35519; purchase events 991, scoreboard purchases 991
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-17T14:00:27Z

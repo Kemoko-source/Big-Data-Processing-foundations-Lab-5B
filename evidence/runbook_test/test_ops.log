@@ -1,0 +1,18 @@
+# runbook script test, 2026-12-17, schema test_ops, stream test_ops_v1, folder landing/ (frozen dev feed, 459 files). Spark 2 CPU / 4 GB (cgroup), local[2].
+# Two stops landed mid-batch 0 (13:51:10Z, 13:52:12Z): offsets/0 written, no commits/0, nothing in batch_ledger. The third start committed batch 0 once; the fourth resumed with nothing to do.
+# Script output (status, stop) is in the session; this is the job's own log.
+# start_job: 2026-12-17T13:50:01Z schema=test_ops stream=test_ops_v1 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:50:16.278763Z start: folder=/opt/kloudkart/landing schema=test_ops stream=test_ops_v1 checkpoint=/opt/kloudkart/checkpoints/test_ops_v1 trigger=5s master=local[2]
+# start_job: 2026-12-17T13:51:19Z schema=test_ops stream=test_ops_v1 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:51:33.966857Z start: folder=/opt/kloudkart/landing schema=test_ops stream=test_ops_v1 checkpoint=/opt/kloudkart/checkpoints/test_ops_v1 trigger=5s master=local[2]
+# start_job: 2026-12-17T13:52:32Z schema=test_ops stream=test_ops_v1 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:52:46.281695Z start: folder=/opt/kloudkart/landing schema=test_ops stream=test_ops_v1 checkpoint=/opt/kloudkart/checkpoints/test_ops_v1 trigger=5s master=local[2]
+# 2026-12-17T13:53:48.774875Z batch 0: files=459 lines=36704 data=36256 keyed=36051 new_events=35519 new_sources=35797 quarantined=205 scoreboard_cells=393 took=33.64s oldest_landed_to_commit=19459.84s
+# start_job: 2026-12-17T13:54:24Z schema=test_ops stream=test_ops_v1 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:54:39.256727Z start: folder=/opt/kloudkart/landing schema=test_ops stream=test_ops_v1 checkpoint=/opt/kloudkart/checkpoints/test_ops_v1 trigger=5s master=local[2]
+# (continued) checkpoint deletion test: checkpoints/test_ops_v1 deleted (our own folder); restart under the same name refused; restart as test_ops_v2 re-read every file.
+# start_job: 2026-12-17T13:57:28Z schema=test_ops stream=test_ops_v1 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:57:37.857401Z refused: test_ops.batch_ledger already has stream test_ops_v1 but its checkpoint /opt/kloudkart/checkpoints/test_ops_v1 is missing or empty. Start under a new stream name (runbook.md, 'Deleting a checkpoint').
+# start_job: 2026-12-17T13:58:05Z schema=test_ops stream=test_ops_v2 folder=/opt/kloudkart/landing 
+# 2026-12-17T13:58:14.656299Z start: folder=/opt/kloudkart/landing schema=test_ops stream=test_ops_v2 checkpoint=/opt/kloudkart/checkpoints/test_ops_v2 trigger=5s master=local[2]
+# 2026-12-17T13:58:50.291601Z batch 0: files=459 lines=36704 data=36256 keyed=36051 new_events=0 new_sources=0 quarantined=205 scoreboard_cells=0 took=17.88s oldest_landed_to_commit=19761.39s
