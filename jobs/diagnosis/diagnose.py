@@ -374,6 +374,15 @@ def main() -> int:
                       .otherwise("other").alias("price_shape"))
          .agg(F.count("*").alias("rows"), F.min("unit_price").alias("example"))
          .orderBy(F.desc("rows")))
+    show("D09c", "unit_price 'other' shapes (digits as 9), with an example",
+         full.filter(~p.rlike(r"^-?\d+(\.\d+)?$") & p.isNotNull() & (F.trim(p) != ""))
+         .groupBy(F.regexp_replace(p, "[0-9]", "9").alias("price_shape"))
+         .agg(F.count("*").alias("rows"), F.min("unit_price").alias("example"))
+         .orderBy(F.desc("rows")))
+    show("D02f", "Lines with a double quote: which field holds the comma",
+         full.filter(F.col("value").contains('"'))
+         .groupBy(F.col("unit_price").contains(",").alias("price_has_comma"),
+                  F.col("city").contains(",").alias("city_has_comma")).count())
     priced = full.withColumn("price", F.expr("try_cast(unit_price AS DECIMAL(12,2))"))
     show("D09a", "Price by category and currency",
          priced.filter(F.col("price") > 0).groupBy("category", "currency")

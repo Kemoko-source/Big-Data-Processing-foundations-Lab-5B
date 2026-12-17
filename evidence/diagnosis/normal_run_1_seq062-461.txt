@@ -1,4 +1,4 @@
-# diagnosis normal_run_1_seq062-461: started 2026-12-17T09:39:54Z, folder /opt/kloudkart/landing --min-seq 62 --max-seq 461
+# diagnosis normal_run_1_seq062-461: started 2026-12-17T10:24:54Z, folder /opt/kloudkart/landing --min-seq 62 --max-seq 461
 # limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2]
 # files in the folder (all runs): 459, partial files: 0
 # other containers: 
@@ -714,6 +714,26 @@ only showing top 20 rows
 +---------------+-----+--------+
 
 
+## D09c unit_price 'other' shapes (digits as 9), with an example
++-----------+----+----------+
+|price_shape|rows|example   |
++-----------+----+----------+
+|GHS 999.99 |49  |GHS 240.00|
+|9,999.99   |41  |1,240.00  |
+|null       |35  |null      |
+|N/A        |34  |N/A       |
++-----------+----+----------+
+
+
+## D02f Lines with a double quote: which field holds the comma
++---------------+--------------+-----+
+|price_has_comma|city_has_comma|count|
++---------------+--------------+-----+
+|true           |false         |41   |
+|false          |true          |72   |
++---------------+--------------+-----+
+
+
 ## D09a Price by category and currency
 +----------------------+--------+----+---------+---------+---------+---------+---------+
 |category              |currency|rows|min      |p01      |median   |p99      |max      |
@@ -795,4 +815,4 @@ only showing top 20 rows
 
 
 # diagnose.py done
-# diagnosis normal_run_1_seq062-461: ended 2026-12-17T09:41:19Z, 85 s
+# diagnosis normal_run_1_seq062-461: ended 2026-12-17T10:26:19Z, 84 s
