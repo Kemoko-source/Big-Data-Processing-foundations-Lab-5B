@@ -1,0 +1,6 @@
+# Shell scripts and SQL must keep LF endings, or bash and the containers choke on \r.
+* text=auto eol=lf
+# Feed files are evidence: never let Git rewrite their bytes.
+*.csv -text
+# Windows-only helpers, if any are added, keep CRLF.
+*.ps1 text eol=crlf

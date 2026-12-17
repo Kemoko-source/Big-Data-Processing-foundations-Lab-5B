@@ -1,0 +1,798 @@
+# diagnosis normal_run_1_seq062-461: started 2026-12-17T09:39:54Z, folder /opt/kloudkart/landing --min-seq 62 --max-seq 461
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2]
+# files in the folder (all runs): 459, partial files: 0
+# other containers: 
+# diagnose.py on /opt/kloudkart/landing/events_*.csv, sequence 62-461
+
+## D01a Totals: lines = header + blank + data
++-----+------------+-----------+----------+-----+-----------------------+-----------------------+
+|lines|header_lines|blank_lines|data_lines|files|first_landed           |last_landed            |
++-----+------------+-----------+----------+-----+-----------------------+-----------------------+
+|31928|390         |0          |31538     |399  |2026-12-17 09:17:47.596|2026-12-17 09:37:46.397|
++-----+------------+-----------+----------+-----+-----------------------+-----------------------+
+
+
+## D01b File names that do not match events_<6 digits>_<yyyymmddThhmmss>.csv
++---------+
+|file_name|
++---------+
++---------+
+
+
+## D01c Header lines per file (expected 1) and distinct headers
++------------+-----------------------------------------------------------------------------------------------------------------------------+-----+
+|header_lines|header                                                                                                                       |count|
++------------+-----------------------------------------------------------------------------------------------------------------------------+-----+
+|0           |NULL                                                                                                                         |9    |
+|1           |event_id,event_time,session_id,customer_id,product_id,category,event_type,quantity,unit_price,currency,device,city           |384  |
+|1           |event_id,event_time,session_id,customer_id,product_id,category,event_type,quantity,unit_price,currency,device,city,ab_variant|6    |
++------------+-----------------------------------------------------------------------------------------------------------------------------+-----+
+
+
+## D01d Files with no header line
++---------------------------------+----------+-----------------------+
+|file_name                        |data_lines|landed_at              |
++---------------------------------+----------+-----------------------+
+|events_000094_20261217T091920.csv|120       |2026-12-17 09:19:20.83 |
+|events_000095_20261217T091923.csv|104       |2026-12-17 09:19:23.837|
+|events_000123_20261217T092048.csv|119       |2026-12-17 09:20:48.136|
+|events_000152_20261217T092215.csv|46        |2026-12-17 09:22:15.516|
+|events_000176_20261217T092327.csv|90        |2026-12-17 09:23:27.848|
+|events_000239_20261217T092637.csv|42        |2026-12-17 09:26:37.603|
+|events_000250_20261217T092710.csv|106       |2026-12-17 09:27:10.691|
+|events_000397_20261217T093433.csv|85        |2026-12-17 09:34:33.82 |
+|events_000438_20261217T093637.csv|105       |2026-12-17 09:36:37.212|
++---------------------------------+----------+-----------------------+
+
+
+## D01e Files with blank lines or no data lines
++---------+-----------+----------+
+|file_name|blank_lines|data_lines|
++---------+-----------+----------+
++---------+-----------+----------+
+
+
+## D01f Rows per file (data lines)
++---+------+---+-----+
+|min|median|max|total|
++---+------+---+-----+
+|40 |79    |127|31538|
++---+------+---+-----+
+
+
+## D01g Sequence numbers
+range 63-461, files 399, missing 0: [], repeated 0: []
+
+## D01h Files that landed before the file with the previous sequence number
++---------+---------+-----------+
+|file_name|landed_at|prev_landed|
++---------+---------+-----------+
++---------+---------+-----------+
+
+
+## D01i Landing time minus the time in the file name, seconds (the name's clock vs the file system's)
++-----+------+---+
+|min  |median|max|
++-----+------+---+
+|0.005|0.523 |1.0|
++-----+------+---+
+
+
+## D01j Files with identical data lines under different names
++-----+-----+
+|files|names|
++-----+-----+
++-----+-----+
+
+
+## D02a Fields per data line, by whether the file's header has extra columns (NULL = file has no header)
++--------+--------------------+-----+
+|n_fields|has_extra_header_col|count|
++--------+--------------------+-----+
+|4       |false               |11   |
+|5       |false               |11   |
+|5       |true                |1    |
+|6       |false               |8    |
+|7       |false               |11   |
+|8       |false               |11   |
+|8       |true                |1    |
+|9       |false               |9    |
+|10      |false               |9    |
+|11      |false               |6    |
+|12      |NULL                |817  |
+|12      |false               |30166|
+|13      |true                |477  |
++--------+--------------------+-----+
+
+
+## D02b Extra header columns seen
++-----------------------------------------------------------------------------------------------------------------------------+-----+
+|header                                                                                                                       |count|
++-----------------------------------------------------------------------------------------------------------------------------+-----+
+|event_id,event_time,session_id,customer_id,product_id,category,event_type,quantity,unit_price,currency,device,city,ab_variant|6    |
++-----------------------------------------------------------------------------------------------------------------------------+-----+
+
+
+## D02c Values in the first extra field (lines with more than 12 fields)
++-------+-----+
+|extra_1|count|
++-------+-----+
+|B      |152  |
+|A      |167  |
+|NULL   |158  |
++-------+-----+
+
+
+## D02d Lines with fewer than 12 fields: examples (first 60 characters)
++---------------------------------+--------+------------------------------------------------------------+
+|file_name                        |n_fields|line_start                                                  |
++---------------------------------+--------+------------------------------------------------------------+
+|events_000167_20261217T092300.csv|10      |e-a0cca1facce30,2026-12-17 09:22:36,s-98a67369a3,c-167139,90|
+|events_000292_20261217T092917.csv|9       |e-4ec220ba60aad,2026-12-17T09:28:52+00:00,s-8cb12a9f34,c-159|
+|events_000333_20261217T093120.csv|9       |e-6703055ec8f03,2026-12-17 09:30:58,s-a9a663a8ce,,9020,Fashi|
+|events_000138_20261217T092133.csv|6       |e-fe5b18a585b61,2026-12-17 09:21:13,s-dcfa5905b7,,9010,Appli|
+|events_000258_20261217T092734.csv|5       |e-ad0a735da705b,2026-12-17 09:27:28,s-bc10e4f19f,c-141121,90|
+|events_000258_20261217T092734.csv|8       |e-67781fe811a9d,2026-12-17 09:27:20,s-145122ff2a,c-134332,90|
+|events_000327_20261217T093102.csv|8       |e-96e3afec77608,2026-12-17 09:30:49,s-95a8a2f300,c-197560,90|
+|events_000188_20261217T092403.csv|9       |e-32f7a9eb0f6d7,2026-12-17 09:23:56,s-6a02453e7a,c-121158,90|
+|events_000101_20261217T091941.csv|6       |e-47c6e9e81de3e,2026-12-17 09:19:20,s-4137dac542,,9007,Phone|
+|events_000358_20261217T093236.csv|4       |e-31086c7db29e3,2026-12-17 09:32:17,s-ac48d4a04e,c-163622   |
+|events_000358_20261217T093236.csv|10      |e-99cc94fcd542e,2026-12-17 09:16:36,s-dfd26997ee,c-175708,90|
+|events_000300_20261217T092941.csv|10      |e-df92798a79893,2026-12-17 09:29:34,s-aa7f8ac45f,,9018,Fashi|
+|events_000264_20261217T092752.csv|8       |e-a73cb450db5c7,2026-12-17 09:27:34,s-b67606e72e,c-154970,90|
+|events_000237_20261217T092631.csv|7       |e-daee5e436197c,2026-12-17T09:07:31+00:00,s-f7b4d3d00c,,9006|
+|events_000423_20261217T093552.csv|5       |e-84c4766501af5,2026-12-17T09:35:36+00:00,s-6d6a19f52d,c-118|
+|events_000423_20261217T093552.csv|8       |e-d93c8eeafddac,2026-12-17 09:35:52,s-a14c3ce5c3,c-127231,90|
+|events_000092_20261217T091914.csv|7       |e-1094598fc43d2,2026-12-17 09:19:05,s-e95e289cde,c-112192,90|
+|events_000078_20261217T091832.csv|5       |e-ac48e96eea087,2026-12-17 09:18:21,s-8b7c0a2de9,,9016      |
+|events_000255_20261217T092725.csv|10      |e-a672ff624c0bf,2026-12-17 09:27:12,s-3577b75810,,9008,Phone|
+|events_000161_20261217T092242.csv|4       |e-90e03f01cfca7,2026-12-17 09:22:36,s-e728a64f75,c-129838   |
++---------------------------------+--------+------------------------------------------------------------+
+only showing top 20 rows
+
+## D02e Lines containing a double quote
++-----------------+
+|lines_with_quotes|
++-----------------+
+|113              |
++-----------------+
+
+
+## D03 event_type values as written (lines with at least 12 fields)
++------------+-----+
+|event_type  |count|
++------------+-----+
+|view        |13081|
+|product_view|4483 |
+|View        |4463 |
+|PAGE_VIEW   |4436 |
+|add_to_cart |2425 |
+|cart_add    |875  |
+|AddToCart   |804  |
+|purchase    |468  |
+|PURCHASE    |153  |
+|Purchase    |141  |
+|checkout    |131  |
++------------+-----+
+
+
+## D04a event_id: blank, and shapes (digits as 9, letters as a)
++---------------+-----+
+|event_id_shape |count|
++---------------+-----+
+|a-9999999999999|73   |
+|a-999999a999999|53   |
+|a-9999999999a99|50   |
+|a-99999a9999999|48   |
+|a-999a999999999|46   |
+|a-99a9999999999|43   |
+|a-9999a99999999|41   |
+|a-999999999a999|41   |
+|a-999999999999a|41   |
+|a-9999999a99999|38   |
+|a-99a999a999999|38   |
+|a-9a999a9999999|36   |
+|a-999999a9a9999|36   |
+|a-9999999a99a99|35   |
+|a-9a99999999999|35   |
+|a-99999999999a9|35   |
+|a-a999999999999|34   |
+|a-999999999aa99|34   |
+|a-99999a99999a9|34   |
+|a-999a9a9999999|34   |
+|a-99999999a99a9|34   |
+|a-99999999999aa|33   |
+|a-a9999999a9999|33   |
+|a-9a9999a999999|32   |
+|a-99999aa999999|32   |
+|a-99a99999999a9|32   |
+|a-a99999999a999|31   |
+|a-99999999aa999|31   |
+|a-9999a99a99999|31   |
+|a-9999a9a999999|30   |
+|a-99999a999999a|30   |
+|a-999999999a9a9|30   |
+|a-9a9999999a999|29   |
+|a-9999a9999a999|29   |
+|a-9a99a99999999|29   |
+|a-999999aa99999|29   |
+|a-a99999999999a|29   |
+|a-999a99a999999|28   |
+|a-9a999999a9999|28   |
+|a-a99a999999999|28   |
+|a-9999999a999a9|27   |
+|a-9999999a9999a|27   |
+|a-9999999999a9a|27   |
+|a-9999999a9a9a9|27   |
+|a-a9999999999a9|27   |
+|a-99999999a9999|27   |
+|a-999a99999999a|27   |
+|a-9999999999aa9|27   |
+|a-99aa999999999|27   |
+|a-9a999999999a9|27   |
+|a-999999a999a99|27   |
+|a-99999a99a9999|26   |
+|a-999aa99999999|26   |
+|a-99a9999a99999|26   |
+|a-9aaa999999999|26   |
+|a-999a99999a999|26   |
+|a-9999999aa9999|26   |
+|a-99999a9999a99|25   |
+|a-999a99aa99999|25   |
+|a-9aa99999999a9|25   |
++---------------+-----+
+only showing top 60 rows
+
+## D04b Repeated event_id: same content (versions = 1) or different, same file or across files
++---------------+------------+----+---------+
+|content_differs|across_files|rows|event_ids|
++---------------+------------+----+---------+
+|false          |false       |2   |220      |
+|false          |false       |3   |5        |
+|true           |true        |2   |102      |
++---------------+------------+----+---------+
+
+
+## D04c For repeated event_ids whose content differs: how many differ in each field
++----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|event_time|session_id|customer_id|product_id|category|event_type|quantity|unit_price|currency|device|city|
++----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|102       |102       |80         |98        |83      |76        |11      |98        |2       |54    |93  |
++----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+
+
+## D04d Same content under different event_ids (all fields but event_id equal)
++---+-----+
+|ids|count|
++---+-----+
+|2  |133  |
+|3  |3    |
+|4  |1    |
++---+-----+
+
+
+## D04e Examples: one event_id, different content (first 3 ids)
++---------------+---------------------------------+-------------------------+------------+----------+------------+----------+
+|event_id       |file_name                        |event_time               |session_id  |product_id|event_type  |unit_price|
++---------------+---------------------------------+-------------------------+------------+----------+------------+----------+
+|e-003976daf3f55|events_000205_20261217T092455.csv|2026-12-17 09:24:41      |s-891db41e08|9024      |view        |254.35    |
+|e-003976daf3f55|events_000371_20261217T093315.csv|2026-12-17 09:33:10      |s-86c4f58cc2|9006      |add_to_cart |1756.71   |
+|e-06269ecd4ea26|events_000120_20261217T092039.csv|2026-12-17 08:57:39      |s-93a838751f|9002      |product_view|176.73    |
+|e-06269ecd4ea26|events_000426_20261217T093601.csv|2026-12-17T09:35:55+00:00|s-82c017be5a|9019      |View        |299.11    |
+|e-07fabc78e338c|events_000071_20261217T091811.csv|2026-12-17 09:18:02      |s-c517a4c373|9003      |view        |680.72    |
+|e-07fabc78e338c|events_000286_20261217T092859.csv|2026-12-17 09:28:53      |s-fc4c746184|9020      |add_to_cart |171.18    |
++---------------+---------------------------------+-------------------------+------------+----------+------------+----------+
+
+
+## D04f Same content under different event_ids: same file or across files, by type
++------------+------------+-----+
+|across_files|event_type  |count|
++------------+------------+-----+
+|false       |PAGE_VIEW   |13   |
+|false       |View        |13   |
+|false       |add_to_cart |13   |
+|false       |cart_add    |4    |
+|false       |product_view|12   |
+|false       |purchase    |1    |
+|false       |view        |48   |
+|true        |PAGE_VIEW   |3    |
+|true        |View        |2    |
+|true        |product_view|2    |
+|true        |view        |26   |
++------------+------------+-----+
+
+
+## D04g event_ids in more than one file: distance in sequence numbers, and whether only event_time differs (a constant gap = a whole run repeated)
++-------+--------------------+-----+
+|seq_gap|same_apart_from_time|count|
++-------+--------------------+-----+
+|17     |false               |3    |
+|9      |false               |2    |
+|6      |false               |2    |
+|73     |false               |2    |
+|19     |false               |2    |
+|132    |false               |2    |
+|24     |false               |2    |
+|92     |false               |2    |
+|35     |false               |2    |
+|61     |false               |2    |
+|43     |false               |2    |
+|18     |false               |2    |
+|22     |false               |2    |
+|46     |false               |2    |
+|106    |false               |2    |
+|151    |false               |2    |
+|8      |false               |2    |
+|12     |false               |2    |
+|29     |false               |2    |
+|77     |false               |1    |
++-------+--------------------+-----+
+only showing top 20 rows
+
+## D05a event_time shapes, with an example of each
++-----------------+-----+-------------------------+
+|time_shape       |rows |example                  |
++-----------------+-----+-------------------------+
+|iso_space_no_zone|25113|0000-00-00 00:00:00      |
+|iso_offset       |4073 |2026-12-16T04:27:25+00:00|
+|epoch_millis     |1721 |1797395113237            |
+|other            |534  |17/12/2026 09:07         |
+|blank            |19   |NULL                     |
++-----------------+-----+-------------------------+
+
+
+## D05b event_time shape 'other': examples
++----------------+----+----------------+
+|shape           |rows|example         |
++----------------+----+----------------+
+|99/99/9999 99:99|515 |17/12/2026 09:07|
+|aaa_a_aaaa      |19  |not_a_date      |
++----------------+----+----------------+
+
+
+## D05b2 dd/MM or MM/dd? rows whose first or second number is above 12
++----+--------------+---------------+
+|rows|first_above_12|second_above_12|
++----+--------------+---------------+
+|515 |515           |0              |
++----+--------------+---------------+
+
+
+## D05b3 Zone offsets written in event_time
++------+-----+
+|offset|count|
++------+-----+
+|+00:00|4073 |
++------+-----+
+
+
+## D05c Shapes that Spark's plain cast to TIMESTAMP cannot read
++-----------------+--------+-----+
+|time_shape       |unparsed|rows |
++-----------------+--------+-----+
+|iso_offset       |0       |4073 |
+|epoch_millis     |1721    |1721 |
+|other            |534     |534  |
+|iso_space_no_zone|51      |25113|
+|blank            |19      |19   |
++-----------------+--------+-----+
+
+
+## D05c2 Rows the candidate reading still cannot read, with examples
++-----------------+----+------------------------------------------+
+|time_shape       |rows|values                                    |
++-----------------+----+------------------------------------------+
+|other            |19  |[not_a_date]                              |
+|blank            |19  |[]                                        |
+|iso_space_no_zone|51  |[0000-00-00 00:00:00, 2026-13-45 99:99:99]|
++-----------------+----+------------------------------------------+
+
+
+## D05d File landed_at minus event_time, seconds, per shape (negative = event after landing)
++-----------------+-----+-----+------+------+--------+----------+
+|time_shape       |rows |min  |p50   |p95   |p99     |max       |
++-----------------+-----+-----+------+------+--------+----------+
+|epoch_millis     |1721 |0.001|13.004|25.005|1380.006|104400.002|
+|iso_offset       |4073 |0.006|13.203|25.575|1200.837|104400.753|
+|iso_space_no_zone|25062|0.006|13.65 |25.684|1200.161|108000.793|
+|other            |515  |0.745|43.133|75.225|451.307 |1233.82   |
++-----------------+-----+-----+------+------+--------+----------+
+
+
+## D05e Rows by lag band
++-------------+-----+-----+
+|band         |rows |files|
++-------------+-----+-----+
+|b) 0-30 s    |29909|399  |
+|c) 30 s-5 min|496  |257  |
+|d) 5 min-1 h |835  |335  |
+|e) 1 h-1 day |103  |83   |
+|f) over 1 day|28   |28   |
++-------------+-----+-----+
+
+
+## D05f Range of event times
++-------------------+-------------------+
+|min(event_ts)      |max(event_ts)      |
++-------------------+-------------------+
+|2026-12-16 03:18:11|2026-12-17 09:37:44|
++-------------------+-------------------+
+
+
+## D06-session_id session_id: blank and shapes
++------------+-----+
+|shape       |count|
++------------+-----+
+|a-9999999999|263  |
+|a-999999999a|196  |
+|a-9999999a99|193  |
+|a-999a999999|181  |
+|a-99a9999999|181  |
+|a-99999a9999|174  |
+|a-a999999999|155  |
+|a-9a99999999|149  |
+|a-999999aa99|149  |
+|a-99999999a9|147  |
+|a-999999a999|146  |
+|a-9999a99999|140  |
+|a-99999aa999|137  |
+|a-999999a99a|132  |
+|a-9a9999a999|132  |
++------------+-----+
+only showing top 15 rows
+
+## D06-customer_id customer_id: blank and shapes
++--------+-----+
+|shape   |count|
++--------+-----+
+|a-999999|18162|
+|<blank> |13298|
++--------+-----+
+
+
+## D06-product_id product_id: blank and shapes
++-------+-----+
+|shape  |count|
++-------+-----+
+|9999   |31239|
+|<blank>|125  |
+|99999  |96   |
++-------+-----+
+
+
+## D06a Sessions with more than one customer_id
++---------+-----+
+|customers|count|
++---------+-----+
+|0        |5086 |
+|1        |6864 |
++---------+-----+
+
+
+## D06b Products seen under more than one category, as written
++----------+-----+
+|categories|count|
++----------+-----+
+|1         |94   |
+|2         |1    |
+|3         |5    |
+|4         |8    |
+|5         |6    |
+|6         |7    |
++----------+-----+
+
+
+## D06c Products under more than one category after trim, lower case, & -> and
++----------+----------+--------------------------------------------------------+
+|product_id|categories|seen_as                                                 |
++----------+----------+--------------------------------------------------------+
+|9001      |3         |[groceries, phones and accessories, fashion]            |
+|9009      |3         |[phones and accessories, fashion, appliances]           |
+|9014      |3         |[groceries, phones and accessories, appliances]         |
+|9016      |3         |[groceries, phones and accessories, fashion]            |
+|9017      |2         |[phones and accessories, fashion]                       |
+|9019      |3         |[groceries, phones and accessories, fashion]            |
+|9022      |3         |[groceries, phones and accessories, fashion]            |
+|9023      |3         |[groceries, phones and accessories, fashion]            |
+|9010      |4         |[groceries, phones and accessories, fashion, appliances]|
+|9011      |4         |[groceries, phones and accessories, fashion, appliances]|
+|9013      |3         |[groceries, phones and accessories, appliances]         |
+|9020      |2         |[phones and accessories, fashion]                       |
+|9025      |3         |[groceries, phones and accessories, fashion]            |
+|9026      |3         |[groceries, phones and accessories, fashion]            |
+|9002      |3         |[groceries, phones and accessories, fashion]            |
+|9006      |2         |[phones and accessories, fashion]                       |
+|9021      |2         |[groceries, phones and accessories]                     |
+|9024      |2         |[groceries, phones and accessories]                     |
+|9004      |3         |[groceries, phones and accessories, fashion]            |
+|9007      |3         |[groceries, phones and accessories, fashion]            |
++----------+----------+--------------------------------------------------------+
+only showing top 20 rows
+
+## D06e Rows whose category differs from their product's usual (most common) category, by how the category is written
++----------------------+-------------+-----+
+|category              |matches_usual|count|
++----------------------+-------------+-----+
+|Appliances            |true         |7276 |
+|Fashion               |true         |7111 |
+|Groceries             |true         |7313 |
+|Groceries             |false        |23   |
+|Groceries             |true         |6    |
+|PHONES AND ACCESSORIES|false        |16   |
+|PHONES AND ACCESSORIES|true         |10   |
+|Phones and Accessories|true         |9479 |
+|Phones and accessories|false        |24   |
+|Phones and accessories|true         |9    |
+|fashion               |false        |23   |
+|fashion               |true         |8    |
+|phones & accessories  |false        |25   |
+|phones & accessories  |true         |12   |
++----------------------+-------------+-----+
+
+
+## D06f Share of each product's rows in its usual category (low = no clear usual)
++--------+---------+------------+
+|products|min_share|median_share|
++--------+---------+------------+
+|120     |0.9917   |1.0         |
++--------+---------+------------+
+
+
+## D06g Product ids outside the 4-digit range, by event type
++------+------------+-----+
+|digits|event_type  |count|
++------+------------+-----+
+|5     |AddToCart   |4    |
+|5     |PAGE_VIEW   |14   |
+|5     |View        |18   |
+|5     |add_to_cart |6    |
+|5     |cart_add    |4    |
+|5     |checkout    |1    |
+|5     |product_view|9    |
+|5     |purchase    |1    |
+|5     |view        |39   |
++------+------------+-----+
+
+
+## D06d Blank customer_id by event type (letters only, lower case)
++--------------+-----+--------------+
+|event_type_key|rows |blank_customer|
++--------------+-----+--------------+
+|addtocart     |3229 |1401          |
+|cartadd       |875  |353           |
+|checkout      |131  |48            |
+|pageview      |4436 |1904          |
+|productview   |4483 |1872          |
+|purchase      |762  |326           |
+|view          |17544|7394          |
++--------------+-----+--------------+
+
+
+## D07-category category values as written
++----------------------+-----+
+|category              |count|
++----------------------+-----+
+|Phones and Accessories|9520 |
+|Groceries             |7339 |
+|Appliances            |7305 |
+|Fashion               |7139 |
+|phones & accessories  |37   |
+|Phones and accessories|33   |
+|fashion               |32   |
+|Groceries             |29   |
+|PHONES AND ACCESSORIES|26   |
++----------------------+-----+
+
+
+## D07-currency currency values as written
++--------+-----+
+|currency|count|
++--------+-----+
+|GHS     |31096|
+|GHp     |364  |
++--------+-----+
+
+
+## D07-device device values as written
++----------+-----+
+|device    |count|
++----------+-----+
+|android   |15884|
+|desktop   |5238 |
+|mobile_web|5207 |
+|ios       |5131 |
++----------+-----+
+
+
+## D07-city city values as written
++-------------------------+-----+
+|city                     |count|
++-------------------------+-----+
+|Accra                    |6245 |
+|Cape Coast               |3270 |
+|Ho                       |3201 |
+|Lagos                    |3181 |
+|Tema                     |3171 |
+|Kumasi                   |3166 |
+|Sunyani                  |3070 |
+|Takoradi                 |3053 |
+|Tamale                   |3031 |
+|Accra, Greater Accra     |13   |
+|Tema, Greater Accra      |12   |
+|Takoradi, Greater Accra  |10   |
+|Lagos, Greater Accra     |8    |
+|Cape Coast, Greater Accra|7    |
+|Ho, Greater Accra        |7    |
+|Tamale, Greater Accra    |5    |
+|Sunyani, Greater Accra   |5    |
+|Kumasi, Greater Accra    |5    |
++-------------------------+-----+
+
+
+## D07a currency by city
++-------------------------+--------+-----+
+|city                     |currency|count|
++-------------------------+--------+-----+
+|Accra                    |GHS     |6172 |
+|Accra                    |GHp     |73   |
+|Accra, Greater Accra     |GHS     |13   |
+|Cape Coast               |GHS     |3226 |
+|Cape Coast               |GHp     |44   |
+|Cape Coast, Greater Accra|GHS     |7    |
+|Ho                       |GHS     |3169 |
+|Ho                       |GHp     |32   |
+|Ho, Greater Accra        |GHS     |7    |
+|Kumasi                   |GHS     |3140 |
+|Kumasi                   |GHp     |26   |
+|Kumasi, Greater Accra    |GHS     |5    |
+|Lagos                    |GHS     |3139 |
+|Lagos                    |GHp     |42   |
+|Lagos, Greater Accra     |GHS     |8    |
+|Sunyani                  |GHS     |3037 |
+|Sunyani                  |GHp     |33   |
+|Sunyani, Greater Accra   |GHS     |5    |
+|Takoradi                 |GHS     |3021 |
+|Takoradi                 |GHp     |32   |
+|Takoradi, Greater Accra  |GHS     |10   |
+|Tamale                   |GHS     |3000 |
+|Tamale                   |GHp     |31   |
+|Tamale, Greater Accra    |GHS     |5    |
+|Tema                     |GHS     |3120 |
+|Tema                     |GHp     |51   |
+|Tema, Greater Accra      |GHS     |12   |
++-------------------------+--------+-----+
+
+
+## D08 quantity: shape by event_type (letters only, lower case)
++--------------+----------------+-----+--------+--------+
+|event_type_key|quantity_shape  |rows |min_text|max_text|
++--------------+----------------+-----+--------+--------+
+|addtocart     |negative integer|10   |-1      |-2      |
+|addtocart     |positive integer|3214 |1       |5       |
+|addtocart     |zero            |5    |0       |0       |
+|cartadd       |negative integer|4    |-1      |-2      |
+|cartadd       |positive integer|868  |1       |5       |
+|cartadd       |zero            |3    |0       |0       |
+|checkout      |negative integer|1    |-2      |-2      |
+|checkout      |positive integer|129  |1       |5       |
+|checkout      |zero            |1    |0       |0       |
+|pageview      |negative integer|22   |-1      |-2      |
+|pageview      |positive integer|4409 |1       |1       |
+|pageview      |zero            |5    |0       |0       |
+|productview   |negative integer|16   |-1      |-2      |
+|productview   |positive integer|4459 |1       |1       |
+|productview   |zero            |8    |0       |0       |
+|purchase      |negative integer|6    |-1      |-2      |
+|purchase      |positive integer|756  |1       |5       |
+|view          |negative integer|65   |-1      |-2      |
+|view          |positive integer|17450|1       |1       |
+|view          |zero            |29   |0       |0       |
++--------------+----------------+-----+--------+--------+
+
+
+## D08a Integer quantities (0 and up): distribution by event_type
++--------------+---+------+---+---+
+|event_type_key|min|median|p99|max|
++--------------+---+------+---+---+
+|purchase      |1  |1     |5  |5  |
+|productview   |0  |1     |1  |1  |
+|addtocart     |0  |1     |5  |5  |
+|pageview      |0  |1     |1  |1  |
+|checkout      |0  |1     |5  |5  |
+|view          |0  |1     |1  |1  |
+|cartadd       |0  |1     |5  |5  |
++--------------+---+------+---+---+
+
+
+## D09 unit_price shapes
++---------------+-----+--------+
+|price_shape    |rows |example |
++---------------+-----+--------+
+|positive number|31260|1033.50 |
+|other          |159  |1,240.00|
+|blank          |41   |NULL    |
++---------------+-----+--------+
+
+
+## D09a Price by category and currency
++----------------------+--------+----+---------+---------+---------+---------+---------+
+|category              |currency|rows|min      |p01      |median   |p99      |max      |
++----------------------+--------+----+---------+---------+---------+---------+---------+
+|Appliances            |GHS     |7185|1987.63  |1987.63  |2435.47  |6083.35  |6083.35  |
+|Appliances            |GHp     |76  |198763.00|198763.00|538681.00|608335.00|608335.00|
+|Fashion               |GHS     |6997|171.18   |171.18   |293.61   |466.18   |466.18   |
+|Fashion               |GHp     |91  |17118.00 |17118.00 |29911.00 |46618.00 |46618.00 |
+|Groceries             |GHS     |7207|42.09    |42.09    |193.45   |300.94   |300.94   |
+|Groceries             |GHp     |86  |4209.00  |4209.00  |19345.00 |30094.00 |30094.00 |
+|Groceries             |GHS     |28  |42.09    |42.09    |332.13   |6083.35  |6083.35  |
+|PHONES AND ACCESSORIES|GHS     |24  |115.93   |115.93   |466.18   |5647.11  |5647.11  |
+|Phones and Accessories|GHS     |9358|176.73   |176.73   |1221.25  |2702.68  |2702.68  |
+|Phones and Accessories|GHp     |106 |17673.00 |17673.00 |122125.00|270268.00|270268.00|
+|Phones and accessories|GHS     |33  |42.09    |42.09    |1033.50  |6083.35  |6083.35  |
+|fashion               |GHS     |31  |42.09    |42.09    |300.94   |5386.81  |5386.81  |
+|fashion               |GHp     |1   |122125.00|122125.00|122125.00|122125.00|122125.00|
+|phones & accessories  |GHS     |36  |42.09    |42.09    |332.13   |6083.35  |6083.35  |
+|phones & accessories  |GHp     |1   |68072.00 |68072.00 |68072.00 |68072.00 |68072.00 |
++----------------------+--------+----+---------+---------+---------+---------+---------+
+
+
+## D09b Same product, more than one price (per currency)
++----------+--------+------+-------+---------+
+|product_id|currency|prices|min    |max      |
++----------+--------+------+-------+---------+
+|NULL      |GHp     |2     |4209.00|564711.00|
+|NULL      |GHS     |26    |42.09  |6083.35  |
++----------+--------+------+-------+---------+
+
+
+## D10 Values with leading or trailing spaces, per column
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|event_id|event_time|session_id|customer_id|product_id|category|event_type|quantity|unit_price|currency|device|city|
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|0       |0         |0         |0          |0         |29      |0         |0       |0         |0       |0     |0   |
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+
+
+## D11 Purchase-like event types per UTC day: rows, quantity, value by currency
++----------+----------+--------+----+--------+----------+
+|utc_day   |event_type|currency|rows|quantity|value     |
++----------+----------+--------+----+--------+----------+
+|NULL      |PURCHASE  |GHS     |1   |1       |2435.47   |
+|NULL      |checkout  |GHS     |1   |2       |664.26    |
+|2026-12-16|PURCHASE  |GHS     |1   |1       |283.55    |
+|2026-12-16|purchase  |GHS     |1   |1       |2458.68   |
+|2026-12-17|PURCHASE  |GHS     |147 |195     |288172.40 |
+|2026-12-17|PURCHASE  |GHp     |4   |6       |2679144.00|
+|2026-12-17|Purchase  |GHS     |139 |188     |347235.84 |
+|2026-12-17|Purchase  |GHp     |2   |4       |47108.00  |
+|2026-12-17|checkout  |GHS     |128 |162     |212708.78 |
+|2026-12-17|checkout  |GHp     |2   |2       |29266.00  |
+|2026-12-17|purchase  |GHS     |463 |656     |992265.61 |
+|2026-12-17|purchase  |GHp     |4   |7       |506127.00 |
++----------+----------+--------+----+--------+----------+
+
+
+## D11b Session + product: checkout and purchase together, or alone
++------------+------------+-----+
+|has_checkout|has_purchase|count|
++------------+------------+-----+
+|false       |true        |751  |
+|true        |false       |129  |
++------------+------------+-----+
+
+
+## D12 Event types per session (keyed as in D08): sessions by funnel shape
++------+------+------+-----+
+|viewed|carted|bought|count|
++------+------+------+-----+
+|0     |1     |0     |8    |
+|0     |1     |1     |1    |
+|1     |0     |0     |7912 |
+|1     |0     |1     |4    |
+|1     |1     |0     |3150 |
+|1     |1     |1     |875  |
++------+------+------+-----+
+
+
+# diagnose.py done
+# diagnosis normal_run_1_seq062-461: ended 2026-12-17T09:41:19Z, 85 s
