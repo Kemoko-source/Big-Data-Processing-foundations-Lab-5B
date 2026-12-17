@@ -1,0 +1,8 @@
+# clock skew before the live run, 2026-12-17T14:24:32Z
+host-spark -0.253s (+/- 0.315s)   host-postgres -0.310s (+/- 0.376s)
+host-spark -0.219s (+/- 0.289s)   host-postgres -0.264s (+/- 0.325s)
+host-spark -0.214s (+/- 0.271s)   host-postgres -0.273s (+/- 0.338s)
+# clock skew after the live run, 2026-12-17T14:45:56Z
+host-spark -0.406s (+/- 0.531s)   host-postgres -0.525s (+/- 0.645s)
+host-spark -0.425s (+/- 0.551s)   host-postgres -0.564s (+/- 0.679s)
+host-spark -0.425s (+/- 0.545s)   host-postgres -0.579s (+/- 0.698s)

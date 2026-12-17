@@ -1,0 +1,26 @@
+# live run 1 latency summary, made 2026-12-17T14:47:00Z
+# measured on: Spark container 2 CPU / 4 GB (cgroup cpu.max 200000 100000, memory.max 4294967296), local[2], trigger 5 s; PostgreSQL 16 container (no limit set); host i7-10510U 4C/8T, 31.8 GiB, Docker Desktop WSL2 VM 8 CPU / 15.5 GiB; landing/ on the Windows bind mount. Also running: the probe (1 s polls). Clock offset host vs containers about -0.2 to -0.6 s, within its measurement uncertainty (clock_skew.txt).
+files measured: 399, first landed 2026-12-17T14:25:24Z, last landed 2026-12-17T14:45:22Z
+landed-to-queryable, probe (seconds): n= 399  median=  7.17  p95= 14.38  p99= 25.16  max= 30.03
+landed-to-commit, job (seconds):      n= 399  median=  6.63  p95= 13.91  p99= 24.20  max= 29.40
+files over 30 s (probe): 1
+  events_000215_20261217T143605.csv probe_s=30.031 job_s=29.398
+
+by 5-minute slice of landing time (probe seconds):
+  minutes   0-  5: n= 100  median=  4.36  p95=  6.43  p99=  9.45  max=  9.45
+  minutes   5- 10: n= 100  median=  5.15  p95=  9.13  p99= 11.15  max= 11.15
+  minutes  10- 15: n= 100  median=  9.47  p95= 23.99  p99= 30.03  max= 30.03
+  minutes  15- 20: n=  99  median= 11.14  p95= 14.23  p99= 15.15  max= 15.15
+
+batches with files: 208; files per batch: n= 208  median=  2.00  p95=  3.00  p99=  4.00  max=  6.00
+batch write time (s): n= 208  median=  0.84  p95=  1.18  p99=  2.59  max=  6.91
+Spark folder-listing warnings: 61 (Spark logs one when a listing takes over 2 s)
+  minutes  10- 15: 6 slow listings, files listed 208-288, listing s n=   6  median=  2.80  p95= 11.99  p99= 11.99  max= 11.99
+  minutes  15- 20: 36 slow listings, files listed 306-396, listing s n=  36  median=  2.46  p95=  2.86  p99=  3.13  max=  3.13
+  minutes  20- 25: 19 slow listings, files listed 399-399, listing s n=  19  median=  3.85  p95=  6.08  p99=  6.08  max=  6.08
+
+batches whose trigger ran over 5 s (Spark WARN ProcessingTimeExecutor 'falling behind'), by 5-minute slice of log time from 14:25Z:
+minutes  0- 5:   1 batches over the 5 s trigger, longest 8951 ms
+minutes 10-15:  42 batches over the 5 s trigger, longest 19698 ms
+minutes 15-20:  45 batches over the 5 s trigger, longest 8118 ms
+minutes 20-25:   8 batches over the 5 s trigger, longest 8712 ms
