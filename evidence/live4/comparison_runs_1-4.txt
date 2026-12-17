@@ -1,0 +1,17 @@
+# Landed-to-queryable across the four 20-minute default-feed runs (cohort_1, 3 s interval), all on
+# the Spark container's pinned 2 CPU / 4 GB, local[2], 5 s trigger; host i7-10510U 4C/8T, 31.8 GiB,
+# Docker Desktop WSL2 VM 8 CPU / 15.5 GiB. Outside probe (1 s polls), seconds. One change per run.
+#
+# run  landing         checkpoints      files  median  p95    p99    max    >30s  trigger>5s  median latestOffset min 10-20  source
+# 1    Windows (9p)    Windows (9p)     399    7.17    14.38  25.16  30.03  1     96          (not logged)                 evidence/live/latency_summary_live_v1.txt
+# 2    Docker volume   Windows (9p)     400    6.22    10.07  11.14  16.81  0     64          (not logged)                 evidence/live2/latency_summary_live2_v1.txt
+# 3    Docker volume   Windows (9p)     400    6.43    10.72  14.47  19.41  0     69          3,922 / 3,351 ms             evidence/live3/latency_summary_live3_v1.txt  (run 2 + trigger timing log)
+# 4    Docker volume   Docker volume    400    3.99     6.31   7.64  15.66  0      1          41 / 43 ms                   evidence/live4/latency_summary_live4_v1.txt
+#
+# Median by 5-minute slice (0-5 / 5-10 / 10-15 / 15-20):
+#   run 1: 4.36 / 5.15 / 9.47 / 11.14
+#   run 2: 4.57 / 4.47 / 7.61 /  7.84
+#   run 3: 5.00 / 4.92 / 8.63 /  7.41
+#   run 4: 3.61 / 4.33 / 4.04 /  3.93
+# Each run reconciled (evidence/reconcile/). Run 4's maximum (15.66 s) is in its first five minutes, while
+# the job warms up; run 1's (30.03 s) followed a 12 s folder listing at 14:36:27Z.

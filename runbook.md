@@ -6,7 +6,20 @@
 
 For an on-call teammate who has never seen the code. Every command runs from the repo root in
 Git Bash. Folders given to the scripts are paths **inside the Spark container**
-(`/opt/kloudkart/...`); on this machine `/opt/kloudkart/landing` is the repo's `landing/`.
+(`/opt/kloudkart/...`).
+
+**Where the files live.** `/opt/kloudkart/landing` (the feed) and `/opt/kloudkart/checkpoints`
+are **Docker volumes** (`LANDING_DIR=spark_landing`, `CHECKPOINT_DIR=spark_checkpoints` in
+`.env`), not folders you can open in Windows. On the Windows folder, Spark took seconds per
+batch just to find new files (`evidence/listing/`, `evidence/live3/`). Look at them from inside
+the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpoints`.
+
+- **Never** run `./scripts/dc.sh down -v` or `docker volume rm`: it deletes the feed (evidence)
+  and every checkpoint. `./scripts/dc.sh down` without `-v` keeps them.
+- The repo's `landing/` (the earlier runs) is mounted read-only at `/opt/kloudkart/landing_host`.
+- The feed is written by `./scripts/generate.sh` (the provided generator, unchanged, in its own
+  one-off container), for example
+  `./scripts/generate.sh --cohort cohort_1 --out /opt/kloudkart/landing/live`.
 
 ## 1. What runs, and where
 
@@ -15,7 +28,7 @@ Git Bash. Folders given to the scripts are paths **inside the Spark container**
     http://localhost:4042 while a job runs.
   - `kloudkart_analytics`: PostgreSQL 16, the analytics database.
 - **One job per stream.** A stream is one watched folder, one PostgreSQL schema and one stream
-  name. The stream name names the checkpoint folder (`checkpoints/<stream>/`) and the rows the
+  name. The stream name names the checkpoint folder (`/opt/kloudkart/checkpoints/<stream>/`) and the rows the
   job writes to `batch_ledger`.
 - **The live stream:** folder `/opt/kloudkart/landing/live`, schema `shopper`, stream `live_v1`.
   **[DECISION]** confirm these names before the drills.
@@ -33,7 +46,7 @@ Git Bash. Folders given to the scripts are paths **inside the Spark container**
   | `batch_ledger` | one row per committed batch |
   | `scoreboard` | views, cart adds and purchases per category per minute |
 
-- **`landing/` is evidence.** Never edit, move, rename or delete anything in it. The job only
+- **The feed is evidence.** Never edit, move, rename or delete anything in `/opt/kloudkart/landing` (or the repo's `landing/`). The job only
   reads it.
 - **Logs:**
   - `logs/<stream>.log`: one line per batch, starting `# <UTC time> batch N:`.
@@ -148,8 +161,9 @@ First steps for whoever receives it:
 - The job stores a batch in **one PostgreSQL transaction**. If the job dies before that
   transaction commits, PostgreSQL rolls it back. No events, scoreboard counts or ledger row of
   that batch are left.
-- Spark writes `checkpoints/<stream>/offsets/N` when it **plans** batch N (which files) and
-  `checkpoints/<stream>/commits/N` when the batch is **finished**.
+- Spark writes `<checkpoint>/offsets/N` when it **plans** batch N (which files) and
+  `<checkpoint>/commits/N` when the batch is **finished** (`<checkpoint>` =
+  `/opt/kloudkart/checkpoints/<stream>`, inside the container).
 - On restart, Spark runs again any planned batch that has no `commits/N`, **with the same
   files**.
 - The job first checks `batch_ledger`. If batch N is already there (the job died after the
@@ -162,17 +176,17 @@ First steps for whoever receives it:
 
 1. **Confirm it is dead:** `./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live`
    shows `process=NOT_RUNNING`. Note the time (UTC).
-2. **Find what was in flight.** Do not change anything in `checkpoints/`.
+2. **Find what was in flight.** Do not change anything in the checkpoint.
 
    ```bash
-   ls checkpoints/live_v1/offsets checkpoints/live_v1/commits     # planned vs finished batches
+   ./scripts/dc.sh exec spark sh -c 'cd /opt/kloudkart/checkpoints/live_v1 && ls offsets commits'   # planned vs finished batches
    ./scripts/psql.sh -c "SELECT max(batch_id), max(committed_at) FROM shopper.batch_ledger WHERE stream_name = 'live_v1'"
    tail -5 logs/live_v1.log
    ```
 
    - Highest `offsets` number = highest `commits` number: no batch was in flight.
    - `offsets` has N and `commits` does not, and the ledger's max is N − 1: batch N was being
-     written and was rolled back. Its files are listed in `checkpoints/live_v1/sources/0/`, on
+     written and was rolled back. Its files are listed in `/opt/kloudkart/checkpoints/live_v1/sources/0/`, on
      the lines with `"batchId":N`.
    - `offsets` has N, `commits` does not, and the ledger's max is N: batch N reached the
      database. Spark will skip it on restart.
@@ -232,7 +246,7 @@ It reads the files on disk and the tables. It changes nothing.
 
 1. Stop the job: `./scripts/stop_job.sh live_v1`.
 2. Move the checkpoint aside; do not delete it yet:
-   `mv checkpoints/live_v1 checkpoints/retired_live_v1_$(date -u +%Y%m%dT%H%M%SZ)`.
+   `./scripts/dc.sh exec spark mv /opt/kloudkart/checkpoints/live_v1 /opt/kloudkart/checkpoints/retired_live_v1_$(date -u +%Y%m%dT%H%M%SZ)`.
 3. Start under the next stream name:
    `./scripts/start_job.sh shopper live_v2 /opt/kloudkart/landing/live`.
 4. When it is `FRESH`, reconcile both names:
