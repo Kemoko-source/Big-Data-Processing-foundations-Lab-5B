@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# setup_env.sh <cohort>: create .env from the provided .env.example, with one random
+# password used for both POSTGRES_PASSWORD and PGPASSWORD, the cohort name the generator
+# is seeded with, and SPARK_UI_PORT=4042 (05A's container holds 4040-4041 on this machine).
+# Does nothing if .env already exists. The password is never printed.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+cohort="${1:-}"
+if [ -z "$cohort" ]; then
+    echo "usage: ./scripts/setup_env.sh <cohort name exactly as given>" >&2
+    exit 1
+fi
+if [ -f .env ]; then
+    echo ".env already exists; left unchanged."
+    exit 0
+fi
+
+pw=$(python -c "import secrets; print(secrets.token_hex(24))")
+umask 077
+# The provided file has CRLF line endings: strip them so no value ends in \r.
+sed -e 's/\r$//' \
+    -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=${pw}/" \
+    -e "s/^PGPASSWORD=.*/PGPASSWORD=${pw}/" \
+    -e "s/^SPARK_UI_PORT=.*/SPARK_UI_PORT=4042/" \
+    "resources Module 5B/.env.example" > .env
+printf '\n# The generator seed (event_generator.py --cohort), as given by the instructor.\nCOHORT=%s\n' \
+    "$cohort" >> .env
+echo ".env created for cohort '${cohort}' with a random database password (not shown)."
