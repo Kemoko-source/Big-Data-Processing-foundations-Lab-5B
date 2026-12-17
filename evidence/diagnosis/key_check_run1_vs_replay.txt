@@ -1,4 +1,4 @@
-# key check key_check_run1_vs_replay: started 2026-12-17T10:40:18Z, --run-folder /opt/kloudkart/landing --run-seq 63-461 --replay-folder /opt/kloudkart/landing/replay_test --window-seq 233-461
+# key check key_check_run1_vs_replay: started 2026-12-17T10:44:58Z, --run-folder /opt/kloudkart/landing --run-seq 63-461 --replay-folder /opt/kloudkart/landing/replay_test --window-seq 233-461
 # limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2]
 # other containers: 
 # key_check.py: run /opt/kloudkart/landing files 63-461; replay /opt/kloudkart/landing/replay_test of files 233-461
@@ -45,6 +45,15 @@
 +--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
 
 
+## D14d4 Those K3 groups with different event_ids (b'): by normalised type, rows, extra rows, and whether the copies are in one file
++------+--------+------+----+----------+
+|n_type|one_file|groups|rows|extra_rows|
++------+--------+------+----+----------+
+|view  |false   |88    |177 |89        |
+|view  |true    |16    |32  |16        |
++------+--------+------+----+----------+
+
+
 ## D14d3 Examples: the first 4 such K3 groups, raw fields
 +--------+---------------+-------------------+------------+----------------------+----------+--------+---------------------------------+
 |K3      |event_id       |event_time         |event_type  |category              |unit_price|quantity|file_name                        |
@@ -88,4 +97,4 @@
 
 
 # key_check.py done
-# key check key_check_run1_vs_replay: ended 2026-12-17T10:42:22Z, 123 s
+# key check key_check_run1_vs_replay: ended 2026-12-17T10:47:06Z, 127 s

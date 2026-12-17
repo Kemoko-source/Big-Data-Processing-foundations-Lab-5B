@@ -144,6 +144,16 @@ def main() -> int:
          .agg(*[(F.countDistinct(F.coalesce(F.col(x), F.lit(NULL_MARK))) > 1).cast("int").alias(x)
                 for x in HEADER])
          .agg(*[F.sum(x).alias(x) for x in HEADER]))
+    show("D14d4", "Those K3 groups with different event_ids (b'): by normalised type, rows, "
+         "extra rows, and whether the copies are in one file",
+         k3_rows.groupBy("K3")
+         .agg(F.countDistinct("event_id").alias("ids"), F.count("*").alias("rows"),
+              F.countDistinct("file_name").alias("files"), F.first("n_type").alias("n_type"))
+         .filter("ids > 1")
+         .groupBy("n_type", (F.col("files") == 1).alias("one_file"))
+         .agg(F.count("*").alias("groups"), F.sum("rows").alias("rows"),
+              (F.sum("rows") - F.count("*")).alias("extra_rows"))
+         .orderBy("n_type", "one_file"))
     show("D14d3", "Examples: the first 4 such K3 groups, raw fields",
          k3_rows.join(k3_groups.orderBy("K3").limit(4), "K3")
          .select(F.substring("K3", 1, 8).alias("K3"), "event_id", "event_time", "event_type",

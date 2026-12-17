@@ -1,8 +1,8 @@
 # Data findings — Kloud Kart live shopper feed
 
 > **DRAFT.** Still to do once the streaming job exists: the table-side rows of the
-> Reconciliation (raw events, quarantine and scoreboard counts), and the replay (`--replay`)
-> and out-of-order checks.
+> Reconciliation (raw events, quarantine and scoreboard counts), and the replay through the
+> job (the replay's files are already checked, D14).
 
 Every number below comes from read-only checks on the files in `landing/`:
 `jobs/diagnosis/diagnose.py` (checks D01–D12) and `jobs/diagnosis/cross_run.py` (D13),
@@ -25,9 +25,10 @@ problems would change the day's purchase figures if the pipeline did not handle 
 are priced in pesewas, not cedis: read as cedis, the 10 purchases among them add about
 GHS 3.2 M to a day whose real purchases are about GHS 1.6 M. Purchases are written in four
 ways (`purchase`, `PURCHASE`, `Purchase`, `checkout`), so counting only the most common
-spelling misses about four in ten. The feed repeats itself: 230 rows are exact copies, 142 more
-are copies under a new event id, and 102 event ids are reused for different events, so neither
-"one row = one event" nor "one id = one event" is safe. 1,462 rows arrive more than 30 seconds
+spelling misses about four in ten. The feed repeats itself: 230 rows are exact copies, 246 more
+are copies under a new event id (104 of them with the event type or time written differently),
+and 102 event ids are reused for different events, so neither "one row = one event" nor "one
+id = one event" is safe. 1,462 rows arrive more than 30 seconds
 after the event, 28 of them more than a day late, so a day's total depends on when it is
 counted. Separately, our own 3-minute test run left 4,718 rows in `landing/` that reappear,
 with new times, in the first three minutes of run 1: a test-harness artifact, not a feed
@@ -47,14 +48,15 @@ Raw side, from the feed. The table side is added when the streaming job runs.
 | … in the 6 files with an `ab_variant` column (13 fields) | 477 | | D02a, D02b |
 | … with fewer than 12 fields | 78 | | 4 to 11 fields (D02a); to quarantine as `short_line` |
 | Rows with all 12 fields readable | 31,460 | | 30,983 + 477; equals the D03 event-type total |
-| Exact repeats in the same file | | −230 | 220 ids twice + 5 ids three times (D04b) |
-| Same event under a new event id | | −142 | 133 pairs, 3 triples, 1 group of 4 (D04d) |
+| Exact repeats in the same file | | −230 | 220 ids twice + 5 ids three times (D04b); 226 identical lines + 4 that differ only in `ab_variant` (D14b) |
+| Same event under a new event id, written identically | | −142 | 133 pairs, 3 triples, 1 group of 4 (D04d) |
+| Same event under a new event id, written differently | | −104 | 104 pairs, all views; type spelling or time format differs (D14d–D14d4) |
 | Unreadable `event_time` | | −89 | 19 `not_a_date`, 19 blank, 51 impossible dates (D05c2); to quarantine as `bad_event_time` |
 | Event ids used for two different events | (102 ids, 204 rows) | 0 | kept as separate events (D04b, D04c) |
 | Repeated in a later run (dev run → run 1) | (4,718 rows of run 1; 29 more share an id by chance) | | D13b; inside the run-1 total above; a test-harness artifact, not a feed problem (see "Test-harness artifact") |
 | Rows ⇒ raw table + quarantine | 31,538 | 0 | *to be counted from the tables when the job runs* |
 
-The −230, −142 and −89 rows can overlap (a repeated row can also have a bad time), so their
+The −230, −142, −104 and −89 rows can overlap (a repeated row can also have a bad time), so their
 sum is not a reconciliation yet; the job's quarantine reasons, applied in a fixed order, will
 make the counts add up exactly.
 
@@ -80,31 +82,45 @@ make the counts add up exactly.
 
 - **What it is:** three different kinds of repetition. (a) Exact copies of a row in the same
   file. (b) The same event under a new event id: every field but the id is equal, including the
-  time to the second. (c) The opposite: one event id reused for a different event in another
-  file, with a different time, session and usually product.
+  time to the second. (b′) The same, but with the event type or the time written differently
+  (`view` and `PAGE_VIEW`, or the same instant in two formats), so the raw text differs.
+  (c) The opposite: one event id reused for a different event in another file, with a
+  different time, session and usually product.
 - **How I detected it:** D04b (repeated ids, same or different content), D04c (which fields
   differ), D04d/D04f (same content under different ids), D04e (examples), D04g (no constant
-  sequence gap, so (c) is not a whole run repeated).
-- **Scale:** (a) 225 ids, 230 extra rows; (b) 137 groups, 142 extra rows; 104 of the groups lie
-  within one file, 33 across files, mostly views and 1 purchase (D04f); (c) 102 ids, 204 rows, every one with a different
-  session and time (D04c).
-- **Effect on Nana's numbers:** without handling (a) and (b), 372 rows are counted twice on the
-  scoreboard. Removing repeats by event id alone fixes (a) but not (b), and wrongly deletes 102
-  real events under (c). This is the double counting Nana fears most.
+  sequence gap, so (c) is not a whole run repeated); D14b–D14d4 (`key_check_run1_vs_replay.txt`)
+  for (b′), found only after normalising every field: D14d2 shows those groups differ in
+  nothing but event_id, event-type spelling (93 groups) and time format (28 groups).
+- **Scale:** (a) 225 ids, 230 extra rows (226 identical lines and 4 that differ only in
+  `ab_variant`, D14b); (b) 137 groups, 142 extra rows; 104 of the groups lie within one file,
+  33 across files, mostly views and 1 purchase (D04f); (b′) 104 groups, 104 extra rows, all
+  views, 88 of the groups across files (D14d4); (c) 102 ids, 204 rows, every one with a
+  different session and time (D04c).
+- **Effect on Nana's numbers:** without handling (a), (b) and (b′), 476 rows are counted twice
+  on the scoreboard, 1.5% of the run. Removing repeats by event id alone fixes (a) but not (b)
+  or (b′), and wrongly deletes 102 real events under (c). This is the double counting Nana
+  fears most.
 - **What to do:** a business key built from the event itself, not from `event_id` alone. What
-  each candidate key does with (a), (b) and (c), from D04b–D04g:
-  - `event_id` alone collapses (a), keeps the (b) copies as separate events, and merges each of
-    the 102 (c) pairs into one event.
-  - `event_id` + session + normalised event time + product + normalised event type collapses (a)
-    and separates (c), but keeps the (b) copies, because their ids differ.
-  - every field except `event_id`, normalised, collapses (a) and (b) and separates (c).
+  each candidate key does, measured on run 1's 31,460 full rows (D14b, D14c):
+  - K1, `event_id` alone: collapses 332 rows, that is (a), and merges each of the 102 (c)
+    pairs into one event; keeps all (b) and (b′) copies as separate events.
+  - K2, `event_id` + session + normalised event time + product + normalised event type:
+    collapses 230 rows, that is (a) only; separates (c); keeps (b) and (b′), because their
+    ids differ.
+  - K3, every field except `event_id`, normalised: collapses 476 rows, (a) + (b) + (b′);
+    separates (c).
+
+  All three are stable across a re-upload (D14e–D14g): the replay's 229 files are line for
+  line the same as their originals, all 18,233 replayed rows get a key that already exists,
+  and none adds a new key. K1 also matches 36 replayed rows to events outside the replayed
+  files, through the reused ids of (c).
 
   No key that includes the event time collapses a copy whose time was changed, such as the test
   run's copies (see "Test-harness artifact"); those are kept out by reading one run's folder.
   The choice of key, and proof that it is unique and stable across a re-upload, belong in the
   duplicate-safety ADR.
-- **Residual risk:** with a key that collapses (b), two genuine identical views in the same
-  second (a double click) would be counted once. For views that changes nothing Nana acts on; for the 1 purchase in (b) it is
+- **Residual risk:** with a key that collapses (b) and (b′), two genuine identical views in the
+  same second (a double click) would be counted once; every (b′) group is a view (D14d4). For views that changes nothing Nana acts on; for the 1 purchase in (b) it is
   worth checking against Finance.
 
 ### 3. Purchases written four ways — Severity: High
@@ -258,7 +274,8 @@ make the counts add up exactly.
   `landing/load_<step>/`, each read by its own job run with its own checkpoint. A restarted
   generator gets a new folder, never the old one.
 - **Residual risk:** in production the same pattern would look like a re-send with new times.
-  The replay test shows whether `--replay` re-sends with the same or new times.
+  A `--replay` re-upload sends the same lines with the same event times (D14e), so the keys
+  catch it (D14f); a re-send that changed the times, like this one, would not be caught.
 
 ## Looked wrong, is not wrong
 
@@ -272,10 +289,14 @@ make the counts add up exactly.
 ## Could not verify
 
 - **Whether `checkout` is a purchase.** D11b's pattern says so; only Finance can confirm it.
-- **What a whole-afternoon re-upload does.** Not yet run (`--replay`); it decides whether the
-  business key in finding 2 holds.
+- **What a whole-afternoon re-upload does to the tables.** The replay's files were checked
+  (D14e–D14g: same lines, same keys); the job's tables are checked when the job runs.
 - **Whether Kloud Kart delivers to Lagos.** A business fact the feed cannot confirm.
-- **Files arriving out of order.** None did in run 1 (D01h); the replay should produce some.
+- **Files arriving out of order.** None did in run 1 (D01h). The replay's files also arrive in
+  sequence order (new numbers 462–690), but each copy landed 59–69 minutes after its original
+  (originals 09:26:19–09:37:46, copies 10:35:37–10:37:12 UTC, `evidence/feed/replay_test.log`
+  and D01a), so to the job its events are about an hour late. Files
+  whose sequence numbers arrive out of order have not been seen.
 - **Why some cities carry ", Greater Accra".** 72 rows name cities outside Greater Accra with
   that suffix (D07). Normalising to the city name is harmless for every figure Nana uses; the
   cause is unknown.
