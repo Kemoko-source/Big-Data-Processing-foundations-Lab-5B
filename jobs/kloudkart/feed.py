@@ -9,6 +9,14 @@ from kloudkart.contract import (FIELD_SPLIT_REGEX, FILE_GLOB, FILE_NAME_PATTERN,
                                 LINE_SCHEMA, PARSE_DDL)
 
 
+def file_columns(df: DataFrame) -> DataFrame:
+    """The line and its file's name and landing (modification) time, from the file source's
+    _metadata column; used by the streaming job and the tests alike."""
+    return df.select(F.col("value"),
+                     F.col("_metadata.file_name").alias("file_name"),
+                     F.col("_metadata.file_modification_time").alias("landed_at"))
+
+
 def read_lines(spark: SparkSession, folder: str, min_seq: int = 0,
                max_seq: int = 999999) -> DataFrame:
     """Every line of every events_*.csv in folder (not its subfolders), with the file's name,

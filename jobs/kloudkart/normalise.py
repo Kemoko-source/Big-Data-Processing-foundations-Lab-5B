@@ -8,12 +8,13 @@ from pyspark.sql import Column
 from pyspark.sql import functions as F
 
 # Event-type spellings (finding 3): letters only, lower case -> canonical type.
-# 'checkout' stays its own type until Finance confirms it is a purchase (Could not verify).
+# 'checkout' counts as a purchase: the team's decision on D11b's evidence (checkout and
+# purchase never share a session and product), an assumption Finance must confirm. The raw
+# spelling is kept in the tables, so the mapping can be reversed.
 EVENT_TYPES = {
     "view": "view", "pageview": "view", "productview": "view",
     "addtocart": "cart_add", "cartadd": "cart_add",
-    "purchase": "purchase",
-    "checkout": "checkout",
+    "purchase": "purchase", "checkout": "purchase",
 }
 
 

@@ -1,0 +1,2 @@
+# 2026-12-17T11:12:19.294414Z start: folder=/opt/kloudkart/landing schema=test_root stream=test_root_v1 checkpoint=/opt/kloudkart/checkpoints/test_root_v1 trigger=5s master=local[2]
+# 2026-12-17T11:13:14.141665Z batch 0: files=459 lines=36704 data=36256 keyed=36051 new_events=35519 new_sources=35797 quarantined=205 scoreboard_cells=393 took=25.89s oldest_landed_to_commit=9825.23s
