@@ -1,0 +1,5 @@
+# before the replay
+at=2026-12-17T15:06:18Z events=30887 purchase_events=867 purchase_ghs=1893949.02 scoreboard_views=25973 scoreboard_cart_adds=4047 scoreboard_purchases=867 scoreboard_cells=294 event_sources=31129 quarantine_rows=179 files=399 batches=208
+# after the replay (all 598 files committed)
+at=2026-12-17T15:08:39Z events=30887 purchase_events=867 purchase_ghs=1893949.02 scoreboard_views=25973 scoreboard_cart_adds=4047 scoreboard_purchases=867 scoreboard_cells=294 event_sources=46843 quarantine_rows=265 files=598 batches=217
+byte-identical check: 199 pairs, 0 differ

@@ -208,3 +208,12 @@
 # 2026-12-17T14:45:15.958738Z batch 205: files=2 lines=204 data=202 keyed=202 new_events=196 new_sources=199 quarantined=0 scoreboard_cells=11 took=1.17s oldest_landed_to_commit=11.66s
 # 2026-12-17T14:45:22.911572Z batch 206: files=2 lines=147 data=145 keyed=145 new_events=145 new_sources=145 quarantined=0 scoreboard_cells=15 took=1.00s oldest_landed_to_commit=12.59s
 # 2026-12-17T14:45:31.382898Z batch 207: files=3 lines=162 data=159 keyed=158 new_events=158 new_sources=158 quarantined=1 scoreboard_cells=10 took=0.96s oldest_landed_to_commit=15.06s
+# 2026-12-17T15:06:44.522135Z batch 208: files=3 lines=304 data=301 keyed=297 new_events=0 new_sources=297 quarantined=4 scoreboard_cells=0 took=1.35s oldest_landed_to_commit=10.08s
+# 2026-12-17T15:06:54.144481Z batch 209: files=23 lines=1728 data=1705 keyed=1700 new_events=0 new_sources=1686 quarantined=5 scoreboard_cells=0 took=1.98s oldest_landed_to_commit=18.48s
+# 2026-12-17T15:07:04.609125Z batch 210: files=24 lines=1877 data=1853 keyed=1843 new_events=0 new_sources=1824 quarantined=10 scoreboard_cells=0 took=3.07s oldest_landed_to_commit=19.61s
+# 2026-12-17T15:07:14.168065Z batch 211: files=25 lines=2183 data=2158 keyed=2145 new_events=0 new_sources=2136 quarantined=13 scoreboard_cells=0 took=1.94s oldest_landed_to_commit=19.42s
+# 2026-12-17T15:07:25.314875Z batch 212: files=24 lines=2032 data=2008 keyed=1998 new_events=0 new_sources=1980 quarantined=10 scoreboard_cells=0 took=2.11s oldest_landed_to_commit=20.40s
+# 2026-12-17T15:07:35.442510Z batch 213: files=27 lines=2159 data=2132 keyed=2121 new_events=0 new_sources=2115 quarantined=11 scoreboard_cells=0 took=2.27s oldest_landed_to_commit=20.82s
+# 2026-12-17T15:07:44.790349Z batch 214: files=25 lines=2028 data=2004 keyed=1992 new_events=0 new_sources=1975 quarantined=12 scoreboard_cells=0 took=1.73s oldest_landed_to_commit=19.19s
+# 2026-12-17T15:07:54.994337Z batch 215: files=23 lines=1748 data=1725 keyed=1711 new_events=0 new_sources=1707 quarantined=14 scoreboard_cells=0 took=1.77s oldest_landed_to_commit=19.24s
+# 2026-12-17T15:08:07.063677Z batch 216: files=25 lines=2037 data=2013 keyed=2004 new_events=0 new_sources=1994 quarantined=9 scoreboard_cells=0 took=1.80s oldest_landed_to_commit=21.99s
