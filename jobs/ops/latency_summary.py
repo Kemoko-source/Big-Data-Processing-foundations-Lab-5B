@@ -4,11 +4,13 @@ landed-to-queryable times for latency_report.md. Plain Python, standard library 
 From the probe CSV (jobs/ops/probe.py): per-file probe_s (outside measure) and job_s (the
 job's own), as count, median, p95, p99 and max, and the files over the threshold; then the
 same by 5-minute slice of landing time, to show any drift as the folder grows.
-From the job log: the batch lines (files and time per batch) and Spark's folder-listing
-warnings ("Listed N file(s) in X ms"), by slice, since listing time grows with the folder.
+From the job log: the batch lines (files and time per batch), Spark's folder-listing
+warnings ("Listed N file(s) in X ms"), and the trigger timing lines (where each trigger's
+time went, from Spark's progress report), by slice, since listing time grows with the folder.
 """
 import argparse
 import csv
+import json
 import datetime as dt
 import re
 import statistics
@@ -87,6 +89,30 @@ def main():
         print(f"  minutes {k * a.slice_minutes:3d}-{(k + 1) * a.slice_minutes:3d}: "
               f"{len(v)} slow listings, files listed {min(n for n, _ in v)}-"
               f"{max(n for n, _ in v)}, listing s {stats([s for _, s in v])}")
+
+    # Trigger timing lines (stream_events.py TriggerTimes): median ms of each part, by slice.
+    trig = re.compile(r"^# (\S+)Z trigger (\d+): rows=(\d+) durationMs=(\{.*\})")
+    parts = {}
+    for line in open(a.job_log, encoding="utf-8", errors="replace"):
+        m = trig.match(line)
+        if m and ts(m[1]) >= t0 - dt.timedelta(minutes=1):
+            k = int((ts(m[1]) - t0).total_seconds() // (a.slice_minutes * 60))
+            parts.setdefault(k, []).append(json.loads(m[4]))
+    if parts:
+        keys = ["latestOffset", "getBatch", "queryPlanning", "addBatch", "walCommit",
+                "commitOffsets", "triggerExecution"]
+        print(f"\ntrigger time by part, median / p95 ms per {a.slice_minutes}-minute slice "
+              f"(latestOffset = list the folder; addBatch = read, clean and write the batch; "
+              f"walCommit, commitOffsets = checkpoint writes):")
+        print("  minutes   triggers  " + "  ".join(f"{k:>16}" for k in keys))
+        for k in sorted(parts):
+            v = parts[k]
+            cells = []
+            for key in keys:
+                xs = [d.get(key, 0) for d in v]
+                cells.append(f"{statistics.median(xs):7.0f} /{pct(xs, 95):7.0f}")
+            print(f"  {k * a.slice_minutes:3d}-{(k + 1) * a.slice_minutes:3d}  {len(v):9d}  "
+                  + "  ".join(f"{c:>16}" for c in cells))
 
 
 if __name__ == "__main__":

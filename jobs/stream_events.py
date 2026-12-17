@@ -16,7 +16,10 @@ import argparse
 import datetime as dt
 import os
 import sys
+import json
 import time
+
+from pyspark.sql.streaming import StreamingQueryListener
 
 from kloudkart.contract import FILE_GLOB, LINE_SCHEMA
 from kloudkart.feed import file_columns
@@ -33,6 +36,29 @@ assert OUT_COLUMNS == STAGE_COLUMNS, "transform and writer disagree on the colum
 
 def log(msg: str) -> None:
     print(f"# {dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%S.%fZ} {msg}", flush=True)
+
+
+class TriggerTimes(StreamingQueryListener):
+    """One log line per trigger that read files, with Spark's own breakdown of where its time
+    went (StreamingQueryProgress.durationMs: latestOffset = listing the folder, getBatch,
+    queryPlanning, addBatch = our foreachBatch write, walCommit / commitOffsets = checkpoint
+    writes, triggerExecution = the whole trigger). Spark 4.1.3 Structured Streaming guide,
+    "Reporting Metrics programmatically using Asynchronous APIs". Observes only."""
+
+    def onQueryStarted(self, event):
+        pass
+
+    def onQueryProgress(self, event):
+        p = event.progress
+        if p.numInputRows:
+            log(f"trigger {p.batchId}: rows={p.numInputRows} durationMs="
+                f"{json.dumps(dict(sorted(p.durationMs.items())), separators=(',', ':'))}")
+
+    def onQueryIdle(self, event):
+        pass
+
+    def onQueryTerminated(self, event):
+        pass
 
 
 def main() -> int:
@@ -84,6 +110,7 @@ def main() -> int:
             f"took={time.monotonic() - t0:.2f}s oldest_landed_to_commit="
             f"{'n/a' if oldest is None else f'{oldest:.2f}s'}")
 
+    spark.streams.addListener(TriggerTimes())
     query = (lines.writeStream
              .queryName(stream)
              .foreachBatch(handle)

@@ -1,0 +1,29 @@
+# live run 3 latency summary (baseline with trigger timing), made 2026-12-17T16:10:08Z
+# measured on: Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing on the Docker volume spark_landing; checkpoints on the Windows bind mount (9p). Generator in its own one-off container. PostgreSQL 16 container (no limit set). Host i7-10510U 4C/8T, 31.8 GiB, Docker Desktop WSL2 VM 8 CPU / 15.5 GiB. Also running: the probe (1 s polls). File and commit times from the VM clock.
+files measured: 400, first landed 2026-12-17T15:49:02Z, last landed 2026-12-17T16:09:01Z
+landed-to-queryable, probe (seconds): n= 400  median=  6.43  p95= 10.72  p99= 14.47  max= 19.41
+landed-to-commit, job (seconds):      n= 400  median=  6.00  p95= 10.56  p99= 13.91  max= 18.57
+files over 30 s (probe): 0
+
+by 5-minute slice of landing time (probe seconds):
+  minutes   0-  5: n= 100  median=  5.00  p95=  8.16  p99= 15.18  max= 15.18
+  minutes   5- 10: n= 100  median=  4.92  p95=  9.71  p99= 10.73  max= 10.73
+  minutes  10- 15: n= 100  median=  8.63  p95= 11.69  p99= 14.47  max= 14.47
+  minutes  15- 20: n= 100  median=  7.41  p95= 11.39  p99= 19.41  max= 19.41
+
+batches with files: 231; files per batch: n= 231  median=  2.00  p95=  2.00  p99=  3.00  max=  5.00
+batch write time (s): n= 231  median=  0.97  p95=  1.65  p99=  2.54  max=  9.03
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 5-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  5         59      171 /    403       27 /     85        5 /     21      967 /   2657      129 /    259      177 /    454     1486 /   3682
+    5- 10         59      197 /   4077       29 /     54        5 /     10     1043 /   1496      146 /    321      190 /    627     1773 /   5513
+   10- 15         53     3922 /   4733       35 /     62        6 /     18     1040 /   1787      182 /    300      173 /    352     5588 /   7172
+   15- 20         58     3351 /   4658       34 /     48        5 /     10      998 /   1582      173 /    310      182 /    290     4848 /   6007
+   20- 25          2     3814 /   4247       26 /     31        6 /      7     1280 /   1579      175 /    188      254 /    342     5554 /   6385
+
+batches whose trigger ran over 5 s: 69
+
+# when latestOffset turned slow: job start 15:48:34Z; first trigger 15:49:17Z (fast, 215 ms); first slow trigger 109 at 15:58:20Z (3,338 ms), slow on every trigger after.
+# checkpoints/live3_v1/sources/0 (the file source's own log of files read) after the run: 112 entries, oldest kept 119.compact: older entries were deleted by Spark during the run.
