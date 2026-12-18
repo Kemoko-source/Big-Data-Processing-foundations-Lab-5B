@@ -1,0 +1,8 @@
+label=r1600 rate=1600 flash= minutes=5 schema=load_r1600 stream=load_r1600_v1 folder=/opt/kloudkart/landing/load_r1600
+limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+job_up=2026-12-18T11:36:02Z
+gen_start=2026-12-18T11:36:03Z
+gen_end=2026-12-18T11:41:06Z gen_exit=0
+caught_up=yes catchup_s=8 at=2026-12-18T11:41:14Z
+status_after: checked_at=2026-12-18T11:41:14Z state=FRESH threshold_s=30 schema=load_r1600 stream=load_r1600_v1 files_on_disk=5928 committed=5928 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=2272 recent_worst_landed_to_commit_s=23.8 last_batch=31 since_last_commit_s=2.2
+reconcile_exit=0
