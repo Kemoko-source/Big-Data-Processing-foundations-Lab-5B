@@ -1,0 +1,44 @@
+files measured: 18547, first landed 2026-12-18T12:53:25Z, last landed 2026-12-18T12:58:25Z
+landed-to-queryable, probe (seconds): n=18547  median=186.40  p95=311.58  p99=323.52  max=326.51
+landed-to-commit, job (seconds):      n=18547  median=184.15  p95=308.86  p99=320.81  max=323.83
+files over 30 s (probe): 18282
+  events_001231_20261218T125345.csv probe_s=42.001 job_s=41.033
+  events_001466_20261218T125349.csv probe_s=38.082 job_s=37.114
+  events_001323_20261218T125346.csv probe_s=40.550 job_s=39.581
+  events_001337_20261218T125347.csv probe_s=40.295 job_s=39.327
+  events_001260_20261218T125346.csv probe_s=41.523 job_s=40.554
+  events_001537_20261218T125350.csv probe_s=36.900 job_s=35.931
+  events_000308_20261218T125330.csv probe_s=56.827 job_s=55.859
+  events_001183_20261218T125344.csv probe_s=42.775 job_s=41.807
+  events_000539_20261218T125334.csv probe_s=53.067 job_s=52.098
+  events_000312_20261218T125330.csv probe_s=56.768 job_s=55.800
+  events_000727_20261218T125337.csv probe_s=50.154 job_s=49.186
+  events_000294_20261218T125330.csv probe_s=57.072 job_s=56.104
+  events_000988_20261218T125341.csv probe_s=45.884 job_s=44.915
+  events_000741_20261218T125337.csv probe_s=49.916 job_s=48.947
+  events_000758_20261218T125337.csv probe_s=49.680 job_s=48.712
+  events_001536_20261218T125350.csv probe_s=36.915 job_s=35.947
+  events_001505_20261218T125350.csv probe_s=37.421 job_s=36.452
+  events_001317_20261218T125346.csv probe_s=40.645 job_s=39.677
+  events_000751_20261218T125337.csv probe_s=49.789 job_s=48.820
+  events_001500_20261218T125350.csv probe_s=37.495 job_s=36.526
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=3716  median= 66.73  p95= 93.69  p99= 96.08  max= 96.68
+  minutes   1-  2: n=3709  median=124.53  p95=151.68  p99=154.13  max=154.71
+  minutes   2-  3: n=3691  median=222.32  p95=249.34  p99=251.76  max=252.32
+  minutes   3-  4: n=3703  median=188.20  p95=323.52  p99=325.94  max=326.51
+  minutes   4-  5: n=3728  median=272.48  p95=299.31  p99=301.63  max=302.31
+
+batches with files: 6; files per batch: n=   6  median=2988.00  p95=5795.00  p99=5795.00  max=5795.00
+batch write time (s): n=   6  median= 42.59  p95= 98.02  p99= 98.02  max= 98.02
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1          1      149 /    149     7516 /   7516      467 /    467    12512 /  12512       32 /     32      237 /    237    20930 /  20930
+    1-  2          1      439 /    439    16104 /  16104       13 /     13    19381 /  19381      102 /    102       37 /     37    36080 /  36080
+    2-  3          1      379 /    379    28465 /  28465       12 /     12    31583 /  31583       31 /     31       72 /     72    60545 /  60545
+    3-  4          1     1147 /   1147    38748 /  38748        8 /      8    54077 /  54077       58 /     58       24 /     24    94064 /  94064
+    6-  7          1      881 /    881    58562 /  58562       16 /     16    98412 /  98412       49 /     49       40 /     40   157965 / 157965
+    9- 10          1     1353 /   1353    72378 /  72378        8 /      8    93816 /  93816       87 /     87       41 /     41   167685 / 167685

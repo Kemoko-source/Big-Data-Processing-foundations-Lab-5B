@@ -1,0 +1,8 @@
+# start_job: 2026-12-18T13:04:41Z schema=load_r10000 stream=load_r10000_v1 folder=/opt/kloudkart/landing/load_r10000 
+# 2026-12-18T13:04:50.311393Z start: folder=/opt/kloudkart/landing/load_r10000 schema=load_r10000 stream=load_r10000_v1 checkpoint=/opt/kloudkart/checkpoints/load_r10000_v1 trigger=5s master=local[2]
+# 2026-12-18T13:05:20.017577Z batch 0: files=205 lines=16296 data=16098 keyed=16001 new_events=15572 new_sources=15870 quarantined=97 scoreboard_cells=144 took=12.40s oldest_landed_to_commit=21.61s
+# 2026-12-18T13:05:21.044118Z trigger 0: rows=16296 durationMs={"addBatch":13105,"commitOffsets":512,"getBatch":5788,"latestOffset":181,"queryPlanning":866,"triggerExecution":20546,"walCommit":64}
+# 2026-12-18T13:06:32.149343Z batch 1: files=2540 lines=208489 data=205989 keyed=204897 new_events=199396 new_sources=203541 quarantined=1092 scoreboard_cells=216 took=40.94s oldest_landed_to_commit=92.12s
+# 2026-12-18T13:06:32.728610Z trigger 1: rows=208489 durationMs={"addBatch":41293,"commitOffsets":26,"getBatch":29619,"latestOffset":580,"queryPlanning":22,"triggerExecution":71600,"walCommit":56}
+# 2026-12-18T13:10:31.626217Z batch 2: files=8828 lines=724415 data=715763 keyed=711733 new_events=692566 new_sources=706931 quarantined=4030 scoreboard_cells=336 took=139.52s oldest_landed_to_commit=310.97s
+# 2026-12-18T13:10:31.998852Z trigger 2: rows=724415 durationMs={"addBatch":139971,"commitOffsets":35,"getBatch":98019,"latestOffset":1382,"queryPlanning":19,"triggerExecution":239484,"walCommit":54}

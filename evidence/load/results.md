@@ -27,3 +27,5 @@ The first minutes of each step include the job's first trigger (warm-up) and the
 | r1600 | 1600 | 3605 | 7.7 | 26.7 | 31.3 | 33.2 | 63 |
 | r1600_b | 1600 | 3592 | 6.5 | 9.0 | 9.6 | 10.6 | 0 |
 | r2500 | 2500 | 5591 | 7.8 | 10.1 | 10.7 | 11.3 | 0 |
+| r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 186.4 | 311.6 | 323.5 | 326.5 | 326.5 | 18282 | 243 | 146 / 197 / 212 | 18 / 101 / 115 | 2.215GiB | 6 | yes | p99 over 30 s; host CPU mean 44 % of 8 threads, VM load mean 1.9 |
+| r10000 | 10000 | no | 10,000 | 37,163 | 3,000,072 | 265.1 | 307.2 | 310.9 | 311.9 | 275.5 | 11368 | 603 | 141 / 198 / 205 | 21 / 100 / 109 | 2.306GiB | 3 | NO | p99 over 30 s; did not catch up in 600 s; host CPU mean 46 % of 8 threads, VM load mean 2.2 |

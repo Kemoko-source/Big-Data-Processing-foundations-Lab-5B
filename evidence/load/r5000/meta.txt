@@ -1,0 +1,8 @@
+label=r5000 rate=5000 flash= minutes=5 schema=load_r5000 stream=load_r5000_v1 folder=/opt/kloudkart/landing/load_r5000
+limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+job_up=2026-12-18T12:53:24Z
+gen_start=2026-12-18T12:53:24Z
+gen_end=2026-12-18T12:58:26Z gen_exit=0
+caught_up=yes catchup_s=243 at=2026-12-18T13:02:30Z
+status_after: checked_at=2026-12-18T13:02:29Z state=STALE threshold_s=30 schema=load_r5000 stream=load_r5000_v1 files_on_disk=18547 committed=18547 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=5223 recent_worst_landed_to_commit_s=323.8 last_batch=5 since_last_commit_s=2.5
+reconcile_exit=0

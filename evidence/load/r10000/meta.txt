@@ -1,0 +1,8 @@
+label=r10000 rate=10000 flash= minutes=5 schema=load_r10000 stream=load_r10000_v1 folder=/opt/kloudkart/landing/load_r10000
+limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+job_up=2026-12-18T13:04:57Z
+gen_start=2026-12-18T13:04:57Z
+gen_end=2026-12-18T13:09:59Z gen_exit=0
+caught_up=no catchup_s=603 at=2026-12-18T13:20:02Z
+status_after: checked_at=2026-12-18T13:19:59Z state=STALE threshold_s=30 schema=load_r10000 stream=load_r10000_v1 files_on_disk=37163 committed=11573 pending=25590 oldest_pending_wait_s=807.8 recent_window_s=120 recent_files=0 recent_worst_landed_to_commit_s=n/a last_batch=2 since_last_commit_s=568.4
+reconcile_exit=1
