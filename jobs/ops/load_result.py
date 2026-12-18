@@ -113,7 +113,11 @@ def main():
            f"{ms(cpu['spark'])} | {ms(cpu['db'])} | {mem_max} | {overruns} | {reconciled} | "
            f"{'; '.join(flags) or 'none'} |")
     res = d.parent / "results.md"
-    lines = res.read_text(encoding="utf-8").splitlines() if res.exists() else [
+    # The file has the main table, then (from "## Steady state" on) the steady-state section
+    # written by steady_state.py. Rows go into the main table only; the rest is kept.
+    text = res.read_text(encoding="utf-8") if res.exists() else ""
+    main_part, mark, tail = text.partition("## Steady state")
+    lines = main_part.rstrip("\n").splitlines() if main_part.strip() else [
         "# Load test results", "",
         "Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkpoints on "
         "Docker volumes; generator in its own one-off container (own 2 CPU / 4 GB). PostgreSQL 16 "
@@ -124,7 +128,10 @@ def main():
         "wait for the job's first trigger (warm-up): see 'max s after 1st min'. Each step: "
         "evidence/load/<step>/.", "", HEADER, SEP]
     lines = [l for l in lines if not l.startswith(f"| {meta['label']} |")] + [row]
-    res.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    body = "\n".join(lines) + "\n"
+    if mark:
+        body += "\n" + mark + tail
+    res.write_text(body, encoding="utf-8", newline="\n")
     print(row)
 
 

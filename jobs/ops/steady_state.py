@@ -40,6 +40,10 @@ def main():
            "| step | rate asked (ev/s) | files | median s | p95 s | p99 s | max s | files > 30 s |",
            "|---|---|---|---|---|---|---|---|"]
     for rate, name, xs in sorted(rows):
+        if not xs:                     # nothing that landed after minute 2 was stored
+            out.append(f"| {name} | {rate:g} | 0 | n/a | n/a | n/a | n/a | n/a (none of the files "
+                       f"that landed after minute 2 was stored before the job was stopped) |")
+            continue
         out.append(f"| {name} | {rate:g} | {len(xs)} | {statistics.median(xs):.1f} | "
                    f"{pct(xs, 95):.1f} | {pct(xs, 99):.1f} | {max(xs):.1f} | "
                    f"{sum(x > 30 for x in xs)} |")
