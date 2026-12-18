@@ -1,0 +1,1 @@
+Invalid: the whole machine stalled from 12:07:20Z to 12:09:46Z (no samples from either the Windows CPU counter or docker stats in that window; host CPU 60-100 % around it). The generator ran 423 s for a 5-minute step and achieved 670 of 1,000 events/s; minute 4-5 latency 145-147 s measures the stall. Kept as evidence, not used; re-run as r1000_c.

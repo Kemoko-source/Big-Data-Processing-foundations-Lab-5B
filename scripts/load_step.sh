@@ -4,8 +4,9 @@
 #   ./scripts/load_step.sh x3flash 158 --flash-sale
 # Folder /opt/kloudkart/landing/load_<label> (landing volume), schema load_<label>, stream
 # load_<label>_v1, its own checkpoint. Steps, all logged to evidence/load/<label>/:
-#   1. start the job and wait until it is up; start the outside probe (1 s polls) and a
-#      docker stats sampler (every 2 s: every kk05b container, CPU % of one core and memory)
+#   1. start the job and wait until it is up; start the outside probe (1 s polls), a docker
+#      stats sampler (every 2 s: every kk05b container, CPU % of one core and memory) and a
+#      host sampler (every 5 s: Windows total CPU %, the WSL2 VM's load average)
 #   2. run the generator at --rate <rate> for M minutes (default 5) in its own container
 #   3. wait for the job to store every file (catch-up), up to 10 minutes, and time it
 #   4. stop the probe, the sampler and the job; reconcile; summarise; add the step's row to
@@ -54,6 +55,18 @@ echo "at,container,cpu_pct,mem" > "$out/docker_stats.csv"
       sleep 2
   done >> "$out/docker_stats.csv" ) &
 sampler=$!
+# host and VM load, every 5 s: Windows total CPU % (all 8 logical CPUs; typeperf) and the WSL2
+# VM's 1-minute load average (read in the Spark container, which shares the VM's kernel). A
+# step whose containers look the same but runs slower can then be traced to the host.
+echo "at,host_cpu_pct,vm_load1" > "$out/host_load.csv"
+( while true; do
+      t=$(now)
+      h=$(typeperf "\\Processor(_Total)\\% Processor Time" -sc 1 2>/dev/null | sed -n 's/^"[^"]*","\([0-9.]*\)".*/\1/p' | head -1)
+      v=$(./scripts/dc.sh exec -T spark cut -d' ' -f1 /proc/loadavg 2>/dev/null)
+      echo "$t,$h,$v"
+      sleep 4
+  done >> "$out/host_load.csv" ) &
+hostsampler=$!
 
 # 2. generator
 echo "gen_start=$(now)" >> "$meta"
@@ -75,7 +88,7 @@ echo "status_after: $line" >> "$meta"
 
 # 4. stop, reconcile, summarise
 sleep 3
-kill "$sampler" 2>/dev/null
+kill "$sampler" "$hostsampler" 2>/dev/null
 ./scripts/dc.sh exec -T spark pkill -f "/opt/kloudkart/jobs/ops/probe.py --schema $schema " || true
 ./scripts/stop_job.sh "$stream"
 grep -E '^# ' "logs/${stream}.log" > "$out/job.log"

@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-18T12:43:14Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema load_r1000_c; streams load_r1000_c_v1 <- /opt/kloudkart/landing/load_r1000_c
+# files on disk 3716, lines on disk 303685; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# load_r1000_c_v1: 60 batches; ledger files 3716, lines 303685, data 300027, keyed 298416, new sources 296449, new events 290742, quarantined 1611
+PASS  R4 load_r1000_c_v1: ledger totals that differ from batch_files: 0
+PASS  R5 load_r1000_c_v1: ledger totals that differ from the tables: 0
+PASS  R6 load_r1000_c_v1: missing batch ids in 0..59: 0
+PASS  R7 events without the source row of their first file: 0
+# events 290742, scoreboard total 290742; purchase events 8710, scoreboard purchases 8710
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-18T12:44:07Z

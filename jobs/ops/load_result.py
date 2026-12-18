@@ -89,6 +89,20 @@ def main():
     if cpu["spark"] and statistics.mean(cpu["spark"]) >= 160:
         flags.append("Spark CPU busy on average (mean >= 80 % of its 2 CPUs)")
 
+    host = d / "host_load.csv"
+    if host.exists():
+        hc, vl = [], []
+        for r in csv.DictReader(open(host, encoding="utf-8")):
+            try:
+                if g0 <= ts(r["at"]) <= g1:
+                    hc.append(float(r["host_cpu_pct"]))
+                    vl.append(float(r["vm_load1"]))
+            except (ValueError, KeyError):
+                continue
+        if hc:
+            flags.append(f"host CPU mean {statistics.mean(hc):.0f} % of 8 threads, "
+                          f"VM load mean {statistics.mean(vl):.1f}")
+
     def ms(xs):   # mean shows sustained load; p95 and max show the per-batch bursts
         return (f"{statistics.mean(xs):.0f} / {pct(xs, 95):.0f} / {max(xs):.0f}" if xs
                 else "n/a")

@@ -1,0 +1,108 @@
+# start_job: 2026-12-18T12:02:28Z schema=load_r1000_b stream=load_r1000_b_v1 folder=/opt/kloudkart/landing/load_r1000_b 
+# 2026-12-18T12:02:39.377147Z start: folder=/opt/kloudkart/landing/load_r1000_b schema=load_r1000_b stream=load_r1000_b_v1 checkpoint=/opt/kloudkart/checkpoints/load_r1000_b_v1 trigger=5s master=local[2]
+# 2026-12-18T12:03:04.492096Z batch 0: files=27 lines=2166 data=2139 keyed=2130 new_events=2081 new_sources=2114 quarantined=9 scoreboard_cells=56 took=12.68s oldest_landed_to_commit=16.56s
+# 2026-12-18T12:03:05.576467Z trigger 0: rows=2166 durationMs={"addBatch":13770,"commitOffsets":327,"getBatch":91,"latestOffset":56,"queryPlanning":529,"triggerExecution":14829,"walCommit":39}
+# 2026-12-18T12:03:19.188990Z batch 1: files=189 lines=15009 data=14827 keyed=14739 new_events=14356 new_sources=14618 quarantined=88 scoreboard_cells=149 took=7.89s oldest_landed_to_commit=29.13s
+# 2026-12-18T12:03:19.694008Z trigger 1: rows=15009 durationMs={"addBatch":8097,"commitOffsets":35,"getBatch":5847,"latestOffset":240,"queryPlanning":20,"triggerExecution":14346,"walCommit":99}
+# 2026-12-18T12:03:29.994573Z batch 2: files=179 lines=14526 data=14349 keyed=14266 new_events=13894 new_sources=14175 quarantined=83 scoreboard_cells=147 took=5.40s oldest_landed_to_commit=25.11s
+# 2026-12-18T12:03:30.996466Z trigger 2: rows=14526 durationMs={"addBatch":5582,"commitOffsets":45,"getBatch":4989,"latestOffset":141,"queryPlanning":12,"triggerExecution":10815,"walCommit":40}
+# 2026-12-18T12:03:37.671009Z batch 3: files=131 lines=10940 data=10815 keyed=10764 new_events=10484 new_sources=10678 quarantined=51 scoreboard_cells=134 took=3.87s oldest_landed_to_commit=18.44s
+# 2026-12-18T12:03:38.105326Z trigger 3: rows=10940 durationMs={"addBatch":3958,"commitOffsets":28,"getBatch":3230,"latestOffset":163,"queryPlanning":8,"triggerExecution":7657,"walCommit":268}
+# 2026-12-18T12:03:42.232605Z batch 4: files=99 lines=7830 data=7735 keyed=7688 new_events=7514 new_sources=7649 quarantined=47 scoreboard_cells=120 took=2.59s oldest_landed_to_commit=12.17s
+# 2026-12-18T12:03:42.665389Z trigger 4: rows=7830 durationMs={"addBatch":2640,"commitOffsets":26,"getBatch":1715,"latestOffset":90,"queryPlanning":7,"triggerExecution":4558,"walCommit":77}
+# 2026-12-18T12:03:46.271864Z batch 5: files=56 lines=4573 data=4518 keyed=4491 new_events=4381 new_sources=4463 quarantined=27 scoreboard_cells=92 took=2.69s oldest_landed_to_commit=8.48s
+# 2026-12-18T12:03:46.605092Z trigger 5: rows=4573 durationMs={"addBatch":2759,"commitOffsets":29,"getBatch":1103,"latestOffset":64,"queryPlanning":13,"triggerExecution":4041,"walCommit":70}
+# 2026-12-18T12:03:49.065951Z batch 6: files=54 lines=4079 data=4027 keyed=4001 new_events=3896 new_sources=3970 quarantined=26 scoreboard_cells=82 took=1.83s oldest_landed_to_commit=6.76s
+# 2026-12-18T12:03:49.262888Z trigger 6: rows=4079 durationMs={"addBatch":1881,"commitOffsets":31,"getBatch":758,"latestOffset":79,"queryPlanning":9,"triggerExecution":2795,"walCommit":34}
+# 2026-12-18T12:03:53.609732Z batch 7: files=48 lines=3795 data=3747 keyed=3729 new_events=3632 new_sources=3711 quarantined=18 scoreboard_cells=83 took=2.56s oldest_landed_to_commit=7.28s
+# 2026-12-18T12:03:53.850137Z trigger 7: rows=3795 durationMs={"addBatch":2607,"commitOffsets":41,"getBatch":884,"latestOffset":76,"queryPlanning":8,"triggerExecution":3651,"walCommit":33}
+# 2026-12-18T12:03:58.140825Z batch 8: files=58 lines=5068 data=5010 keyed=4983 new_events=4853 new_sources=4958 quarantined=27 scoreboard_cells=97 took=2.35s oldest_landed_to_commit=8.06s
+# 2026-12-18T12:03:58.363317Z trigger 8: rows=5068 durationMs={"addBatch":2404,"commitOffsets":38,"getBatch":640,"latestOffset":57,"queryPlanning":8,"triggerExecution":3179,"walCommit":29}
+# 2026-12-18T12:04:03.509193Z batch 9: files=59 lines=4979 data=4921 keyed=4895 new_events=4776 new_sources=4864 quarantined=26 scoreboard_cells=83 took=2.39s oldest_landed_to_commit=8.42s
+# 2026-12-18T12:04:03.807587Z trigger 9: rows=4979 durationMs={"addBatch":2479,"commitOffsets":48,"getBatch":839,"latestOffset":131,"queryPlanning":9,"triggerExecution":3558,"walCommit":48}
+# 2026-12-18T12:04:08.892875Z batch 10: files=62 lines=5064 data=5002 keyed=4974 new_events=4843 new_sources=4950 quarantined=28 scoreboard_cells=96 took=2.81s oldest_landed_to_commit=8.87s
+# 2026-12-18T12:04:09.127137Z trigger 10: rows=5064 durationMs={"addBatch":2926,"commitOffsets":35,"getBatch":860,"latestOffset":57,"queryPlanning":18,"triggerExecution":3928,"walCommit":28}
+# 2026-12-18T12:04:13.971559Z batch 11: files=64 lines=5087 data=5023 keyed=5002 new_events=4848 new_sources=4955 quarantined=21 scoreboard_cells=111 took=2.78s oldest_landed_to_commit=8.96s
+# 2026-12-18T12:04:14.157282Z trigger 11: rows=5087 durationMs={"addBatch":2847,"commitOffsets":28,"getBatch":1024,"latestOffset":60,"queryPlanning":9,"triggerExecution":4000,"walCommit":29}
+# 2026-12-18T12:04:18.554995Z batch 12: files=64 lines=5068 data=5004 keyed=4980 new_events=4824 new_sources=4932 quarantined=24 scoreboard_cells=97 took=2.79s oldest_landed_to_commit=8.52s
+# 2026-12-18T12:04:18.886373Z trigger 12: rows=5068 durationMs={"addBatch":2866,"commitOffsets":46,"getBatch":599,"latestOffset":55,"queryPlanning":7,"triggerExecution":3601,"walCommit":27}
+# 2026-12-18T12:04:23.267573Z batch 13: files=60 lines=5062 data=5002 keyed=4980 new_events=4870 new_sources=4946 quarantined=22 scoreboard_cells=106 took=2.28s oldest_landed_to_commit=8.23s
+# 2026-12-18T12:04:23.473811Z trigger 13: rows=5062 durationMs={"addBatch":2334,"commitOffsets":32,"getBatch":728,"latestOffset":146,"queryPlanning":8,"triggerExecution":3300,"walCommit":51}
+# 2026-12-18T12:04:28.139401Z batch 14: files=63 lines=5060 data=5000 keyed=4975 new_events=4839 new_sources=4925 quarantined=25 scoreboard_cells=107 took=2.42s oldest_landed_to_commit=8.10s
+# 2026-12-18T12:04:28.339554Z trigger 14: rows=5060 durationMs={"addBatch":2468,"commitOffsets":28,"getBatch":568,"latestOffset":67,"queryPlanning":7,"triggerExecution":3168,"walCommit":27}
+# 2026-12-18T12:04:33.390469Z batch 15: files=62 lines=5051 data=4989 keyed=4958 new_events=4825 new_sources=4922 quarantined=31 scoreboard_cells=103 took=2.56s oldest_landed_to_commit=8.35s
+# 2026-12-18T12:04:33.726255Z trigger 15: rows=5051 durationMs={"addBatch":2661,"commitOffsets":50,"getBatch":635,"latestOffset":53,"queryPlanning":18,"triggerExecution":3440,"walCommit":20}
+# 2026-12-18T12:04:38.103969Z batch 16: files=63 lines=5129 data=5067 keyed=5041 new_events=4920 new_sources=5016 quarantined=26 scoreboard_cells=94 took=2.44s oldest_landed_to_commit=8.08s
+# 2026-12-18T12:04:38.315895Z trigger 16: rows=5129 durationMs={"addBatch":2486,"commitOffsets":34,"getBatch":533,"latestOffset":55,"queryPlanning":6,"triggerExecution":3138,"walCommit":23}
+# 2026-12-18T12:04:42.964562Z batch 17: files=59 lines=5076 data=5017 keyed=4990 new_events=4889 new_sources=4968 quarantined=27 scoreboard_cells=91 took=2.02s oldest_landed_to_commit=7.86s
+# 2026-12-18T12:04:43.143701Z trigger 17: rows=5076 durationMs={"addBatch":2085,"commitOffsets":25,"getBatch":701,"latestOffset":129,"queryPlanning":11,"triggerExecution":2990,"walCommit":34}
+# 2026-12-18T12:04:48.117739Z batch 18: files=58 lines=4979 data=4922 keyed=4900 new_events=4778 new_sources=4867 quarantined=22 scoreboard_cells=94 took=2.14s oldest_landed_to_commit=8.00s
+# 2026-12-18T12:04:48.314951Z trigger 18: rows=4979 durationMs={"addBatch":2234,"commitOffsets":28,"getBatch":738,"latestOffset":67,"queryPlanning":48,"triggerExecution":3146,"walCommit":26}
+# 2026-12-18T12:04:53.730641Z batch 19: files=59 lines=5070 data=5012 keyed=4980 new_events=4858 new_sources=4957 quarantined=32 scoreboard_cells=101 took=2.32s oldest_landed_to_commit=8.69s
+# 2026-12-18T12:04:53.924056Z trigger 19: rows=5070 durationMs={"addBatch":2374,"commitOffsets":29,"getBatch":950,"latestOffset":340,"queryPlanning":10,"triggerExecution":3759,"walCommit":55}
+# 2026-12-18T12:04:58.190570Z batch 20: files=60 lines=5085 data=5025 keyed=5001 new_events=4852 new_sources=4957 quarantined=24 scoreboard_cells=95 took=2.34s oldest_landed_to_commit=8.14s
+# 2026-12-18T12:04:58.664415Z trigger 20: rows=5085 durationMs={"addBatch":2423,"commitOffsets":45,"getBatch":608,"latestOffset":100,"queryPlanning":7,"triggerExecution":3236,"walCommit":40}
+# 2026-12-18T12:05:03.194870Z batch 21: files=61 lines=5005 data=4946 keyed=4926 new_events=4818 new_sources=4902 quarantined=20 scoreboard_cells=100 took=2.06s oldest_landed_to_commit=8.12s
+# 2026-12-18T12:05:03.448006Z trigger 21: rows=5005 durationMs={"addBatch":2102,"commitOffsets":41,"getBatch":896,"latestOffset":147,"queryPlanning":7,"triggerExecution":3237,"walCommit":40}
+# 2026-12-18T12:05:07.944750Z batch 22: files=64 lines=5132 data=5069 keyed=5033 new_events=4906 new_sources=5005 quarantined=36 scoreboard_cells=103 took=2.11s oldest_landed_to_commit=7.91s
+# 2026-12-18T12:05:08.137682Z trigger 22: rows=5132 durationMs={"addBatch":2155,"commitOffsets":32,"getBatch":645,"latestOffset":104,"queryPlanning":6,"triggerExecution":2976,"walCommit":32}
+# 2026-12-18T12:05:13.192801Z batch 23: files=57 lines=5010 data=4954 keyed=4927 new_events=4783 new_sources=4890 quarantined=27 scoreboard_cells=104 took=2.45s oldest_landed_to_commit=8.10s
+# 2026-12-18T12:05:13.687655Z trigger 23: rows=5010 durationMs={"addBatch":2500,"commitOffsets":49,"getBatch":584,"latestOffset":73,"queryPlanning":6,"triggerExecution":3242,"walCommit":27}
+# 2026-12-18T12:05:18.103479Z batch 24: files=63 lines=5085 data=5022 keyed=4981 new_events=4846 new_sources=4949 quarantined=41 scoreboard_cells=95 took=2.46s oldest_landed_to_commit=8.06s
+# 2026-12-18T12:05:18.516527Z trigger 24: rows=5085 durationMs={"addBatch":2507,"commitOffsets":54,"getBatch":493,"latestOffset":70,"queryPlanning":7,"triggerExecution":3157,"walCommit":24}
+# 2026-12-18T12:05:23.394037Z batch 25: files=62 lines=5085 data=5023 keyed=5006 new_events=4888 new_sources=4977 quarantined=17 scoreboard_cells=105 took=2.18s oldest_landed_to_commit=8.33s
+# 2026-12-18T12:05:23.591537Z trigger 25: rows=5085 durationMs={"addBatch":2236,"commitOffsets":27,"getBatch":948,"latestOffset":118,"queryPlanning":40,"triggerExecution":3422,"walCommit":49}
+# 2026-12-18T12:05:27.978145Z batch 26: files=60 lines=5085 data=5025 keyed=4999 new_events=4876 new_sources=4968 quarantined=26 scoreboard_cells=90 took=2.28s oldest_landed_to_commit=7.89s
+# 2026-12-18T12:05:28.167569Z trigger 26: rows=5085 durationMs={"addBatch":2319,"commitOffsets":31,"getBatch":518,"latestOffset":95,"queryPlanning":11,"triggerExecution":3008,"walCommit":31}
+# 2026-12-18T12:05:33.290354Z batch 27: files=63 lines=5043 data=4980 keyed=4960 new_events=4816 new_sources=4913 quarantined=20 scoreboard_cells=84 took=2.42s oldest_landed_to_commit=8.18s
+# 2026-12-18T12:05:33.576829Z trigger 27: rows=5043 durationMs={"addBatch":2504,"commitOffsets":49,"getBatch":596,"latestOffset":123,"queryPlanning":12,"triggerExecution":3340,"walCommit":52}
+# 2026-12-18T12:05:37.904926Z batch 28: files=64 lines=4996 data=4935 keyed=4906 new_events=4768 new_sources=4884 quarantined=29 scoreboard_cells=93 took=2.22s oldest_landed_to_commit=7.81s
+# 2026-12-18T12:05:38.365734Z trigger 28: rows=4996 durationMs={"addBatch":2268,"commitOffsets":31,"getBatch":522,"latestOffset":85,"queryPlanning":6,"triggerExecution":2936,"walCommit":23}
+# 2026-12-18T12:05:43.390229Z batch 29: files=65 lines=5075 data=5010 keyed=4988 new_events=4850 new_sources=4955 quarantined=22 scoreboard_cells=109 took=1.69s oldest_landed_to_commit=8.37s
+# 2026-12-18T12:05:43.594864Z trigger 29: rows=5075 durationMs={"addBatch":1758,"commitOffsets":28,"getBatch":1407,"latestOffset":176,"queryPlanning":9,"triggerExecution":3418,"walCommit":39}
+# 2026-12-18T12:05:47.835429Z batch 30: files=60 lines=5056 data=4998 keyed=4965 new_events=4851 new_sources=4932 quarantined=33 scoreboard_cells=102 took=2.14s oldest_landed_to_commit=7.80s
+# 2026-12-18T12:05:48.129124Z trigger 30: rows=5056 durationMs={"addBatch":2208,"commitOffsets":57,"getBatch":518,"latestOffset":73,"queryPlanning":8,"triggerExecution":2892,"walCommit":21}
+# 2026-12-18T12:05:53.408001Z batch 31: files=63 lines=5048 data=4987 keyed=4959 new_events=4835 new_sources=4938 quarantined=28 scoreboard_cells=88 took=2.08s oldest_landed_to_commit=8.37s
+# 2026-12-18T12:05:53.638746Z trigger 31: rows=5048 durationMs={"addBatch":2125,"commitOffsets":38,"getBatch":1059,"latestOffset":171,"queryPlanning":5,"triggerExecution":3445,"walCommit":44}
+# 2026-12-18T12:05:58.438317Z batch 32: files=59 lines=5096 data=5039 keyed=5015 new_events=4872 new_sources=4968 quarantined=24 scoreboard_cells=106 took=2.49s oldest_landed_to_commit=8.41s
+# 2026-12-18T12:05:58.661137Z trigger 32: rows=5096 durationMs={"addBatch":2526,"commitOffsets":32,"getBatch":759,"latestOffset":107,"queryPlanning":5,"triggerExecution":3470,"walCommit":39}
+# 2026-12-18T12:06:03.030385Z batch 33: files=60 lines=5024 data=4965 keyed=4934 new_events=4812 new_sources=4908 quarantined=31 scoreboard_cells=95 took=2.04s oldest_landed_to_commit=7.97s
+# 2026-12-18T12:06:03.220260Z trigger 33: rows=5024 durationMs={"addBatch":2099,"commitOffsets":32,"getBatch":719,"latestOffset":168,"queryPlanning":9,"triggerExecution":3063,"walCommit":34}
+# 2026-12-18T12:06:08.174489Z batch 34: files=64 lines=5110 data=5046 keyed=5013 new_events=4880 new_sources=4984 quarantined=33 scoreboard_cells=100 took=2.28s oldest_landed_to_commit=8.14s
+# 2026-12-18T12:06:08.852823Z trigger 34: rows=5110 durationMs={"addBatch":2320,"commitOffsets":56,"getBatch":734,"latestOffset":81,"queryPlanning":17,"triggerExecution":3231,"walCommit":22}
+# 2026-12-18T12:06:13.224961Z batch 35: files=60 lines=5065 data=5006 keyed=4978 new_events=4851 new_sources=4943 quarantined=28 scoreboard_cells=90 took=2.29s oldest_landed_to_commit=8.15s
+# 2026-12-18T12:06:13.715404Z trigger 35: rows=5065 durationMs={"addBatch":2336,"commitOffsets":53,"getBatch":727,"latestOffset":120,"queryPlanning":5,"triggerExecution":3278,"walCommit":35}
+# 2026-12-18T12:06:18.997227Z batch 36: files=64 lines=5028 data=4964 keyed=4942 new_events=4809 new_sources=4906 quarantined=22 scoreboard_cells=96 took=2.56s oldest_landed_to_commit=8.92s
+# 2026-12-18T12:06:19.241246Z trigger 36: rows=5028 durationMs={"addBatch":2692,"commitOffsets":36,"getBatch":1062,"latestOffset":179,"queryPlanning":17,"triggerExecution":4033,"walCommit":43}
+# 2026-12-18T12:06:25.381129Z batch 37: files=61 lines=5107 data=5046 keyed=5020 new_events=4887 new_sources=4985 quarantined=26 scoreboard_cells=100 took=3.14s oldest_landed_to_commit=10.33s
+# 2026-12-18T12:06:25.879991Z trigger 37: rows=5107 durationMs={"addBatch":3248,"commitOffsets":99,"getBatch":1529,"latestOffset":535,"queryPlanning":12,"triggerExecution":5479,"walCommit":54}
+# 2026-12-18T12:06:30.613053Z batch 38: files=64 lines=5509 data=5447 keyed=5423 new_events=5292 new_sources=5387 quarantined=24 scoreboard_cells=99 took=3.72s oldest_landed_to_commit=10.52s
+# 2026-12-18T12:06:31.308884Z trigger 38: rows=5509 durationMs={"addBatch":3769,"commitOffsets":61,"getBatch":1042,"latestOffset":233,"queryPlanning":5,"triggerExecution":5192,"walCommit":81}
+# 2026-12-18T12:06:38.001453Z batch 39: files=64 lines=5274 data=5211 keyed=5192 new_events=5040 new_sources=5152 quarantined=19 scoreboard_cells=94 took=4.94s oldest_landed_to_commit=12.46s
+# 2026-12-18T12:06:38.508397Z trigger 39: rows=5274 durationMs={"addBatch":5069,"commitOffsets":47,"getBatch":1448,"latestOffset":694,"queryPlanning":30,"triggerExecution":7373,"walCommit":83}
+# 2026-12-18T12:06:43.766820Z batch 40: files=94 lines=7470 data=7378 keyed=7337 new_events=7149 new_sources=7304 quarantined=41 scoreboard_cells=109 took=2.91s oldest_landed_to_commit=13.01s
+# 2026-12-18T12:06:44.165186Z trigger 40: rows=7470 durationMs={"addBatch":3029,"commitOffsets":33,"getBatch":2315,"latestOffset":281,"queryPlanning":18,"triggerExecution":5749,"walCommit":69}
+# 2026-12-18T12:06:48.540457Z batch 41: files=73 lines=5769 data=5696 keyed=5660 new_events=5518 new_sources=5615 quarantined=36 scoreboard_cells=97 took=3.12s oldest_landed_to_commit=10.40s
+# 2026-12-18T12:06:49.161732Z trigger 41: rows=5769 durationMs={"addBatch":3197,"commitOffsets":58,"getBatch":1231,"latestOffset":258,"queryPlanning":6,"triggerExecution":4797,"walCommit":43}
+# 2026-12-18T12:06:52.370424Z batch 42: files=62 lines=4876 data=4814 keyed=4789 new_events=4686 new_sources=4770 quarantined=25 scoreboard_cells=94 took=1.95s oldest_landed_to_commit=8.55s
+# 2026-12-18T12:06:52.608438Z trigger 42: rows=4876 durationMs={"addBatch":2007,"commitOffsets":28,"getBatch":1162,"latestOffset":477,"queryPlanning":8,"triggerExecution":3799,"walCommit":114}
+# 2026-12-18T12:06:55.169348Z batch 43: files=45 lines=3883 data=3838 keyed=3821 new_events=3711 new_sources=3797 quarantined=17 scoreboard_cells=92 took=2.08s oldest_landed_to_commit=6.53s
+# 2026-12-18T12:06:55.408484Z trigger 43: rows=3883 durationMs={"addBatch":2121,"commitOffsets":33,"getBatch":438,"latestOffset":167,"queryPlanning":5,"triggerExecution":2802,"walCommit":37}
+# 2026-12-18T12:06:57.575768Z batch 44: files=33 lines=2870 data=2837 keyed=2821 new_events=2759 new_sources=2805 quarantined=16 scoreboard_cells=72 took=1.78s oldest_landed_to_commit=5.10s
+# 2026-12-18T12:06:57.831275Z trigger 44: rows=2870 durationMs={"addBatch":1832,"commitOffsets":33,"getBatch":352,"latestOffset":141,"queryPlanning":5,"triggerExecution":2406,"walCommit":41}
+# 2026-12-18T12:07:02.570785Z batch 45: files=60 lines=4845 data=4787 keyed=4761 new_events=4644 new_sources=4728 quarantined=26 scoreboard_cells=99 took=1.87s oldest_landed_to_commit=7.26s
+# 2026-12-18T12:07:02.802721Z trigger 45: rows=4845 durationMs={"addBatch":1923,"commitOffsets":27,"getBatch":509,"latestOffset":107,"queryPlanning":6,"triggerExecution":2598,"walCommit":25}
+# 2026-12-18T12:07:07.421796Z batch 46: files=63 lines=5036 data=4973 keyed=4945 new_events=4838 new_sources=4918 quarantined=28 scoreboard_cells=87 took=1.74s oldest_landed_to_commit=7.32s
+# 2026-12-18T12:07:07.659881Z trigger 46: rows=5036 durationMs={"addBatch":1779,"commitOffsets":31,"getBatch":523,"latestOffset":91,"queryPlanning":6,"triggerExecution":2453,"walCommit":21}
+# 2026-12-18T12:07:12.520578Z batch 47: files=63 lines=5070 data=5007 keyed=4977 new_events=4856 new_sources=4939 quarantined=30 scoreboard_cells=95 took=1.66s oldest_landed_to_commit=7.45s
+# 2026-12-18T12:07:12.757696Z trigger 47: rows=5070 durationMs={"addBatch":1702,"commitOffsets":33,"getBatch":648,"latestOffset":132,"queryPlanning":8,"triggerExecution":2554,"walCommit":29}
+# 2026-12-18T12:07:17.900574Z batch 48: files=61 lines=5038 data=4979 keyed=4952 new_events=4822 new_sources=4911 quarantined=27 scoreboard_cells=105 took=2.19s oldest_landed_to_commit=7.82s
+# 2026-12-18T12:07:18.110197Z trigger 48: rows=5038 durationMs={"addBatch":2246,"commitOffsets":27,"getBatch":529,"latestOffset":97,"queryPlanning":8,"triggerExecution":2928,"walCommit":20}
+# 2026-12-18T12:07:23.209838Z batch 49: files=64 lines=5027 data=4964 keyed=4944 new_events=4814 new_sources=4898 quarantined=20 scoreboard_cells=100 took=2.44s oldest_landed_to_commit=8.16s
+# 2026-12-18T12:07:23.510087Z trigger 49: rows=5027 durationMs={"addBatch":2518,"commitOffsets":60,"getBatch":538,"latestOffset":119,"queryPlanning":13,"triggerExecution":3269,"walCommit":19}
+# 2026-12-18T12:07:29.915439Z batch 50: files=63 lines=5092 data=5029 keyed=4999 new_events=4871 new_sources=4979 quarantined=30 scoreboard_cells=102 took=2.08s oldest_landed_to_commit=9.89s
+# 2026-12-18T12:07:30.399283Z trigger 50: rows=5092 durationMs={"addBatch":2210,"commitOffsets":49,"getBatch":1850,"latestOffset":669,"queryPlanning":33,"triggerExecution":4964,"walCommit":149}
+# 2026-12-18T12:09:52.222640Z batch 51: files=62 lines=5093 data=5033 keyed=5006 new_events=4892 new_sources=4981 quarantined=27 scoreboard_cells=86 took=1.56s oldest_landed_to_commit=147.17s
+# 2026-12-18T12:09:52.615115Z trigger 51: rows=5093 durationMs={"addBatch":141248,"commitOffsets":27,"getBatch":616,"latestOffset":294,"queryPlanning":4,"triggerExecution":142251,"walCommit":60}
+# 2026-12-18T12:09:53.499788Z batch 52: files=17 lines=1477 data=1460 keyed=1449 new_events=1429 new_sources=1449 quarantined=11 scoreboard_cells=55 took=0.87s oldest_landed_to_commit=143.41s
+# 2026-12-18T12:09:53.629551Z trigger 52: rows=1477 durationMs={"addBatch":959,"commitOffsets":24,"getBatch":9,"latestOffset":200,"queryPlanning":11,"triggerExecution":1272,"walCommit":68}
