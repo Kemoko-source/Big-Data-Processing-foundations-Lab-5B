@@ -1,0 +1,9 @@
+Host was busier than in the other steps; kept as valid, read with this note.
+
+Windows CPU (host_load.csv, 8 threads) medians: p5_r400 17 %; p5_r1000_b 69 %; p5_r2500 77 %;
+p5_r5000 85 % (Spark r2500 for comparison: 37 %). The Docker VM was not loaded (VM load mean
+0.4 / 1.4 / 1.6) and the containers were idle once the steps ended.
+At 2026-12-18 ~16:20Z, after the steps, Windows per-process counters showed MsMpEng (Microsoft
+Defender) at 378 % of one core, everything else under 15 %. Per-process CPU was not sampled
+during the steps, so Defender as the cause during them is likely, not measured. The machine had
+come out of Modern Standby at 15:44:09Z (see invalid/p5_r1000_host_standby/INVALID.txt).

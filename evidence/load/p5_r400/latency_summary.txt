@@ -1,0 +1,15 @@
+files measured: 1488, first landed 2026-12-18T13:49:58Z, last landed 2026-12-18T13:54:58Z
+landed-to-queryable, probe (seconds): n=1488  median=  3.00  p95=  5.24  p99=  5.42  max=  5.51
+landed-to-commit, job (seconds):      n=1488  median=  2.76  p95=  4.97  p99=  5.19  max=  5.32
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n= 303  median=  3.04  p95=  5.19  p99=  5.41  max=  5.42
+  minutes   1-  2: n= 298  median=  2.96  p95=  5.22  p99=  5.42  max=  5.44
+  minutes   2-  3: n= 299  median=  2.96  p95=  5.26  p99=  5.42  max=  5.47
+  minutes   3-  4: n= 301  median=  2.98  p95=  5.25  p99=  5.45  max=  5.48
+  minutes   4-  5: n= 287  median=  3.04  p95=  5.26  p99=  5.45  max=  5.51
+
+batches with files: 61; files per batch: n=  61  median= 25.00  p95= 27.00  p99= 28.00  max= 28.00
+batch write time (s): n=  61  median=  0.22  p95=  0.29  p99=  0.41  max=  0.41
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)

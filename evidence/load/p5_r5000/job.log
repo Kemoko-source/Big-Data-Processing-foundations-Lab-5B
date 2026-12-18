@@ -1,0 +1,13 @@
+# 2026-12-18T16:07:23.676231Z start: folder=/opt/kloudkart/landing/load_p5_r5000 schema=load_p5_r5000 stream=load_p5_r5000_v1 interval=5s engine=python-poller
+# 2026-12-18T16:07:34.460063Z batch 0: files=48 lines=3864 data=3818 keyed=3800 new_events=3724 new_sources=3778 quarantined=18 scoreboard_cells=84 took=0.77s oldest_landed_to_commit=1.52s
+# 2026-12-18T16:07:44.986618Z batch 1: files=317 lines=25310 data=24999 keyed=24852 new_events=24170 new_sources=24656 quarantined=147 scoreboard_cells=155 took=6.29s oldest_landed_to_commit=11.29s
+# 2026-12-18T16:07:51.844122Z batch 2: files=396 lines=31941 data=31559 keyed=31382 new_events=30611 new_sources=31178 quarantined=177 scoreboard_cells=172 took=6.85s oldest_landed_to_commit=13.14s
+# 2026-12-18T16:08:00.363087Z batch 3: files=421 lines=34661 data=34243 keyed=34077 new_events=33112 new_sources=33831 quarantined=166 scoreboard_cells=172 took=8.51s oldest_landed_to_commit=15.35s
+# 2026-12-18T16:08:13.575103Z batch 4: files=518 lines=43176 data=42665 keyed=42432 new_events=41348 new_sources=42175 quarantined=233 scoreboard_cells=199 took=13.20s oldest_landed_to_commit=21.71s
+# 2026-12-18T16:08:30.181954Z batch 5: files=814 lines=66814 data=66012 keyed=65650 new_events=63810 new_sources=65215 quarantined=362 scoreboard_cells=204 took=16.59s oldest_landed_to_commit=29.79s
+# 2026-12-18T16:08:53.149153Z batch 6: files=1033 lines=84037 data=83016 keyed=82585 new_events=80400 new_sources=82072 quarantined=431 scoreboard_cells=208 took=22.95s oldest_landed_to_commit=39.55s
+# 2026-12-18T16:09:25.547874Z batch 7: files=1412 lines=116379 data=114987 keyed=114318 new_events=111386 new_sources=113575 quarantined=669 scoreboard_cells=210 took=32.36s oldest_landed_to_commit=55.32s
+# 2026-12-18T16:10:11.302864Z batch 8: files=2009 lines=164058 data=162100 keyed=161202 new_events=156873 new_sources=160145 quarantined=898 scoreboard_cells=301 took=45.65s oldest_landed_to_commit=78.08s
+# 2026-12-18T16:11:19.541047Z batch 9: files=2816 lines=231673 data=228910 keyed=227643 new_events=221375 new_sources=226035 quarantined=1267 scoreboard_cells=318 took=68.14s oldest_landed_to_commit=113.91s
+# 2026-12-18T16:13:07.151117Z batch 10: files=4212 lines=345029 data=340916 keyed=338988 new_events=330122 new_sources=336770 quarantined=1928 scoreboard_cells=331 took=107.57s oldest_landed_to_commit=175.73s
+# 2026-12-18T16:15:36.602490Z batch 11: files=4551 lines=371238 data=366787 keyed=364713 new_events=354891 new_sources=362268 quarantined=2074 scoreboard_cells=336 took=149.38s oldest_landed_to_commit=256.98s

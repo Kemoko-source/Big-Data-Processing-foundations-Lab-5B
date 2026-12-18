@@ -1,0 +1,31 @@
+files measured: 236, first landed 2026-12-18T13:55:53Z, last landed 2026-12-18T13:56:12Z
+landed-to-queryable, probe (seconds): n= 236  median=  4.94  p95=6485.71  p99=6486.42  max=6486.56
+landed-to-commit, job (seconds):      n= 236  median=  4.02  p95=6484.70  p99=6485.40  max=6485.55
+files over 30 s (probe): 81
+  events_000221_20261218T135611.csv probe_s=6293.862 job_s=6293.611
+  events_000192_20261218T135608.csv probe_s=6296.270 job_s=6296.020
+  events_000217_20261218T135610.csv probe_s=6294.087 job_s=6293.836
+  events_000171_20261218T135607.csv probe_s=6297.800 job_s=6297.549
+  events_000164_20261218T135606.csv probe_s=6298.258 job_s=6298.007
+  events_000214_20261218T135610.csv probe_s=6294.353 job_s=6294.103
+  events_000211_20261218T135610.csv probe_s=6294.531 job_s=6294.281
+  events_000198_20261218T135609.csv probe_s=6295.699 job_s=6295.449
+  events_000219_20261218T135610.csv probe_s=6293.972 job_s=6293.721
+  events_000174_20261218T135607.csv probe_s=6297.581 job_s=6297.330
+  events_000176_20261218T135607.csv probe_s=6297.491 job_s=6297.240
+  events_000162_20261218T135606.csv probe_s=6298.392 job_s=6298.142
+  events_000200_20261218T135609.csv probe_s=6295.517 job_s=6295.267
+  events_000165_20261218T135606.csv probe_s=6298.204 job_s=6297.954
+  events_000168_20261218T135606.csv probe_s=6297.967 job_s=6297.717
+  events_000201_20261218T135609.csv probe_s=6295.441 job_s=6295.191
+  events_000204_20261218T135609.csv probe_s=6295.169 job_s=6294.918
+  events_000175_20261218T135607.csv probe_s=6297.536 job_s=6297.286
+  events_000205_20261218T135609.csv probe_s=6295.059 job_s=6294.808
+  events_000188_20261218T135608.csv probe_s=6296.552 job_s=6296.301
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n= 236  median=  4.94  p95=6485.71  p99=6486.42  max=6486.56
+
+batches with files: 5; files per batch: n=   5  median= 62.00  p95= 66.00  p99= 66.00  max= 66.00
+batch write time (s): n=   5  median=  0.48  p95=  2.26  p99=  2.26  max=  2.26
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)

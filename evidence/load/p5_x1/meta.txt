@@ -1,0 +1,8 @@
+label=p5_x1 rate=26 flash= minutes=5 schema=load_p5_x1 stream=load_p5_x1_v1 folder=/opt/kloudkart/landing/load_p5_x1 engine=poller interval=5
+limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+job_up=2026-12-18T13:32:58Z
+gen_start=2026-12-18T13:32:58Z
+gen_end=2026-12-18T13:38:00Z gen_exit=0
+caught_up=yes catchup_s=1 at=2026-12-18T13:38:01Z
+status_after: checked_at=2026-12-18T13:38:00Z state=FRESH threshold_s=30 schema=load_p5_x1 stream=load_p5_x1_v1 files_on_disk=99 committed=99 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=41 recent_worst_landed_to_commit_s=4.9 last_batch=59 since_last_commit_s=3.8
+reconcile_exit=0

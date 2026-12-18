@@ -1,0 +1,8 @@
+# compare_engines: Spark job (schema test_ops, stream test_ops_v1, current code) vs plain-Python poller (schema test_poller, stream test_poller_v1), same 459 files of the frozen dev feed (landing/, mounted read-only at /opt/kloudkart/landing_host). 2026-12-18T13:31:27Z. Spark container 2 CPU / 4 GB.
+# files read by both: 459
+PASS  batch_files: test_ops 459 rows, test_poller 459 rows; only in test_ops 0, only in test_poller 0
+PASS  events: test_ops 35519 rows, test_poller 35519 rows; only in test_ops 0, only in test_poller 0
+PASS  event_sources: test_ops 35797 rows, test_poller 35797 rows; only in test_ops 0, only in test_poller 0
+PASS  quarantine: test_ops 203 rows, test_poller 203 rows; only in test_ops 0, only in test_poller 0
+PASS  scoreboard_recount: test_ops 393 rows, test_poller 393 rows; only in test_ops 0, only in test_poller 0
+# SAME ROWS

@@ -1,0 +1,6 @@
+# 2026-12-18T13:55:46.123576Z start: folder=/opt/kloudkart/landing/load_p5_r1000 schema=load_p5_r1000 stream=load_p5_r1000_v1 interval=5s engine=python-poller
+# 2026-12-18T13:55:56.338704Z batch 0: files=29 lines=2348 data=2319 keyed=2308 new_events=2256 new_sources=2290 quarantined=11 scoreboard_cells=57 took=0.21s oldest_landed_to_commit=2.45s
+# 2026-12-18T13:56:01.731488Z batch 1: files=64 lines=5025 data=4965 keyed=4936 new_events=4814 new_sources=4902 quarantined=29 scoreboard_cells=106 took=0.60s oldest_landed_to_commit=5.52s
+# 2026-12-18T13:56:06.608063Z batch 2: files=62 lines=5037 data=4976 keyed=4945 new_events=4816 new_sources=4908 quarantined=31 scoreboard_cells=92 took=0.48s oldest_landed_to_commit=5.43s
+# 2026-12-18T15:41:04.679652Z batch 3: files=66 lines=5072 data=5008 keyed=4977 new_events=4840 new_sources=4921 quarantined=31 scoreboard_cells=97 took=2.26s oldest_landed_to_commit=6298.52s
+# 2026-12-18T15:44:16.718945Z batch 4: files=15 lines=1186 data=1171 keyed=1166 new_events=1141 new_sources=1162 quarantined=5 scoreboard_cells=43 took=0.46s oldest_landed_to_commit=6485.55s

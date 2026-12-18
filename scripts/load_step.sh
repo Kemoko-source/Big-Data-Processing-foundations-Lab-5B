@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# load_step.sh <label> <rate> [--flash-sale] [--minutes M]: one load-test step, end to end.
+# load_step.sh <label> <rate> [--flash-sale] [--minutes M] [--engine spark|poller] [--interval S]:
+# one load-test step, end to end. --engine poller runs the plain-Python poller (jobs/poller.py,
+# the simpler design) instead of the Spark job, in the same container, polling every S seconds
+# (default 5, the Spark trigger); everything else (probe, samplers, reconcile) is the same.
 #   ./scripts/load_step.sh x3 79
 #   ./scripts/load_step.sh x3flash 158 --flash-sale
 # Folder /opt/kloudkart/landing/load_<label> (landing volume), schema load_<label>, stream
@@ -19,11 +22,13 @@ if [ $# -lt 2 ]; then
     exit 2
 fi
 label="$1" rate="$2"; shift 2
-flash="" minutes=5
+flash="" minutes=5 engine=spark interval=5
 while [ $# -gt 0 ]; do
     case "$1" in
         --flash-sale) flash="--flash-sale"; shift ;;
         --minutes) minutes="$2"; shift 2 ;;
+        --engine) engine="$2"; shift 2 ;;
+        --interval) interval="$2"; shift 2 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -32,12 +37,20 @@ out="evidence/load/${label}"
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 mkdir -p "$out"
 meta="$out/meta.txt"
-echo "label=$label rate=$rate flash=${flash:+yes} minutes=$minutes schema=$schema stream=$stream folder=$folder" > "$meta"
-./scripts/dc.sh exec -T spark sh -c 'echo "limits: cpu.max=$(cat /sys/fs/cgroup/cpu.max) memory.max=$(cat /sys/fs/cgroup/memory.max), master local[2], trigger 5 s; landing and checkpoints on Docker volumes"' >> "$meta"
+echo "label=$label rate=$rate flash=${flash:+yes} minutes=$minutes schema=$schema stream=$stream folder=$folder engine=$engine interval=$interval" > "$meta"
+./scripts/dc.sh exec -T spark sh -c 'echo "limits: cpu.max=$(cat /sys/fs/cgroup/cpu.max) memory.max=$(cat /sys/fs/cgroup/memory.max), engine '"$engine"', every '"$interval"' s (spark: master local[2]); landing and checkpoints on Docker volumes"' >> "$meta"
 
 # 1. job, probe, sampler
 ./scripts/dc.sh exec -T spark mkdir -p "$folder"
-./scripts/start_job.sh "$schema" "$stream" "$folder" || exit 1
+if [ "$engine" = poller ]; then
+    ./scripts/apply_sql.sh "$schema" > /dev/null
+    mkdir -p logs
+    ( nohup ./scripts/dc.sh exec -T -e PYTHONPATH=/opt/kloudkart/jobs spark python3 -u \
+        /opt/kloudkart/jobs/poller.py --folder "$folder" --schema "$schema" --stream-name "$stream" \
+        --interval-seconds "$interval" >> "logs/${stream}.log" 2>&1 < /dev/null & )
+else
+    ./scripts/start_job.sh "$schema" "$stream" "$folder" --trigger-seconds "$interval" || exit 1
+fi
 for _ in $(seq 1 30); do
     grep -q " start: folder=$folder " "logs/${stream}.log" 2>/dev/null && break
     sleep 2
@@ -90,7 +103,12 @@ echo "status_after: $line" >> "$meta"
 sleep 3
 kill "$sampler" "$hostsampler" 2>/dev/null
 ./scripts/dc.sh exec -T spark pkill -f "/opt/kloudkart/jobs/ops/probe.py --schema $schema " || true
-./scripts/stop_job.sh "$stream"
+if [ "$engine" = poller ]; then
+    ./scripts/dc.sh exec -T spark pkill -f "jobs/poller.py .*--stream-name $stream " || true
+    sleep 2
+else
+    ./scripts/stop_job.sh "$stream"
+fi
 grep -E '^# ' "logs/${stream}.log" > "$out/job.log"
 grep -E 'falling behind' "logs/${stream}.log" > "$out/trigger_overruns.log"
 ./scripts/reconcile.sh "$schema" "$stream=$folder" > "$out/reconcile.txt" 2>&1

@@ -1,0 +1,8 @@
+label=p5_r2500 rate=2500 flash= minutes=5 schema=load_p5_r2500 stream=load_p5_r2500_v1 folder=/opt/kloudkart/landing/load_p5_r2500 engine=poller interval=5
+limits: cpu.max=200000 100000 memory.max=4294967296, engine poller, every 5 s (spark: master local[2]); landing and checkpoints on Docker volumes
+job_up=2026-12-18T15:59:23Z
+gen_start=2026-12-18T15:59:23Z
+gen_end=2026-12-18T16:04:28Z gen_exit=0
+caught_up=yes catchup_s=7 at=2026-12-18T16:04:35Z
+status_after: checked_at=2026-12-18T16:04:34Z state=FRESH threshold_s=30 schema=load_p5_r2500 stream=load_p5_r2500_v1 files_on_disk=9266 committed=9266 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=3714 recent_worst_landed_to_commit_s=9.5 last_batch=60 since_last_commit_s=1.7
+reconcile_exit=0

@@ -1,0 +1,14 @@
+INVALID: host in Modern Standby mid-step. Not used.
+
+Step p5_r1000 (poller engine, 1,000 ev/s asked, 5 s polling) started 2026-12-18T13:55:52Z.
+Windows System log, Microsoft-Windows-Kernel-Power:
+  13:55:03Z event 506 "The system is entering Modern Standby Reason: Idle Timeout."
+  15:44:09Z event 507 "The system is exiting Modern Standby Reason: Input Keyboard."
+host_load.csv and docker_stats.csv have no samples between 13:56:05Z and 15:44:12Z (6,487 s).
+The generator ran 6,502 s of wall time for a 5-minute step and achieved 3 ev/s of 1,000
+(236 files, 18,439 rows); the files that landed just before the pause were stored after it,
+hence the 6,486 s maximum. Reconcile passed (every file stored exactly once).
+
+Cause: the keep-awake set ES_SYSTEM_REQUIRED only; on this Modern Standby laptop the display
+idle timeout still sends the machine to standby. Keep-awake now also sets ES_DISPLAY_REQUIRED.
+The step is re-run as p5_r1000_b (evidence/load/p5_r1000_b/).

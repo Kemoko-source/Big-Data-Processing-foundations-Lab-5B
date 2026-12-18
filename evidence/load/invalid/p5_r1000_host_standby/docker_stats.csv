@@ -1,0 +1,17 @@
+at,container,cpu_pct,mem
+2026-12-18T13:55:52Z,kk05b-spark-1,0.67,174.4MiB / 4GiB
+2026-12-18T13:55:52Z,kloudkart_analytics,12.69,340.2MiB / 15.51GiB
+2026-12-18T13:55:52Z,kk05b-spark-run-58fc71a72478,2.13,8.203MiB / 4GiB
+2026-12-18T13:55:56Z,kk05b-spark-run-58fc71a72478,4.80,8.316MiB / 4GiB
+2026-12-18T13:55:56Z,kk05b-spark-1,0.10,171.7MiB / 4GiB
+2026-12-18T13:55:56Z,kloudkart_analytics,5.65,340.9MiB / 15.51GiB
+2026-12-18T13:56:01Z,kk05b-spark-run-58fc71a72478,2.95,8.352MiB / 4GiB
+2026-12-18T13:56:01Z,kk05b-spark-1,0.16,172.1MiB / 4GiB
+2026-12-18T13:56:01Z,kloudkart_analytics,1.91,344.1MiB / 15.51GiB
+2026-12-18T13:56:05Z,kk05b-spark-run-58fc71a72478,2.73,9.062MiB / 4GiB
+2026-12-18T13:56:05Z,kk05b-spark-1,3.61,172MiB / 4GiB
+2026-12-18T13:56:05Z,kloudkart_analytics,0.17,341.1MiB / 15.51GiB
+2026-12-18T15:44:12Z,kk05b-spark-1,52.71,175.5MiB / 4GiB
+2026-12-18T15:44:12Z,kloudkart_analytics,1.07,339.2MiB / 15.51GiB
+2026-12-18T15:44:19Z,kk05b-spark-1,10.73,154.1MiB / 4GiB
+2026-12-18T15:44:19Z,kloudkart_analytics,0.11,339.1MiB / 15.51GiB

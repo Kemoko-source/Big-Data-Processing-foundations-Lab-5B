@@ -1,0 +1,7 @@
+# 2026-12-18T15:45:21.094309Z start: folder=/opt/kloudkart/landing/load_p60_x1 schema=load_p60_x1 stream=load_p60_x1_v1 interval=60s engine=python-poller
+# 2026-12-18T15:46:21.300803Z batch 0: files=17 lines=1431 data=1414 keyed=1407 new_events=1392 new_sources=1401 quarantined=7 scoreboard_cells=52 took=0.15s oldest_landed_to_commit=51.57s
+# 2026-12-18T15:47:21.368196Z batch 1: files=19 lines=1514 data=1497 keyed=1491 new_events=1469 new_sources=1475 quarantined=6 scoreboard_cells=48 took=0.16s oldest_landed_to_commit=57.25s
+# 2026-12-18T15:48:21.501524Z batch 2: files=21 lines=1635 data=1614 keyed=1605 new_events=1589 new_sources=1601 quarantined=9 scoreboard_cells=56 took=0.28s oldest_landed_to_commit=59.81s
+# 2026-12-18T15:49:21.693549Z batch 3: files=20 lines=1598 data=1579 keyed=1566 new_events=1546 new_sources=1556 quarantined=13 scoreboard_cells=59 took=0.42s oldest_landed_to_commit=57.92s
+# 2026-12-18T15:50:22.160091Z batch 4: files=20 lines=1551 data=1532 keyed=1523 new_events=1494 new_sources=1503 quarantined=9 scoreboard_cells=45 took=0.83s oldest_landed_to_commit=57.65s
+# 2026-12-18T15:51:21.508547Z batch 5: files=2 lines=171 data=169 keyed=168 new_events=166 new_sources=166 quarantined=1 scoreboard_cells=14 took=0.12s oldest_landed_to_commit=58.08s

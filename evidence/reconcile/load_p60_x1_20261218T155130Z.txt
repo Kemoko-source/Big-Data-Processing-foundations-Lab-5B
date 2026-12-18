@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-18T15:51:31Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema load_p60_x1; streams load_p60_x1_v1 <- /opt/kloudkart/landing/load_p60_x1
+# files on disk 99, lines on disk 7900; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# load_p60_x1_v1: 6 batches; ledger files 99, lines 7900, data 7805, keyed 7760, new sources 7702, new events 7656, quarantined 45
+PASS  R4 load_p60_x1_v1: ledger totals that differ from batch_files: 0
+PASS  R5 load_p60_x1_v1: ledger totals that differ from the tables: 0
+PASS  R6 load_p60_x1_v1: missing batch ids in 0..5: 0
+PASS  R7 events without the source row of their first file: 0
+# events 7656, scoreboard total 7656; purchase events 222, scoreboard purchases 222
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-18T15:52:00Z

@@ -20,6 +20,10 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | p5_x3 | 79 | no | 79 | 300 | 23,766 | 2.9 | 5.3 | 5.4 | 5.5 | 5.5 | 0 | 3 | 1 / 6 / 7 | 3 / 9 / 33 | 170.9MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
 | p5_x3flash | 158 | yes | 158 | 272 | 47,410 | 3.1 | 5.3 | 5.5 | 5.5 | 5.5 | 0 | 4 | 2 / 8 / 28 | 3 / 10 / 54 | 171.8MiB | 0 | yes | host CPU mean 21 % of 8 threads, VM load mean 0.3 |
 | p5_r400 | 400 | no | 400 | 1,488 | 120,080 | 3.0 | 5.2 | 5.4 | 5.5 | 5.5 | 0 | 4 | 3 / 14 / 36 | 4 / 13 / 40 | 175.8MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
+| p60_x1 | 26 | no | nan | 0 | 0 | 30.3 | 57.8 | 60.8 | 60.8 | 60.8 | 50 | 53 | 1 / 6 / 24 | 3 / 14 / 19 | 176.4MiB | 0 | yes | p99 over 30 s; host CPU mean 53 % of 8 threads, VM load mean 0.5 |
+| p5_r1000_b | 1000 | no | 1,000 | 3,716 | 300,027 | 4.4 | 6.7 | 7.5 | 8.5 | 7.7 | 0 | 7 | 18 / 70 / 78 | 21 / 81 / 117 | 177.2MiB | 0 | yes | host CPU mean 73 % of 8 threads, VM load mean 0.4 |
+| p5_r2500 | 2500 | no | 2,500 | 9,266 | 750,044 | 6.4 | 8.8 | 9.5 | 9.9 | 9.9 | 0 | 7 | 34 / 103 / 110 | 42 / 114 / 144 | 182.1MiB | 0 | yes | host CPU mean 76 % of 8 threads, VM load mean 1.4 |
+| p5_r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 106.6 | 242.0 | 254.1 | 257.1 | 257.1 | 15701 | 184 | 59 / 111 / 116 | 60 / 145 / 192 | 186.3MiB | 0 | yes | p99 over 30 s; host CPU mean 83 % of 8 threads, VM load mean 1.6 |
 
 ## Steady state: files that landed 2 minutes or more after the generator started
 
@@ -27,15 +31,23 @@ The first minutes of each step include the job's first trigger (warm-up) and the
 
 | step | rate asked (ev/s) | files | median s | p95 s | p99 s | max s | files > 30 s |
 |---|---|---|---|---|---|---|---|
+| p5_x1 | 26 | 60 | 2.7 | 5.4 | 5.5 | 5.5 | 0 |
+| p60_x1 | 26 | 61 | 28.4 | 56.2 | 58.8 | 58.8 | 30 |
 | x1 | 26 | 61 | 3.8 | 5.9 | 6.8 | 6.8 | 0 |
 | x2 | 53 | 124 | 3.8 | 6.3 | 6.6 | 6.7 | 0 |
+| p5_x3 | 79 | 183 | 2.9 | 5.3 | 5.4 | 5.5 | 0 |
 | x3 | 79 | 182 | 4.2 | 6.5 | 6.9 | 7.5 | 0 |
+| p5_x3flash | 158 | 172 | 3.2 | 5.3 | 5.5 | 5.5 | 0 |
 | x3flash_r2 | 158 | 171 | 5.4 | 7.9 | 10.1 | 10.5 | 0 |
+| p5_r400 | 400 | 897 | 3.0 | 5.3 | 5.4 | 5.5 | 0 |
 | r400 | 400 | 902 | 5.7 | 8.0 | 8.2 | 9.1 | 0 |
+| p5_r1000_b | 1000 | 2266 | 4.3 | 6.6 | 7.3 | 7.7 | 0 |
 | r1000 | 1000 | 2275 | 16.5 | 22.2 | 25.0 | 26.9 | 0 |
 | r1000_c | 1000 | 2250 | 5.3 | 7.6 | 7.9 | 8.8 | 0 |
 | r1600 | 1600 | 3605 | 7.7 | 26.7 | 31.3 | 33.2 | 63 |
 | r1600_b | 1600 | 3592 | 6.5 | 9.0 | 9.6 | 10.6 | 0 |
+| p5_r2500 | 2500 | 5697 | 6.5 | 8.8 | 9.6 | 9.9 | 0 |
 | r2500 | 2500 | 5591 | 7.8 | 10.1 | 10.7 | 11.3 | 0 |
+| p5_r5000 | 5000 | 11367 | 157.8 | 248.0 | 255.3 | 257.1 | 11367 |
 | r5000 | 5000 | 11238 | 244.1 | 317.5 | 324.8 | 326.5 | 11238 |
 | r10000 | 10000 | 0 | n/a | n/a | n/a | n/a | n/a (none of the files that landed after minute 2 was stored before the job was stopped) |
