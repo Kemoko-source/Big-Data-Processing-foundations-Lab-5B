@@ -1,0 +1,24 @@
+files measured: 300, first landed 2026-12-17T16:54:00Z, last landed 2026-12-17T16:59:00Z
+landed-to-queryable, probe (seconds): n= 300  median=  4.20  p95=  6.60  p99= 11.25  max= 12.61
+landed-to-commit, job (seconds):      n= 300  median=  3.74  p95=  6.13  p99= 10.74  max= 12.28
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  61  median=  4.45  p95= 10.37  p99= 12.61  max= 12.61
+  minutes   1-  2: n=  59  median=  4.04  p95=  6.35  p99=  6.47  max=  6.47
+  minutes   2-  3: n=  63  median=  4.29  p95=  6.37  p99=  6.93  max=  6.93
+  minutes   3-  4: n=  60  median=  4.05  p95=  6.41  p99=  6.63  max=  6.63
+  minutes   4-  5: n=  57  median=  4.18  p95=  6.63  p99=  7.49  max=  7.49
+
+batches with files: 61; files per batch: n=  61  median=  5.00  p95=  6.00  p99= 10.00  max= 10.00
+batch write time (s): n=  61  median=  0.91  p95=  1.53  p99=  6.82  max=  6.82
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1         11       57 /     74        8 /     78        7 /    427     1076 /   7455       26 /     88       32 /    166     1205 /   8249
+    1-  2         12       47 /     59        6 /      9        5 /      8      784 /    916       21 /     27       22 /     42      882 /   1024
+    2-  3         12       52 /    109        6 /     15        5 /     14     1128 /   1552       28 /     63       28 /     57     1278 /   1670
+    3-  4         12       58 /    148        6 /     23        4 /     20      950 /   1497       28 /    111       28 /     51     1086 /   1638
+    4-  5         12       56 /     90        6 /      9        6 /      9      998 /   1572       26 /     57       28 /     57     1133 /   1712
+    5-  6          2      118 /    156       14 /     18       10 /     10     1219 /   1299       72 /     74       29 /     33     1466 /   1505

@@ -1,0 +1,29 @@
+files measured: 1488, first landed 2026-12-18T11:16:53Z, last landed 2026-12-18T11:21:53Z
+landed-to-queryable, probe (seconds): n=1488  median=  6.27  p95= 18.85  p99= 28.15  max= 30.82
+landed-to-commit, job (seconds):      n=1488  median=  5.78  p95= 18.23  p99= 27.50  max= 30.18
+files over 30 s (probe): 5
+  events_000015_20261218T111655.csv probe_s=30.235 job_s=29.591
+  events_000012_20261218T111655.csv probe_s=30.568 job_s=29.924
+  events_000011_20261218T111655.csv probe_s=30.819 job_s=30.176
+  events_000014_20261218T111655.csv probe_s=30.353 job_s=29.710
+  events_000013_20261218T111655.csv probe_s=30.468 job_s=29.825
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n= 303  median= 13.32  p95= 28.00  p99= 30.35  max= 30.82
+  minutes   1-  2: n= 298  median=  5.85  p95=  8.08  p99=  8.89  max=  8.95
+  minutes   2-  3: n= 299  median=  5.79  p95=  7.99  p99=  8.93  max=  9.10
+  minutes   3-  4: n= 301  median=  5.61  p95=  7.88  p99=  8.08  max=  8.15
+  minutes   4-  5: n= 287  median=  5.75  p95=  7.98  p99=  8.18  max=  8.23
+
+batches with files: 56; files per batch: n=  56  median= 25.00  p95= 41.00  p99= 88.00  max= 88.00
+batch write time (s): n=  56  median=  2.51  p95=  5.03  p99= 13.78  max= 13.78
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1          6      154 /    235     1542 /   5484       24 /    778     4721 /  15377      106 /    109       50 /    556     7314 /  17097
+    1-  2         12      104 /    214       26 /     39       14 /     26     2732 /   3180       64 /     73       52 /     62     3004 /   3509
+    2-  3         12       92 /    186       14 /     20       10 /     15     2607 /   2999       46 /     69       60 /     75     2880 /   3262
+    3-  4         13      119 /    330       12 /     31        8 /     22     2444 /   2747       46 /     75       46 /     60     2732 /   3062
+    4-  5         11      123 /    236       11 /     16        9 /     26     2431 /   2763       49 /     73       56 /     65     2675 /   3057
+    5-  6          2      148 /    165       17 /     22       12 /     16     2743 /   2903       62 /     75       56 /     61     3041 /   3201

@@ -1,0 +1,25 @@
+# Load test results
+
+Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkpoints on Docker volumes; generator in its own one-off container (own 2 CPU / 4 GB). PostgreSQL 16 container (no limit set). Host i7-10510U 4C/8T, 31.8 GiB; Docker Desktop WSL2 VM 8 CPU / 15.5 GiB. Latency from the outside probe (1 s polls). CPU from docker stats every 2 s while the generator ran, in % of one core (Spark's limit is 200 %; it is bursty: idle between batches, up to 200 % while one runs, so the mean is the sustained load). The first files of each step wait for the job's first trigger (warm-up): see 'max s after 1st min'. Each step: evidence/load/<step>/.
+
+| step | rate asked (ev/s) | flash | achieved (ev/s) | files | rows | median s | p95 s | p99 s | max s | max s after 1st min | files > 30 s | catch-up s | Spark CPU % mean / p95 / max | PostgreSQL CPU % mean / p95 / max | Spark mem max | triggers > 5 s | reconciled | flags |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| x1 | 26 | no | 26 | 99 | 7,805 | 4.3 | 8.9 | 18.1 | 18.1 | 7.7 | 0 | 0 | 39 / 185 / 200 | 3 / 10 / 37 | 1.097GiB | 1 | yes | none |
+| x2 | 53 | no | 53 | 203 | 15,940 | 4.0 | 6.5 | 9.6 | 11.4 | 7.1 | 0 | 1 | 35 / 171 / 191 | 2 / 11 / 14 | 1.381GiB | 1 | yes | none |
+| x3 | 79 | no | 79 | 300 | 23,766 | 4.2 | 6.6 | 11.3 | 12.6 | 7.5 | 0 | 4 | 38 / 164 / 202 | 4 / 13 / 30 | 1.368GiB | 1 | yes | none |
+| x3flash_r2 | 158 | yes | 158 | 272 | 47,410 | 5.7 | 10.1 | 19.4 | 21.8 | 10.5 | 0 | 6 | 83 / 186 / 201 | 9 / 30 / 98 | 1.27GiB | 3 | yes | none |
+| r400 | 400 | no | 400 | 1,488 | 120,080 | 6.3 | 18.9 | 28.1 | 30.8 | 9.1 | 5 | 6 | 100 / 197 / 209 | 9 / 33 / 70 | 1.532GiB | 4 | yes | none |
+| r1000 | 1000 | no | 1,000 | 3,716 | 300,027 | 19.8 | 43.4 | 48.3 | 51.4 | 41.0 | 911 | 12 | 150 / 199 / 204 | 21 / 93 / 103 | 1.493GiB | 23 | yes | p99 over 30 s |
+
+## Steady state: files that landed 2 minutes or more after the generator started
+
+The first minutes of each step include the job's first trigger (warm-up) and the backlog it builds; this table leaves them out. Same probe data.
+
+| step | files | median s | p95 s | p99 s | max s | files > 30 s |
+|---|---|---|---|---|---|---|
+| x1 | 61 | 3.8 | 5.9 | 6.8 | 6.8 | 0 |
+| x2 | 124 | 3.8 | 6.3 | 6.6 | 6.7 | 0 |
+| x3 | 182 | 4.2 | 6.5 | 6.9 | 7.5 | 0 |
+| x3flash_r2 | 171 | 5.4 | 7.9 | 10.1 | 10.5 | 0 |
+| r400 | 902 | 5.7 | 8.0 | 8.2 | 9.1 | 0 |
+| r1000 | 2275 | 16.5 | 22.2 | 25.0 | 26.9 | 0 |

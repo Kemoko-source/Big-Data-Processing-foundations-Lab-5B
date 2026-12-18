@@ -1,0 +1,24 @@
+files measured: 203, first landed 2026-12-17T16:48:14Z, last landed 2026-12-17T16:53:12Z
+landed-to-queryable, probe (seconds): n= 203  median=  4.03  p95=  6.47  p99=  9.64  max= 11.44
+landed-to-commit, job (seconds):      n= 203  median=  3.55  p95=  6.03  p99=  9.21  max= 11.00
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  40  median=  4.76  p95=  9.64  p99= 11.44  max= 11.44
+  minutes   1-  2: n=  41  median=  4.12  p95=  6.45  p99=  7.14  max=  7.14
+  minutes   2-  3: n=  40  median=  3.95  p95=  6.50  p99=  6.72  max=  6.72
+  minutes   3-  4: n=  41  median=  3.84  p95=  6.36  p99=  6.47  max=  6.47
+  minutes   4-  5: n=  41  median=  3.26  p95=  6.17  p99=  6.29  max=  6.29
+
+batches with files: 61; files per batch: n=  61  median=  3.00  p95=  4.00  p99=  6.00  max=  6.00
+batch write time (s): n=  61  median=  0.86  p95=  1.55  p99=  7.57  max=  7.57
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1         12       46 /     86        7 /     68        6 /    515     1109 /   8559       23 /    102       28 /    196     1222 /   9427
+    1-  2         12       36 /     58        7 /     30        6 /     18     1134 /   1576       28 /     44       35 /     76     1262 /   1731
+    2-  3         12       34 /     48        6 /     11        5 /      9     1030 /   1440       24 /     38       33 /     39     1133 /   1560
+    3-  4         12       34 /     56        5 /      6        4 /     20      788 /   1496       21 /     27       26 /     43      882 /   1635
+    4-  5         12       43 /     67        4 /      7        4 /      8      652 /    789       20 /     35       19 /     32      741 /    892
+    5-  6          1       25 /     25        4 /      4        3 /      3      933 /    933       20 /     20       21 /     21     1006 /   1006

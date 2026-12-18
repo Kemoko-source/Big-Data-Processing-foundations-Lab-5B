@@ -1,0 +1,30 @@
+files measured: 239, first landed 2026-12-17T17:00:05Z, last landed 2026-12-17T17:04:32Z
+landed-to-queryable, probe (seconds): n= 239  median=  4.74  p95= 12.92  p99=6388.74  max=6391.26
+landed-to-commit, job (seconds):      n= 239  median=  4.18  p95= 12.37  p99=6388.19  max=6390.71
+files over 30 s (probe): 6
+  events_000236_20261217T170427.csv probe_s=6386.570 job_s=6385.515
+  events_000237_20261217T170428.csv probe_s=6385.534 job_s=6384.479
+  events_000235_20261217T170426.csv probe_s=6388.101 job_s=6387.046
+  events_000240_20261217T170432.csv probe_s=6388.741 job_s=6388.193
+  events_000239_20261217T170431.csv probe_s=6390.013 job_s=6389.465
+  events_000238_20261217T170430.csv probe_s=6391.260 job_s=6390.711
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  49  median=  5.49  p95= 14.38  p99= 15.93  max= 15.93
+  minutes   1-  2: n=  55  median=  4.50  p95=  6.80  p99=  6.91  max=  6.91
+  minutes   2-  3: n=  57  median=  4.10  p95=  6.91  p99=  7.05  max=  7.05
+  minutes   3-  4: n=  55  median=  4.45  p95=  7.01  p99=  7.12  max=  7.12
+  minutes   4-  5: n=  23  median=  5.66  p95=6390.01  p99=6391.26  max=6391.26
+
+batches with files: 53; files per batch: n=  53  median=  4.00  p95=  6.00  p99=  9.00  max=  9.00
+batch write time (s): n=  53  median=  1.33  p95=  3.73  p99=  9.20  max=  9.20
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1         10       64 /    114       14 /     88       12 /    509     1854 /  10082       34 /    124       33 /    173     2014 /  11076
+    1-  2         12       50 /    114        8 /     12        7 /     12     1338 /   1936       34 /     92       28 /     55     1480 /   2047
+    2-  3         12       66 /     97        6 /     18        5 /     17     1194 /   1673       29 /     65       26 /     58     1350 /   1867
+    3-  4         12       75 /    184        8 /     18        6 /     25     1277 /   1945       30 /    110       32 /     55     1448 /   2156
+    4-  5          5       64 /     95        6 /      8        6 /      7     1270 /   1794       31 /     53       28 /     34     1381 /   1947
+  110-111          2      318 /    554       12 /     16       22 /     29  3194787 /6382958      147 /    157      222 /    377  3195512 /6384095

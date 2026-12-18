@@ -1,0 +1,24 @@
+files measured: 272, first landed 2026-12-18T11:10:23Z, last landed 2026-12-18T11:15:22Z
+landed-to-queryable, probe (seconds): n= 272  median=  5.67  p95= 10.10  p99= 19.37  max= 21.84
+landed-to-commit, job (seconds):      n= 272  median=  5.25  p95=  9.61  p99= 18.87  max= 21.34
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  49  median=  6.96  p95= 19.37  p99= 21.84  max= 21.84
+  minutes   1-  2: n=  55  median=  5.61  p95=  7.96  p99=  8.23  max=  8.23
+  minutes   2-  3: n=  57  median=  5.10  p95=  7.51  p99=  8.14  max=  8.14
+  minutes   3-  4: n=  55  median=  5.21  p95=  7.35  p99=  8.20  max=  8.20
+  minutes   4-  5: n=  56  median=  5.88  p95=  9.80  p99= 10.50  max= 10.50
+
+batches with files: 59; files per batch: n=  59  median=  4.00  p95=  6.00  p99= 12.00  max= 12.00
+batch write time (s): n=  59  median=  2.18  p95=  5.02  p99= 13.13  max= 13.13
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1          9       80 /    145       22 /    105       21 /    806     2996 /  14538       92 /    117       60 /    339     3281 /  16071
+    1-  2         13       70 /    198       12 /     21       11 /     22     2440 /   2827       56 /     90       54 /     67     2699 /   3194
+    2-  3         12       72 /    139       10 /     20        8 /     16     2135 /   2398       52 /    105       52 /     69     2344 /   2659
+    3-  4         12       70 /    128        9 /     14        8 /      9     2078 /   2718       52 /     96       54 /     75     2262 /   2941
+    4-  5         12       80 /    228       10 /     24        8 /     64     2238 /   5403       51 /    186       57 /    104     2434 /   5744
+    5-  6          1       72 /     72       11 /     11       10 /     10     1915 /   1915       50 /     50       40 /     40     2103 /   2103

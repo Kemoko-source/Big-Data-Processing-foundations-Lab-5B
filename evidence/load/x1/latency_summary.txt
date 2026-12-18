@@ -1,0 +1,24 @@
+files measured: 99, first landed 2026-12-17T16:42:00Z, last landed 2026-12-17T16:46:56Z
+landed-to-queryable, probe (seconds): n=  99  median=  4.33  p95=  8.93  p99= 18.15  max= 18.15
+landed-to-commit, job (seconds):      n=  99  median=  4.08  p95=  8.33  p99= 17.33  max= 17.33
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  20  median=  5.31  p95= 18.15  p99= 18.15  max= 18.15
+  minutes   1-  2: n=  19  median=  5.28  p95=  7.70  p99=  7.70  max=  7.70
+  minutes   2-  3: n=  21  median=  3.84  p95=  6.19  p99=  6.83  max=  6.83
+  minutes   3-  4: n=  19  median=  4.19  p95=  5.90  p99=  5.90  max=  5.90
+  minutes   4-  5: n=  20  median=  3.59  p95=  5.88  p99=  5.88  max=  5.88
+
+batches with files: 58; files per batch: n=  58  median=  2.00  p95=  2.00  p99=  4.00  max=  4.00
+batch write time (s): n=  58  median=  0.79  p95=  2.22  p99= 11.10  max= 11.10
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1          9       43 /    127       11 /     83       13 /    608     2000 /  12027       35 /    103       62 /    698     2175 /  13582
+    1-  2         12       46 /    119        8 /     35        8 /     33     1539 /   2262       31 /     75       42 /     96     1710 /   2504
+    2-  3         12       38 /     55        5 /      9        5 /     16      727 /    910       21 /     31       20 /     31      833 /   1005
+    3-  4         12       46 /     56        4 /     12        4 /     37      726 /   1040       22 /     44       22 /     32      831 /   1137
+    4-  5         12       36 /     53        4 /      7        4 /     21      707 /    825       22 /     33       22 /     70      822 /    923
+    5-  6          1       51 /     51        4 /      4        3 /      3      694 /    694       21 /     21       19 /     19      794 /    794

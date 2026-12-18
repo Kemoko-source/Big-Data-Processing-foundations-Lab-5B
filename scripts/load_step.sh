@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# load_step.sh <label> <rate> [--flash-sale] [--minutes M]: one load-test step, end to end.
+#   ./scripts/load_step.sh x3 79
+#   ./scripts/load_step.sh x3flash 158 --flash-sale
+# Folder /opt/kloudkart/landing/load_<label> (landing volume), schema load_<label>, stream
+# load_<label>_v1, its own checkpoint. Steps, all logged to evidence/load/<label>/:
+#   1. start the job and wait until it is up; start the outside probe (1 s polls) and a
+#      docker stats sampler (every 2 s: every kk05b container, CPU % of one core and memory)
+#   2. run the generator at --rate <rate> for M minutes (default 5) in its own container
+#   3. wait for the job to store every file (catch-up), up to 10 minutes, and time it
+#   4. stop the probe, the sampler and the job; reconcile; summarise; add the step's row to
+#      evidence/load/results.md (jobs/ops/load_result.py)
+set -uo pipefail
+export MSYS_NO_PATHCONV=1
+cd "$(dirname "$0")/.."
+if [ $# -lt 2 ]; then
+    echo "usage: ./scripts/load_step.sh <label> <rate> [--flash-sale] [--minutes M]" >&2
+    exit 2
+fi
+label="$1" rate="$2"; shift 2
+flash="" minutes=5
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --flash-sale) flash="--flash-sale"; shift ;;
+        --minutes) minutes="$2"; shift 2 ;;
+        *) echo "unknown option $1" >&2; exit 2 ;;
+    esac
+done
+schema="load_${label}" stream="load_${label}_v1" folder="/opt/kloudkart/landing/load_${label}"
+out="evidence/load/${label}"
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+mkdir -p "$out"
+meta="$out/meta.txt"
+echo "label=$label rate=$rate flash=${flash:+yes} minutes=$minutes schema=$schema stream=$stream folder=$folder" > "$meta"
+./scripts/dc.sh exec -T spark sh -c 'echo "limits: cpu.max=$(cat /sys/fs/cgroup/cpu.max) memory.max=$(cat /sys/fs/cgroup/memory.max), master local[2], trigger 5 s; landing and checkpoints on Docker volumes"' >> "$meta"
+
+# 1. job, probe, sampler
+./scripts/dc.sh exec -T spark mkdir -p "$folder"
+./scripts/start_job.sh "$schema" "$stream" "$folder" || exit 1
+for _ in $(seq 1 30); do
+    grep -q " start: folder=$folder " "logs/${stream}.log" 2>/dev/null && break
+    sleep 2
+done
+sleep 5
+echo "job_up=$(now)" >> "$meta"
+( nohup ./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/ops/probe.py --schema "$schema" \
+    --stream "$stream" --folder "$folder" --minutes $((minutes + 15)) > "$out/probe.csv" \
+    2> "$out/probe.stderr.log" < /dev/null & )
+echo "at,container,cpu_pct,mem" > "$out/docker_stats.csv"
+( while true; do
+      t=$(now)
+      docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' 2>/dev/null \
+          | grep -E '^(kk05b|kloudkart)' | sed "s|^|$t,|; s|%||"
+      sleep 2
+  done >> "$out/docker_stats.csv" ) &
+sampler=$!
+
+# 2. generator
+echo "gen_start=$(now)" >> "$meta"
+./scripts/generate.sh --cohort cohort_1 --out "$folder" --rate "$rate" --minutes "$minutes" $flash \
+    > "$out/generator.log" 2>&1
+echo "gen_end=$(now) gen_exit=$?" >> "$meta"
+
+# 3. catch-up: until every file on disk is stored, at most 600 s
+t0=$(date +%s)
+caught=no
+while [ $(( $(date +%s) - t0 )) -lt 600 ]; do
+    line=$(./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/ops/status.py \
+           --schema "$schema" --stream "$stream" --folder "$folder")
+    case "$line" in *" pending=0 "*) caught=yes; break ;; esac
+    sleep 2
+done
+echo "caught_up=$caught catchup_s=$(( $(date +%s) - t0 )) at=$(now)" >> "$meta"
+echo "status_after: $line" >> "$meta"
+
+# 4. stop, reconcile, summarise
+sleep 3
+kill "$sampler" 2>/dev/null
+./scripts/dc.sh exec -T spark pkill -f "/opt/kloudkart/jobs/ops/probe.py --schema $schema " || true
+./scripts/stop_job.sh "$stream"
+grep -E '^# ' "logs/${stream}.log" > "$out/job.log"
+grep -E 'falling behind' "logs/${stream}.log" > "$out/trigger_overruns.log"
+./scripts/reconcile.sh "$schema" "$stream=$folder" > "$out/reconcile.txt" 2>&1
+echo "reconcile_exit=$?" >> "$meta"
+python jobs/ops/latency_summary.py "$out/probe.csv" "logs/${stream}.log" --slice-minutes 1 \
+    > "$out/latency_summary.txt"
+python jobs/ops/load_result.py "$out"

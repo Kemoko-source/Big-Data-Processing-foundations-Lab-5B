@@ -1,0 +1,3 @@
+26/12/17 17:00:21 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 11093 milliseconds
+26/12/17 18:50:54 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6384097 milliseconds
+26/12/17 18:51:01 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 5000 milliseconds, but spent 6934 milliseconds

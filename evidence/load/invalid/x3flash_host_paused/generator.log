@@ -1,0 +1,16 @@
+ Container kk05b-spark-run-a577766bad82 Creating 
+ Container kk05b-spark-run-a577766bad82 Created 
+cohort   : cohort_1
+landing  : /opt/kloudkart/landing/load_x3flash
+duration : 5 min, paced to ~158 events/s  [FLASH SALE]
+Ctrl-C to stop.
+
+  50 batches, 9607 rows, 158 events/s so far
+  100 batches, 18442 rows, 158 events/s so far
+  150 batches, 26590 rows, 158 events/s so far
+  200 batches, 35428 rows, 158 events/s so far
+
+achieved 83 events/s against a target of 158, over 512.4s. Well short of the target means the generator itself is the bottleneck.
+
+239 file(s), 42443 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

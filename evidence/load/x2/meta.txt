@@ -1,0 +1,8 @@
+label=x2 rate=53 flash= minutes=5 schema=load_x2 stream=load_x2_v1 folder=/opt/kloudkart/landing/load_x2
+limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+job_up=2026-12-17T16:48:12Z
+gen_start=2026-12-17T16:48:12Z
+gen_end=2026-12-17T16:53:15Z gen_exit=0
+caught_up=yes catchup_s=1 at=2026-12-17T16:53:16Z
+status_after: checked_at=2026-12-17T16:53:16Z state=FRESH threshold_s=30 schema=load_x2 stream=load_x2_v1 files_on_disk=203 committed=203 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=81 recent_worst_landed_to_commit_s=6.3 last_batch=60 since_last_commit_s=0.1
+reconcile_exit=0
