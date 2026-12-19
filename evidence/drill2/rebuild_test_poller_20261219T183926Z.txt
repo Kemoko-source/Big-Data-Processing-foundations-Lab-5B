@@ -1,0 +1,7 @@
+# scoreboard_switch.sh rebuild --schema test_poller --table scoreboard --recount-sql -  (recount from: /c/Users/KemokoTraore/AppData/Local/Temp/claude/s/137892823180/scratchpad/recount_pk_clash.sql)
+# scoreboard_switch rebuild: started 2026-12-19T18:39:27Z
+# 2026-12-19T18:39:27Z events and batch_ledger locked against writes
+# error: UniqueViolation: duplicate key value violates unique constraint "scoreboard_pkey"
+DETAIL:  Key (category, minute)=(x, 2026-12-16 02:29:00+00) already exists.
+# scoreboard_switch rebuild: ended 2026-12-19T18:39:27Z, exit 2
+# saved to evidence/drill2/rebuild_test_poller_20261219T183926Z.txt

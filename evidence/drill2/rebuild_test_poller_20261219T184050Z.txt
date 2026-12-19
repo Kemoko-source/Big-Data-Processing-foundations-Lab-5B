@@ -1,0 +1,12 @@
+# scoreboard_switch.sh rebuild --schema test_poller --table scoreboard --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch rebuild: started 2026-12-19T18:40:50Z
+# 2026-12-19T18:40:50Z events and batch_ledger locked against writes
+# rows inserted into scoreboard: 393
+# key columns: category, minute; compared: views, cart_adds, purchases
+# recount of events: rows 393, views 29899, cart_adds 4629, purchases 991, non-unique keys 0
+# table scoreboard: rows 393, views 29899, cart_adds 4629, purchases 991, non-unique keys 0
+PASS  rows that differ between scoreboard and the recount: 0
+# 2026-12-19T18:40:51Z committed. scoreboard now holds every event of these batches:
+#   test_poller_v1: batches up to 0 (last committed 2026-12-18T13:31:21.730818+00:00)
+# scoreboard_switch rebuild: ended 2026-12-19T18:40:51Z, exit 0
+# saved to evidence/drill2/rebuild_test_poller_20261219T184050Z.txt

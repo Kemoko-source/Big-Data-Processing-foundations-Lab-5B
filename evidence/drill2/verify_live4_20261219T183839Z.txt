@@ -1,0 +1,10 @@
+# scoreboard_switch.sh verify --schema live4 --table scoreboard --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch verify: started 2026-12-19T18:38:39Z
+# snapshot at 2026-12-19T18:38:39.798967+00:00
+# key columns: category, minute; compared: views, cart_adds, purchases
+# recount of events: rows 293, views 26072, cart_adds 4058, purchases 868, non-unique keys 0
+# table scoreboard: rows 293, views 26072, cart_adds 4058, purchases 868, non-unique keys 0
+PASS  rows that differ between scoreboard and the recount: 0
+#   live4_v1: batches up to 239 (last committed 2026-12-17T16:36:26.649302+00:00)
+# scoreboard_switch verify: ended 2026-12-19T18:38:39Z, exit 0
+# saved to evidence/drill2/verify_live4_20261219T183839Z.txt

@@ -1,0 +1,5 @@
+# scoreboard_switch.sh verify --schema live4 --table no_such_table --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch verify: started 2026-12-19T18:38:55Z
+# error: table live4.no_such_table does not exist; create it with a numbered sql/NN_*.sql file and scripts/apply_sql.sh first
+# scoreboard_switch verify: ended 2026-12-19T18:38:55Z, exit 2
+# saved to evidence/drill2/verify_live4_20261219T183854Z.txt

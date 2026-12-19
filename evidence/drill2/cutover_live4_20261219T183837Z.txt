@@ -1,0 +1,34 @@
+# scoreboard_switch.sh cutover --schema live4 --stream live4_v1  (recount from: /dev/null)
+# scoreboard_switch cutover: started 2026-12-19T18:38:38Z
+{
+  "recorded_at_utc": "2026-12-19T18:38:38.689285+00:00",
+  "schema": "live4",
+  "stream": "live4_v1",
+  "max_batch_id": 239,
+  "max_committed_at": "2026-12-17T16:36:26.649302+00:00",
+  "batches": 240,
+  "events_total": 30998,
+  "events_by_type": {
+    "cart_add": 4058,
+    "purchase": 868,
+    "view": 26072
+  },
+  "table_totals": {
+    "scoreboard": {
+      "rows": 293,
+      "views": 26072,
+      "cart_adds": 4058,
+      "purchases": 868
+    }
+  },
+  "all_streams": [
+    {
+      "stream": "live4_v1",
+      "max_batch_id": 239,
+      "max_committed_at": "2026-12-17T16:36:26.649302+00:00",
+      "batches": 240
+    }
+  ]
+}
+# scoreboard_switch cutover: ended 2026-12-19T18:38:38Z, exit 0
+# saved to evidence/drill2/cutover_live4_20261219T183837Z.txt

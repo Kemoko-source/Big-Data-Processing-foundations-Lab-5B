@@ -1,0 +1,5 @@
+# scoreboard_switch.sh verify --schema no_such_schema --table scoreboard --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch verify: started 2026-12-19T18:39:01Z
+# error: schema no_such_schema has no events table
+# scoreboard_switch verify: ended 2026-12-19T18:39:01Z, exit 2
+# saved to evidence/drill2/verify_no_such_schema_20261219T183859Z.txt

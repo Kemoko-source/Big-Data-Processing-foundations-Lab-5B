@@ -270,16 +270,25 @@ the day.
 
 Steps common to both:
 
-1. Stop the job (`stop_job.sh`). Record `max(batch_id)` from `batch_ledger` and the time. This
-   is the cut-over point.
+1. Stop the job (`stop_job.sh`). Record the cut-over point (last batch, time, event and
+   scoreboard totals, in one snapshot; saved under `evidence/drill2/`):
+   `./scripts/scoreboard_switch.sh cutover --schema shopper --stream live_v1`.
 2. Add the new table in a new numbered file in `sql/`, so it is created by committed SQL. Apply
    it with `./scripts/apply_sql.sh shopper`.
-3. Rebuild the new table from `events` in one transaction while the job is stopped. Then the
-   history for the day so far comes from the raw events, not from re-reading files.
+3. Write the new aggregation as a recount over `events` in `sql/recount/<new table>.sql` (rules in
+   `sql/recount/scoreboard_minute.sql`), then rebuild the new table from `events` in one
+   transaction while the job is stopped. Then the history for the day so far comes from the raw
+   events, not from re-reading files:
+   `./scripts/scoreboard_switch.sh rebuild --schema shopper --table <new table> --recount-sql sql/recount/<new table>.sql`.
+   It commits only if the table then equals the recount; on any error it rolls back and the
+   table is as it was. If the job is still writing, it gives up after 30 s (lock timeout).
 4. Change the job's code, then start it (section 2 or section 7).
 5. Prove the switch-over counted nothing twice and skipped nothing:
    - the reconcile passes
-   - the new table equals a recount from `events`, both at the cut-over and after new batches
+   - the new table equals a recount from `events`, both at the cut-over and after new batches:
+     `./scripts/scoreboard_switch.sh verify --schema shopper --table <new table> --recount-sql sql/recount/<new table>.sql`
+     (`PASS`, exit 0; the old scoreboard is checked the same way with
+     `sql/recount/scoreboard_minute.sql`)
    - the events stored after the cut-over raised the new table by exactly their own counts
 
 ## 9. Who owns what

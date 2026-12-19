@@ -1,0 +1,5 @@
+# scoreboard_switch.sh rebuild --schema test_poller --table scoreboard --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch rebuild: started 2026-12-19T18:39:33Z
+# error: LockNotAvailable: canceling statement due to lock timeout
+# scoreboard_switch rebuild: ended 2026-12-19T18:40:03Z, exit 2
+# saved to evidence/drill2/rebuild_test_poller_20261219T183931Z.txt

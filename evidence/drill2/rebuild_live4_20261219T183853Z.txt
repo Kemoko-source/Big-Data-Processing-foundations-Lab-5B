@@ -1,0 +1,5 @@
+# scoreboard_switch.sh rebuild --schema live4 --table events --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch rebuild: started 2026-12-19T18:38:54Z
+# error: refusing to rebuild events: it is one of the job's own tables
+# scoreboard_switch rebuild: ended 2026-12-19T18:38:54Z, exit 2
+# saved to evidence/drill2/rebuild_live4_20261219T183853Z.txt

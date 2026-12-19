@@ -1,0 +1,15 @@
+# scoreboard_switch.sh verify --schema live4 --table scoreboard --recount-sql -  (recount from: /c/Users/KemokoTraore/AppData/Local/Temp/claude/s/137892823180/scratchpad/recount_off_by_one.sql)
+# scoreboard_switch verify: started 2026-12-19T18:38:53Z
+# snapshot at 2026-12-19T18:38:53.629142+00:00
+# key columns: category, minute; compared: views, cart_adds, purchases
+# recount of events: rows 293, views 26076, cart_adds 4058, purchases 868, non-unique keys 0
+# table scoreboard: rows 293, views 26072, cart_adds 4058, purchases 868, non-unique keys 0
+FAIL  rows that differ between scoreboard and the recount: 4
+      (category, minute, in recount, in table, views recount, views table, cart_adds recount, cart_adds table, purchases recount, purchases table)
+      ('appliances', '2026-12-17T16:36:00+00:00', True, True, 59, 58, 9, 9, 1, 1)
+      ('fashion', '2026-12-17T16:36:00+00:00', True, True, 37, 36, 3, 3, 0, 0)
+      ('groceries', '2026-12-17T16:36:00+00:00', True, True, 51, 50, 4, 4, 2, 2)
+      ('phones and accessories', '2026-12-17T16:36:00+00:00', True, True, 61, 60, 7, 7, 3, 3)
+#   live4_v1: batches up to 239 (last committed 2026-12-17T16:36:26.649302+00:00)
+# scoreboard_switch verify: ended 2026-12-19T18:38:53Z, exit 1
+# saved to evidence/drill2/verify_live4_20261219T183852Z.txt
