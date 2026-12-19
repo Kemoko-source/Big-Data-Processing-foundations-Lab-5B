@@ -1,0 +1,13 @@
+Re-run of p5_r5000 with the laptop on the charger and OneDrive paused. Windows CPU and the two
+Defender processes were sampled every ~6 s into security_cpu.csv (75 samples, 18:26:51Z-18:34:52Z):
+  Windows total     mean 53 %, max 100 % (8 threads)
+  MsMpEng (Defender)          mean 50 %, max 195 % of one core
+  MsSense (Defender for Endpoint) mean 55 %, max 108 % of one core
+Host was not quiet. Spark's r2500 and r5000 had Windows CPU means of 40 % and 44 % (results.md).
+
+Facts from the poller log (logs/load_p5_r5000_b_v1.log) and security_cpu.csv:
+  batches 1-19 (18:27:07Z-18:28:48Z): 298-325 files each, about 5 s apart; oldest file 9.5-11.3 s
+  batch 20 at 18:28:58Z: 402 files; then 632, 679, ... up to 1,288 (batch 33)
+  18:28:53Z-18:29:14Z: MsMpEng 110-162 % of one core, Windows total 64-100 %
+The growth starts in the same 20 s as the Defender spike; that is a coincidence in time, not a
+measured cause.

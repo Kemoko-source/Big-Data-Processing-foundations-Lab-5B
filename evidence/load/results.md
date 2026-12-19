@@ -24,6 +24,7 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | p5_r1000_b | 1000 | no | 1,000 | 3,716 | 300,027 | 4.4 | 6.7 | 7.5 | 8.5 | 7.7 | 0 | 7 | 18 / 70 / 78 | 21 / 81 / 117 | 177.2MiB | 0 | yes | host CPU mean 73 % of 8 threads, VM load mean 0.4 |
 | p5_r2500 | 2500 | no | 2,500 | 9,266 | 750,044 | 6.4 | 8.8 | 9.5 | 9.9 | 9.9 | 0 | 7 | 34 / 103 / 110 | 42 / 114 / 144 | 182.1MiB | 0 | yes | host CPU mean 76 % of 8 threads, VM load mean 1.4 |
 | p5_r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 106.6 | 242.0 | 254.1 | 257.1 | 257.1 | 15701 | 184 | 59 / 111 / 116 | 60 / 145 / 192 | 186.3MiB | 0 | yes | p99 over 30 s; host CPU mean 83 % of 8 threads, VM load mean 1.6 |
+| p5_r5000_b | 5000 | no | 5,000 | 18,547 | 1,500,012 | 19.8 | 39.9 | 47.6 | 50.7 | 50.7 | 4050 | 30 | 50 / 105 / 110 | 58 / 120 / 208 | 65.71MiB | 0 | yes | p99 over 30 s; host CPU mean 56 % of 8 threads, VM load mean 1.4 |
 
 ## Steady state: files that landed 2 minutes or more after the generator started
 
@@ -49,5 +50,6 @@ The first minutes of each step include the job's first trigger (warm-up) and the
 | p5_r2500 | 2500 | 5697 | 6.5 | 8.8 | 9.6 | 9.9 | 0 |
 | r2500 | 2500 | 5591 | 7.8 | 10.1 | 10.7 | 11.3 | 0 |
 | p5_r5000 | 5000 | 11367 | 157.8 | 248.0 | 255.3 | 257.1 | 11367 |
+| p5_r5000_b | 5000 | 11255 | 26.7 | 42.8 | 48.8 | 50.7 | 4050 |
 | r5000 | 5000 | 11238 | 244.1 | 317.5 | 324.8 | 326.5 | 11238 |
 | r10000 | 10000 | 0 | n/a | n/a | n/a | n/a | n/a (none of the files that landed after minute 2 was stored before the job was stopped) |

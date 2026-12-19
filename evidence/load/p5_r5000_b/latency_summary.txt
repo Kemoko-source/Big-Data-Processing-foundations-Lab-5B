@@ -1,0 +1,35 @@
+files measured: 18547, first landed 2026-12-19T18:27:04Z, last landed 2026-12-19T18:32:04Z
+landed-to-queryable, probe (seconds): n=18547  median= 19.84  p95= 39.90  p99= 47.63  max= 50.69
+landed-to-commit, job (seconds):      n=18547  median= 18.98  p95= 38.91  p99= 46.64  max= 49.69
+files over 30 s (probe): 4050
+  events_009949_20261219T182945.csv probe_s=31.511 job_s=30.346
+  events_009981_20261219T182945.csv probe_s=30.995 job_s=29.830
+  events_009844_20261219T182943.csv probe_s=33.267 job_s=32.102
+  events_009996_20261219T182945.csv probe_s=30.771 job_s=29.606
+  events_009813_20261219T182942.csv probe_s=33.764 job_s=32.599
+  events_009780_20261219T182942.csv probe_s=34.270 job_s=33.105
+  events_009817_20261219T182943.csv probe_s=33.691 job_s=32.526
+  events_009965_20261219T182945.csv probe_s=31.274 job_s=30.110
+  events_009770_20261219T182942.csv probe_s=34.414 job_s=33.250
+  events_009987_20261219T182945.csv probe_s=30.906 job_s=29.742
+  events_009836_20261219T182943.csv probe_s=33.374 job_s=32.210
+  events_009969_20261219T182945.csv probe_s=31.223 job_s=30.059
+  events_009977_20261219T182945.csv probe_s=31.079 job_s=29.915
+  events_009788_20261219T182942.csv probe_s=34.147 job_s=32.983
+  events_009786_20261219T182942.csv probe_s=34.176 job_s=33.012
+  events_009869_20261219T182943.csv probe_s=32.859 job_s=31.695
+  events_009792_20261219T182942.csv probe_s=34.084 job_s=32.920
+  events_010028_20261219T182946.csv probe_s=30.279 job_s=29.116
+  events_009785_20261219T182942.csv probe_s=34.193 job_s=33.029
+  events_009794_20261219T182942.csv probe_s=34.056 job_s=32.892
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=3716  median=  6.99  p95=  9.47  p99= 10.36  max= 10.65
+  minutes   1-  2: n=3709  median=  8.99  p95= 20.25  p99= 21.40  max= 21.82
+  minutes   2-  3: n=3691  median= 21.23  p95= 33.20  p99= 34.38  max= 34.90
+  minutes   3-  4: n=3703  median= 25.20  p95= 33.11  p99= 34.99  max= 35.54
+  minutes   4-  5: n=3728  median= 34.53  p95= 47.62  p99= 50.09  max= 50.69
+
+batches with files: 34; files per batch: n=  34  median=314.50  p95=1217.00  p99=1288.00  max=1288.00
+batch write time (s): n=  34  median=  4.88  p95= 24.05  p99= 25.88  max= 25.88
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
