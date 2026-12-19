@@ -1,0 +1,44 @@
+=== received by Mailpit 2026-12-19T19:05:58.163Z
+From: freshness-alert@kloudkart.example
+To: oncall-data@kloudkart.example
+Subject: [FIRING] Shopper scoreboard is behind: data more than 30 s late (alert_demo_v1)
+
+Shopper activity is reaching the scoreboard later than the 30 s target since 2026-12-19T19:05:28Z (30 s ago); the worst delay so far is 81 s.
+Numbers on the scoreboard are missing the most recent activity until this clears.
+
+First responder: the on-call data engineer.
+First action: run the status check and follow runbook.md section 4:
+  ./scripts/job_status.sh alert_demo alert_demo_v1 /opt/kloudkart/landing/alert_demo
+  NOT_RUNNING -> section 5 (restart); STALE with 'pending' not falling a minute later -> section 3 (stuck); UNKNOWN -> database or containers (section 2).
+
+last check 2026-12-19T19:05:58Z: 27 file(s) waiting, oldest waiting 81 s; 0 file(s) stored since the previous check, slowest n/a; last batch 58
+Rules: checked every 30 s; fires after 2 late checks in a row, reminds every 30 min while late, clears after 2 on-time checks in a row. schema=alert_demo stream=alert_demo_v1
+
+=== received by Mailpit 2026-12-19T19:36:27.951Z
+From: freshness-alert@kloudkart.example
+To: oncall-data@kloudkart.example
+Subject: [STILL FIRING, 31 min 00 s] Shopper scoreboard is still behind (alert_demo_v1)
+
+Shopper activity is reaching the scoreboard later than the 30 s target since 2026-12-19T19:05:28Z (31 min 00 s ago); the worst delay so far is 1911 s.
+Numbers on the scoreboard are missing the most recent activity until this clears.
+
+First responder: the on-call data engineer.
+First action: run the status check and follow runbook.md section 4:
+  ./scripts/job_status.sh alert_demo alert_demo_v1 /opt/kloudkart/landing/alert_demo
+  NOT_RUNNING -> section 5 (restart); STALE with 'pending' not falling a minute later -> section 3 (stuck); UNKNOWN -> database or containers (section 2).
+
+last check 2026-12-19T19:36:27Z: 636 file(s) waiting, oldest waiting 1911 s; 0 file(s) stored since the previous check, slowest n/a; last batch 58
+Rules: checked every 30 s; fires after 2 late checks in a row, reminds every 30 min while late, clears after 2 on-time checks in a row. schema=alert_demo stream=alert_demo_v1
+
+=== received by Mailpit 2026-12-19T19:39:57.936Z
+From: freshness-alert@kloudkart.example
+To: oncall-data@kloudkart.example
+Subject: [CLEARED] Shopper scoreboard is up to date again after 34 min 30 s (alert_demo_v1)
+
+The scoreboard is up to date again: new files are stored within 30 s.
+It was behind from 2026-12-19T19:05:28Z to 2026-12-19T19:39:57Z (34 min 30 s); the worst delay seen was 2043 s.
+Next: tell Nana's analyst the window above, then note the incident (runbook.md section 4, step 6).
+
+last check 2026-12-19T19:39:57Z: 1 file(s) waiting, oldest waiting 1 s; 10 file(s) stored since the previous check, slowest 6 s; last batch 76
+Rules: checked every 30 s; fires after 2 late checks in a row, reminds every 30 min while late, clears after 2 on-time checks in a row. schema=alert_demo stream=alert_demo_v1
+

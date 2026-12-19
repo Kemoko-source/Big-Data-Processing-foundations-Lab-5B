@@ -1,0 +1,6 @@
+ Container kk05b-alert-live4-v1 Creating 
+ Container kk05b-alert-live4-v1 Created 
+# 2026-12-19T18:57:59Z freshness alert started: schema=live4 stream=live4_v1 folder=/opt/kloudkart/landing/live4 threshold=30s interval=5s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+# 2026-12-19T18:57:59Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=239
+# 2026-12-19T18:58:04Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=239
+# 2026-12-19T18:58:09Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=239

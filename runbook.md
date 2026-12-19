@@ -134,11 +134,27 @@ Exit codes: 0 running and fresh, 1 stale, 2 the check itself failed, 3 not runni
 
 ## 4. When the freshness alert fires
 
-**[DECISION]** These are not yet decided:
-- the channel (Mailpit email, webhook or log)
-- the threshold (the target is 30 s from landing to stored)
-- the check interval, and how often a firing alert repeats
-- who receives it first, and who they escalate to
+**The alert** (`jobs/ops/freshness_alert.py`):
+- **Channel:** an email to the on-call inbox (Mailpit, `http://localhost:8025`; sender
+  `freshness-alert@kloudkart.example`, recipient `oncall-data@kloudkart.example`).
+- **Threshold:** 30 s from a file landing to its rows being stored (the brief's target).
+- **Check:** every 30 s. A check is late when a file stored since the previous check took over
+  30 s, a file still waiting has waited over 30 s, or the check itself failed.
+- **Fires** after 2 late checks in a row (one email). **Reminds** every 30 min while still late.
+  **Clears** after 2 on-time checks in a row (one email, with how long it lasted).
+- **First responder:** the on-call data engineer. Escalation: **[DECISION]**.
+- Why these settings: `latency_report.md` (freshness alert section) **[DECISION: write it]**.
+
+Start, stop and check the alert (it runs in its own container, so it keeps watching when the
+job's container stops):
+- Start: `./scripts/start_alert.sh shopper live_v1 /opt/kloudkart/landing/live`
+- Stop: `./scripts/stop_alert.sh live_v1`
+- Is it running, and what did it see: `tail -5 logs/alert_live_v1.log` (one line per check).
+  `SEND FAILED` there means the email did not go out (it retries every check): check that
+  Mailpit is up with `./scripts/dc.sh --profile alerts ps mailpit`.
+
+Start the alert whenever the job is started, and stop it after the job is stopped on purpose,
+or it will (correctly) fire.
 
 First steps for whoever receives it:
 
@@ -294,7 +310,7 @@ Steps common to both:
 ## 9. Who owns what
 
 - Pipeline owner: Kemoko.
-- First responder to the alert, and their back-up: **[DECISION]**.
+- First responder to the alert: the on-call data engineer. Their back-up: **[DECISION]**.
 - Who tells Nana's analyst when numbers were stale or wrong: **[DECISION]**.
 
 ## 10. How this runbook was tested (17 Dec 2026)
@@ -316,5 +332,5 @@ at 2 CPU / 4 GB, `local[2]`. Evidence is in `evidence/runbook_test/test_ops.log`
 
 Not yet tested:
 - a stop **during** the database commit
-- the alert (not built yet)
+- the alert (built 19 Dec and shown firing, reminding and clearing in `evidence/alert/20261219T185918Z/`; section 4 not yet followed cold by someone else)
 - following this runbook cold, by someone other than its author

@@ -1,0 +1,6 @@
+process=NOT_RUNNING
+checked_at=2026-12-19T19:06:03Z state=STALE threshold_s=30 schema=alert_demo stream=alert_demo_v1 files_on_disk=130 committed=101 pending=29 oldest_pending_wait_s=86.3 recent_window_s=120 recent_files=12 recent_worst_landed_to_commit_s=8.6 last_batch=58 since_last_commit_s=85.1
+last batches (logs/alert_demo_v1.log):
+  # 2026-12-19T19:04:28.536592Z batch 56: files=1 lines=98 data=97 keyed=97 new_events=96 new_sources=97 quarantined=0 scoreboard_cells=10 took=3.18s oldest_landed_to_commit=6.44s
+  # 2026-12-19T19:04:33.681759Z batch 57: files=2 lines=171 data=169 keyed=168 new_events=166 new_sources=166 quarantined=1 scoreboard_cells=10 took=3.40s oldest_landed_to_commit=8.58s
+  # 2026-12-19T19:04:38.383692Z batch 58: files=2 lines=157 data=155 keyed=153 new_events=148 new_sources=153 quarantined=2 scoreboard_cells=11 took=3.08s oldest_landed_to_commit=7.26s

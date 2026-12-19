@@ -1,0 +1,27 @@
+2026-12-19T18:59:18Z alert demo: fresh=5min outage=33min after=6min schema=alert_demo stream=alert_demo_v1 folder=/opt/kloudkart/landing/alert_demo
+limits: cpu.max=200000 100000 memory.max=4294967296
+alert settings: threshold 30 s, check every 30 s, fire after 2 late checks, clear after 2 on-time checks, remind every 30 min; alert in its own container (Spark image, same 2 CPU / 4 GB limit)
+running container: kk05b-mailpit-1
+running container: kk05b-spark-1
+running container: kloudkart_analytics
+2026-12-19T18:59:21Z Mailpit inbox emptied
+2026-12-19T18:59:24Z job started
+2026-12-19T18:59:30Z alert started
+2026-12-19T18:59:30Z generator started (normal pace)
+2026-12-19T19:04:37Z OUTAGE: stopping the job
+stopped stream alert_demo_v1 at 2026-12-19T19:04:43Z.
+2026-12-19T19:04:43Z job stopped
+2026-12-19T19:37:38Z RECOVERY: starting the job again
+started stream alert_demo_v1 (log: logs/alert_demo_v1.log). Check it in 30 s: ./scripts/job_status.sh alert_demo alert_demo_v1 /opt/kloudkart/landing/alert_demo
+2026-12-19T19:37:41Z job started again
+2026-12-19T19:46:02Z stopping alert and job
+alert for alert_demo_v1 stopped (kk05b-alert-alert-demo-v1)
+2026-12-19T19:46:09Z generator finished
+stopped stream alert_demo_v1 at 2026-12-19T19:46:26Z.
+2026-12-19T19:46:26Z job stopped
+reconcile_exit=0
+2026-12-19T19:47:12Z done
+# added after the run: the script's "FIRING seen" / "CLEARED seen" notes are missing because its
+# wait_for helper returned the loop's status (non-zero) even when the text was found; fixed in
+# scripts/alert_demo.sh. The times are in alert.log: SENT FIRING 19:05:58Z, SENT REMINDER
+# 19:36:27Z, SENT CLEARED 19:39:57Z; status_at_firing.txt was taken 19:06:03Z.

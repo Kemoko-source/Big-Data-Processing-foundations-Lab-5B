@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-19T19:46:28Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema alert_demo; streams alert_demo_v1 <- /opt/kloudkart/landing/alert_demo
+# files on disk 918, lines on disk 74378; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# alert_demo_v1: 145 batches; ledger files 918, lines 74378, data 73483, keyed 73069, new sources 72576, new events 71997, quarantined 414
+PASS  R4 alert_demo_v1: ledger totals that differ from batch_files: 0
+PASS  R5 alert_demo_v1: ledger totals that differ from the tables: 0
+PASS  R6 alert_demo_v1: missing batch ids in 0..144: 0
+PASS  R7 events without the source row of their first file: 0
+# events 71997, scoreboard total 71997; purchase events 2081, scoreboard purchases 2081
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-19T19:47:12Z
