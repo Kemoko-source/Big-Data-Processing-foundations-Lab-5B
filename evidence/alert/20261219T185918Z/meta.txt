@@ -25,3 +25,6 @@ reconcile_exit=0
 # wait_for helper returned the loop's status (non-zero) even when the text was found; fixed in
 # scripts/alert_demo.sh. The times are in alert.log: SENT FIRING 19:05:58Z, SENT REMINDER
 # 19:36:27Z, SENT CLEARED 19:39:57Z; status_at_firing.txt was taken 19:06:03Z.
+# mailpit_inbox_1949Z.png: screenshot of the Mailpit inbox (http://localhost:8025) taken by the
+# pipeline owner at 19:49 local = UTC on 2026-12-19: the 3 emails (FIRING 44 min ago, STILL FIRING
+# 13 min ago, CLEARED 10 min ago), matching the SENT times in alert.log. No secrets on screen.
