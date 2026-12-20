@@ -18,6 +18,8 @@ The brief is `brief.md`.
 | 4 | Load test and "Is Spark justified?" | `latency_report.md` ("Load test"), `evidence/load/results.md`, `decisions/ADR-005-is-spark-justified.md` |
 | 5 | Freshness alert, shown firing and clearing | `latency_report.md` ("Freshness alert"), `runbook.md` section 4, `evidence/alert/20261219T185918Z/` (emails, log, inbox screenshot) |
 | 6 | Runbook | `runbook.md` (drill 1 rehearsed: section 10, `evidence/drill1_rehearsal/`) |
+| 6 | Post-mortem (drill 1 rehearsal) | `postmortem.md` |
+| 7 | Memo to Nana | `client_memo.md` |
 
 Each ADR answers one question: ADR-001 how a batch is written (one transaction from
 `foreachBatch`); ADR-002 what makes raw events and scoreboard counts duplicate-safe (the K3

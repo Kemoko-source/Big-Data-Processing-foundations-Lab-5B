@@ -3,6 +3,9 @@
 # our override, with the repo-root .env. Example: ./scripts/dc.sh up -d --build
 #
 # -p kk05b fixes the project name, so container and volume names do not depend on the folder
+# (KK05B_PROJECT overrides it, only for a fresh-clone test beside the real stack: own
+# containers, own empty volumes; the database's container_name is fixed by the provided file,
+# so the real stack must be down meanwhile)
 # name and do not collide with 05A's kk05a project. --project-directory makes ./landing,
 # ./checkpoints and ./jobs in the provided file resolve to the repo root, not the bundle.
 set -euo pipefail
@@ -24,8 +27,8 @@ fi
 if [ "${1:-}" = exec ]; then
     for a in "$@"; do
         if [ "$a" = spark ]; then
-            if [ "$(docker inspect -f '{{.State.Running}}' kk05b-spark-1 2>/dev/null)" != true ]; then
-                echo "dc.sh: the Spark container kk05b-spark-1 is not running." \
+            if [ "$(docker inspect -f '{{.State.Running}}' ${KK05B_PROJECT:-kk05b}-spark-1 2>/dev/null)" != true ]; then
+                echo "dc.sh: the Spark container ${KK05B_PROJECT:-kk05b}-spark-1 is not running." \
                      "Start it: ./scripts/dc.sh up -d spark (runbook section 5)" >&2
                 exit 4
             fi
@@ -34,5 +37,5 @@ if [ "${1:-}" = exec ]; then
     done
 fi
 
-exec docker compose -p kk05b --project-directory "$root" --env-file "$root/.env" \
+exec docker compose -p "${KK05B_PROJECT:-kk05b}" --project-directory "$root" --env-file "$root/.env" \
     -f "$bundle/docker-compose.yml" -f "$root/docker/compose.override.yml" "$@"

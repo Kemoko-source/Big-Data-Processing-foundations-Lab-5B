@@ -1,0 +1,88 @@
+
+=== 2026-12-20T00:11:45Z README: ./scripts/setup_env.sh cohort_1
+.env created for cohort 'cohort_1' with a random database password (not shown).
+exit 0
+LANDING_DIR=spark_landing
+CHECKPOINT_DIR=spark_checkpoints
+SPARK_UI_PORT=4042
+COHORT=cohort_1
+
+=== 2026-12-20T00:11:46Z README: ./scripts/dc.sh up -d --build
+ Container kloudkart_analytics Created 
+ Container kk05bclone-spark-1 Creating 
+ Container kk05bclone-spark-1 Created 
+ Container kloudkart_analytics Starting 
+ Container kloudkart_analytics Started 
+ Container kloudkart_analytics Healthy 
+ Container kk05bclone-spark-1 Starting 
+ Container kk05bclone-spark-1 Started 
+exit 0 after 15 s
+kk05bclone-spark-1 Up 1 second
+kloudkart_analytics Up 7 seconds (healthy)
+kk05bclone_pgdata
+kk05bclone_spark_checkpoints
+kk05bclone_spark_landing
+
+=== 2026-12-20T00:12:02Z README: ./scripts/run_tests.sh
+PASS  reconciliation: batch_files data lines = ledger data lines = keyed + quarantined - 2 bad headers
+# ALL PASSED
+# tests: ended 2026-12-20T00:12:44Z
+exit 0
+
+=== 2026-12-20T00:12:44Z README Run it: feed (4 min, normal pace), job, alert
+started stream live_v1 (log: logs/live_v1.log). Check it in 30 s: ./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live
+exit 0
+alert started for live_v1 in container kk05bclone-alert-live-v1; log logs/alert_live_v1.log
+
+=== 2026-12-20T00:15:36Z job_status after 2.5 min
+process=running
+checked_at=2026-12-20T00:15:39Z state=FRESH threshold_s=30 schema=shopper stream=live_v1 files_on_disk=58 committed=56 pending=2 oldest_pending_wait_s=3.8 recent_window_s=120 recent_files=39 recent_worst_landed_to_commit_s=7.3 last_batch=26 since_last_commit_s=3.3
+exit 141
+2026-12-20T00:16:50Z feed finished: 80 file(s), 6349 row(s) written.
+
+=== 2026-12-20T00:17:10Z counts before the re-upload
+at=2026-12-20T00:17:11Z events=6231 purchase_events=172 purchase_ghs=433391.03 scoreboard_views=5270 scoreboard_cart_adds=789 scoreboard_purchases=172 scoreboard_cells=122 event_sources=6274 quarantine_rows=36 files=80 batches=41
+
+=== 2026-12-20T00:17:11Z whole re-upload of the feed (generator --replay into the same folder)
+exit 0
+  events_000080_20261220T001641.csv  ->  events_000120_20261220T001727.csv
+
+=== 2026-12-20T00:18:13Z counts after the re-upload (events, scoreboard, purchases, revenue must not change)
+at=2026-12-20T00:18:14Z events=6231 purchase_events=172 purchase_ghs=433391.03 scoreboard_views=5270 scoreboard_cart_adds=789 scoreboard_purchases=172 scoreboard_cells=122 event_sources=9365 quarantine_rows=58 files=120 batches=45
+
+=== 2026-12-20T00:18:14Z job_status
+process=running
+checked_at=2026-12-20T00:18:17Z state=FRESH threshold_s=30 schema=shopper stream=live_v1 files_on_disk=120 committed=120 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=50 recent_worst_landed_to_commit_s=5.9 last_batch=44 since_last_commit_s=46.3
+
+=== 2026-12-20T00:18:17Z stop alert and job
+alert for live_v1 stopped (kk05bclone-alert-live-v1)
+stopped stream live_v1 at 2026-12-20T00:18:27Z.
+
+=== 2026-12-20T00:18:27Z README: reconcile
+# reconcile: started 2026-12-20T00:18:27Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema shopper; streams live_v1 <- /opt/kloudkart/landing/live
+# files on disk 120, lines on disk 9595; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (0 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# live_v1: 45 batches; ledger files 120, lines 9595, data 9479, keyed 9421, new sources 9365, new events 6231, quarantined 58
+PASS  R4 live_v1: ledger totals that differ from batch_files: 0
+PASS  R5 live_v1: ledger totals that differ from the tables: 0
+PASS  R6 live_v1: missing batch ids in 0..44: 0
+PASS  R7 events without the source row of their first file: 0
+# events 6231, scoreboard total 6231; purchase events 172, scoreboard purchases 172
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-20T00:18:54Z
+exit 0
+
+=== 2026-12-20T00:18:54Z alert log
+# 2026-12-20T00:13:04Z freshness alert started: schema=shopper stream=live_v1 folder=/opt/kloudkart/landing/live threshold=30s interval=30s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+
+=== 2026-12-20T00:18:54Z secrets: the clone's password value in any file of the clone except .env (value not printed)
+files containing it: 0
+
+=== 2026-12-20T00:18:54Z done

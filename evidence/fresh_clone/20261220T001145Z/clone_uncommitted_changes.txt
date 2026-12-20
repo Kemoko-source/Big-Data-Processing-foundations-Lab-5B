@@ -1,0 +1,8 @@
+ evidence/tests/test_pipeline.stderr.log | 87 ++++++++++++++++-----------------
+ evidence/tests/test_pipeline.txt        |  6 +--
+ scripts/dc.sh                           |  9 ++--
+ scripts/job_status.sh                   |  4 +-
+ scripts/start_alert.sh                  |  2 +-
+ scripts/start_job.sh                    |  4 +-
+ scripts/stop_alert.sh                   |  2 +-
+ 7 files changed, 58 insertions(+), 56 deletions(-)

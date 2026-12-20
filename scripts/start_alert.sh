@@ -13,7 +13,7 @@ if [ $# -lt 3 ]; then
     echo "usage: ./scripts/start_alert.sh <schema> <stream> <folder> [args]" >&2; exit 2
 fi
 schema="$1" stream="$2" folder="$3"; shift 3
-name="kk05b-alert-${stream//_/-}"
+name="${KK05B_PROJECT:-kk05b}-alert-${stream//_/-}"
 
 if [ -n "$(docker ps -q --filter "name=^${name}\$")" ]; then
     echo "an alert for stream $stream is already running ($name); not starting another" >&2; exit 1

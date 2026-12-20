@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ $# -eq 1 ] || { echo "usage: ./scripts/stop_alert.sh <stream>" >&2; exit 2; }
-name="kk05b-alert-${1//_/-}"
+name="${KK05B_PROJECT:-kk05b}-alert-${1//_/-}"
 if [ -n "$(docker ps -q --filter "name=^${name}\$")" ]; then
     docker stop -t 5 "$name" > /dev/null && echo "alert for $1 stopped ($name)"
 else

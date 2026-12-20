@@ -13,8 +13,8 @@ fi
 schema="$1" stream="$2" folder="$3"; shift 3
 pattern="SparkSubmit.*stream_events\.py.*--stream-name ${stream}( |\$)"
 
-if [ "$(docker inspect -f '{{.State.Running}}' kk05b-spark-1 2>/dev/null)" != true ]; then
-    echo "container=DOWN process=NOT_RUNNING: the Spark container kk05b-spark-1 is not running."
+if [ "$(docker inspect -f '{{.State.Running}}' ${KK05B_PROJECT:-kk05b}-spark-1 2>/dev/null)" != true ]; then
+    echo "container=DOWN process=NOT_RUNNING: the Spark container ${KK05B_PROJECT:-kk05b}-spark-1 is not running."
     echo "Start it with ./scripts/dc.sh up -d spark, then start the job (runbook section 5)."
     exit 4
 fi

@@ -1,0 +1,68 @@
+# real stack fingerprint after the fresh-clone test, 2026-12-20T00:20:57Z
+volume kk05b_pgdata created 2026-12-17T08:29:11Z
+volume kk05b_spark_checkpoints created 2026-12-17T16:15:22Z
+volume kk05b_spark_landing created 2026-12-17T15:21:14Z
+schema alert_demo: batch_files=918 batch_ledger=145 event_sources=72576 events=71997 quarantine=412 scoreboard=549
+schema live2: batch_files=400 batch_ledger=239 event_sources=31247 events=31000 quarantine=180 scoreboard=293
+schema live3: batch_files=400 batch_ledger=231 event_sources=31247 events=31003 quarantine=180 scoreboard=298
+schema live4: batch_files=400 batch_ledger=240 event_sources=31247 events=30998 quarantine=180 scoreboard=293
+schema load_p5_r1000: batch_files=236 batch_ledger=5 event_sources=18183 events=17867 quarantine=106 scoreboard=157
+schema load_p5_r1000_b: batch_files=3716 batch_ledger=61 event_sources=296449 events=290705 quarantine=1605 scoreboard=653
+schema load_p5_r2500: batch_files=9266 batch_ledger=61 event_sources=740951 events=726012 quarantine=4084 scoreboard=788
+schema load_p5_r400: batch_files=1488 batch_ledger=61 event_sources=118613 events=116402 quarantine=643 scoreboard=441
+schema load_p5_r5000: batch_files=18547 batch_ledger=12 event_sources=1481698 events=1451822 quarantine=8331 scoreboard=813
+schema load_p5_r5000_b: batch_files=18547 batch_ledger=34 event_sources=1481698 events=1451876 quarantine=8331 scoreboard=769
+schema load_p5_x1: batch_files=99 batch_ledger=60 event_sources=7702 events=7654 quarantine=45 scoreboard=136
+schema load_p5_x3: batch_files=300 batch_ledger=61 event_sources=23440 events=23119 quarantine=133 scoreboard=196
+schema load_p5_x3flash: batch_files=272 batch_ledger=61 event_sources=46978 events=46270 quarantine=273 scoreboard=280
+schema load_p60_x1: batch_files=99 batch_ledger=6 event_sources=7702 events=7656 quarantine=45 scoreboard=138
+schema load_r1000: batch_files=3716 batch_ledger=23 event_sources=296449 events=290690 quarantine=1605 scoreboard=650
+schema load_r10000: batch_files=11573 batch_ledger=3 event_sources=926342 events=907534 quarantine=5196 scoreboard=385
+schema load_r1000_b: batch_files=3512 batch_ledger=53 event_sources=280235 events=274882 quarantine=1518 scoreboard=631
+schema load_r1000_c: batch_files=3716 batch_ledger=60 event_sources=296449 events=290742 quarantine=1605 scoreboard=617
+schema load_r1600: batch_files=5928 batch_ledger=32 event_sources=474353 events=464970 quarantine=2621 scoreboard=689
+schema load_r1600_b: batch_files=5928 batch_ledger=55 event_sources=474353 events=465029 quarantine=2621 scoreboard=743
+schema load_r2500: batch_files=9266 batch_ledger=49 event_sources=740951 events=726034 quarantine=4084 scoreboard=780
+schema load_r400: batch_files=1488 batch_ledger=56 event_sources=118613 events=116401 quarantine=643 scoreboard=453
+schema load_r5000: batch_files=18547 batch_ledger=6 event_sources=1481698 events=1451910 quarantine=8331 scoreboard=814
+schema load_x1: batch_files=99 batch_ledger=58 event_sources=7702 events=7658 quarantine=45 scoreboard=135
+schema load_x2: batch_files=203 batch_ledger=61 event_sources=15712 events=15545 quarantine=97 scoreboard=170
+schema load_x3: batch_files=300 batch_ledger=61 event_sources=23440 events=23137 quarantine=133 scoreboard=200
+schema load_x3flash: batch_files=239 batch_ledger=53 event_sources=42064 events=41435 quarantine=237 scoreboard=259
+schema load_x3flash_r2: batch_files=272 batch_ledger=59 event_sources=46978 events=46275 quarantine=273 scoreboard=280
+schema rehearsal: batch_files=499 batch_ledger=255 event_sources=39074 events=38761 quarantine=220 scoreboard=347
+schema shopper: batch_files=598 batch_ledger=217 event_sources=46843 events=30887 quarantine=265 scoreboard=294
+schema test_ops: batch_files=918 batch_ledger=2 event_sources=35797 events=35519 quarantine=203 scoreboard=393
+schema test_poller: batch_files=459 batch_ledger=1 event_sources=35797 events=35519 quarantine=203 scoreboard=393
+schema test_root: batch_files=688 batch_ledger=2 event_sources=53840 events=35519 quarantine=307 scoreboard=393
+schema test_unit: batch_files=6 batch_ledger=2 event_sources=18 events=9 quarantine=20 scoreboard=9
+landing alert_demo: 918 files, cf2ee8780708
+landing live2: 400 files, e9a6846d6062
+landing live3: 400 files, 42a7cf6fe3e4
+landing live4: 400 files, 41a47b00e863
+landing load_p5_r1000: 236 files, de6d6272fe06
+landing load_p5_r1000_b: 3716 files, dd4179747442
+landing load_p5_r2500: 9266 files, e995c4a080b1
+landing load_p5_r400: 1488 files, 03602ab43721
+landing load_p5_r5000: 18547 files, 403e6764dbee
+landing load_p5_r5000_b: 18547 files, f2b0690e0f78
+landing load_p5_x1: 99 files, 7a5212428bad
+landing load_p5_x3: 300 files, bc75d7239019
+landing load_p5_x3flash: 272 files, 0379b848f144
+landing load_p60_x1: 99 files, a35508b01688
+landing load_r1000: 3716 files, bbb09bee3ca7
+landing load_r10000: 37163 files, d41d8cd98f00
+landing load_r1000_b: 3512 files, 6a50e3741b55
+landing load_r1000_c: 3716 files, d9145f68e764
+landing load_r1600: 5928 files, 067985742d15
+landing load_r1600_b: 5928 files, baa27b1c3054
+landing load_r2500: 9266 files, 8c06eb430829
+landing load_r400: 1488 files, f12a61b1e047
+landing load_r5000: 18547 files, b1c153964d48
+landing load_x1: 99 files, 7c70edc3aa49
+landing load_x2: 203 files, 17e548218cf2
+landing load_x3: 300 files, 8790884bf43a
+landing load_x3flash: 239 files, 6b481d89d913
+landing load_x3flash_r2: 272 files, 759d700853c2
+landing rehearsal: 499 files, 6631e554152f
+checkpoints: 17 folders

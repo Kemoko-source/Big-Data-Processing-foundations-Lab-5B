@@ -1,0 +1,9 @@
+2026-12-20T00:11:30Z real stack: dc.sh --profile alerts down (no -v)
+ Container kloudkart_analytics Removing 
+ Container kloudkart_analytics Removed 
+ Network kk05b_default Removing 
+ Network kk05b_default Removed 
+
+recorded 2026-12-20T00:21:09Z (done just before): clone project kk05bclone: dc.sh --profile alerts down, then docker volume rm of kk05bclone_pgdata, kk05bclone_spark_checkpoints, kk05bclone_spark_landing only (kk05b_* untouched)
+recorded 2026-12-20T00:21:09Z (done just before): real stack: dc.sh up -d; dc.sh --profile alerts up -d mailpit
+fingerprint after: real_stack_after.txt; diff against real_stack_before.txt (header line excluded): identical (volume creation times, row counts of every table in every schema, file count and content md5 of every landing folder, checkpoint folder count)

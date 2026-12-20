@@ -1,0 +1,15 @@
+ Container kk05bclone-alert-live-v1 Creating 
+ Container kk05bclone-alert-live-v1 Created 
+# 2026-12-20T00:13:04Z freshness alert started: schema=shopper stream=live_v1 folder=/opt/kloudkart/landing/live threshold=30s interval=30s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+# 2026-12-20T00:13:04Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=6 oldest_wait_s=17.4 stored_since_last=0 slowest_s=n/a last_batch=None
+# 2026-12-20T00:13:34Z check: state=STALE bad_streak=1 good_streak=0 alert=OK pending=6 oldest_wait_s=17.3 stored_since_last=10 slowest_s=44.8 last_batch=0
+# 2026-12-20T00:14:04Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=1 oldest_wait_s=2.2 stored_since_last=15 slowest_s=19.0 last_batch=7
+# 2026-12-20T00:14:34Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=1 oldest_wait_s=2.1 stored_since_last=10 slowest_s=6.9 last_batch=13
+# 2026-12-20T00:15:04Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=1 oldest_wait_s=2.1 stored_since_last=10 slowest_s=7.0 last_batch=19
+# 2026-12-20T00:15:34Z check: state=FRESH bad_streak=0 good_streak=4 alert=OK pending=1 oldest_wait_s=2.0 stored_since_last=10 slowest_s=5.7 last_batch=25
+# 2026-12-20T00:16:04Z check: state=FRESH bad_streak=0 good_streak=5 alert=OK pending=1 oldest_wait_s=1.9 stored_since_last=10 slowest_s=6.6 last_batch=31
+# 2026-12-20T00:16:34Z check: state=FRESH bad_streak=0 good_streak=6 alert=OK pending=1 oldest_wait_s=1.8 stored_since_last=10 slowest_s=5.8 last_batch=37
+# 2026-12-20T00:17:04Z check: state=FRESH bad_streak=0 good_streak=7 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=5 slowest_s=5.7 last_batch=40
+# 2026-12-20T00:17:34Z check: state=FRESH bad_streak=0 good_streak=8 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=40 slowest_s=5.9 last_batch=44
+# 2026-12-20T00:18:04Z check: state=FRESH bad_streak=0 good_streak=9 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=44
+
