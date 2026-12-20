@@ -1,0 +1,5 @@
+# 2026-12-20T00:35:27.837807Z watching for a write transaction from 172.19.0.3; job pids [269, 321]
+# 2026-12-20T00:35:30.812404Z KILLED (SIGKILL) job pids [269, 321] while backend 1594 was in a write transaction started 2026-12-20T00:35:30.773654Z (state active); last statement: 'COPY stage (line_kind, kind, reason, event_key, event_id, session_id, customer_id, product_id, event_time, event_type, c'
+# 2026-12-20T00:35:32.816022Z batch_ledger after the kill: last batch (28, datetime.datetime(2026, 12, 20, 0, 35, 26, 9764, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))
+# 2026-12-20T00:35:32.817619Z job sessions left in PostgreSQL: 0
+# 2026-12-20T00:35:32.817706Z job processes left: []

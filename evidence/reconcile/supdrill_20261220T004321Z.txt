@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-20T00:43:21Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema supdrill; streams supdrill_v1 <- /opt/kloudkart/landing/supdrill
+# files on disk 220, lines on disk 17418; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (4 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# supdrill_v1: 113 batches; ledger files 224, lines 17709, data 17492, keyed 17390, new sources 17245, new events 17114, quarantined 102
+PASS  R4 supdrill_v1: ledger totals that differ from batch_files: 0
+PASS  R5 supdrill_v1: ledger totals that differ from the tables: 0
+PASS  R6 supdrill_v1: missing batch ids in 0..112: 0
+PASS  R7 events without the source row of their first file: 0
+# events 17114, scoreboard total 17114; purchase events 480, scoreboard purchases 480
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-20T00:44:00Z

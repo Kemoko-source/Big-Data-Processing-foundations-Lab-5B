@@ -1,0 +1,47 @@
+# Supervisor drill, 2026-12-20. Spark container 2 CPU / 4 GB, local[2], trigger 5 s; generator at the normal pace (40 min) in its own one-off container; stream supdrill_v1, schema supdrill, folder /opt/kloudkart/landing/supdrill. Commit d9feefc. Supervisor defaults (poll 10 s + 3 s second look, back-off 10 s, give up after 3 restarts in 900 s). Charger on. Also running: Mailpit, the alert container; no 05A containers.
+2026-12-20T00:32:37Z generator started (normal pace, 40 min)
+2026-12-20T00:32:50Z start_supervised.sh run
+2026-12-20T00:32:54Z second start_supervised.sh for the same stream: refused, exit 1 ("a supervisor for stream supdrill_v1 is already running (pid 1849)")
+2026-12-20T00:32:58Z alert started
+2026-12-20T00:35:26Z INSTRUCTOR (a): kill armed (SIGKILL at the next write transaction)
+2026-12-20T00:35:30.812Z INSTRUCTOR (a): job killed (SIGKILL) during batch 29's COPY; ledger max 28 (instructor_kill_process.txt)
+2026-12-20T00:35:42Z SUPERVISOR: RESTART decided (11.2 s after the kill; restart 1 of 3)
+2026-12-20T00:35:57Z SUPERVISOR: STARTED (restart), 26 s after the kill; no person involved
+2026-12-20T00:36:20.4Z batch 29 re-run (took 8.28 s, cold start); 00:36:23.7Z batch 30 stored the backlog (oldest landed-to-commit 53.4 s)
+2026-12-20T00:36:27Z ALERT: FIRING (the 53 s files were counted at this check, after the backlog was already stored)
+2026-12-20T00:37:27Z ALERT: CLEARED (1 min 30 s)
+2026-12-20T00:38:41Z job_status FRESH (recent 2-min window clear of the 53 s files)
+2026-12-20T00:40:09Z reconcile after (a): RECONCILED, events 10408 = scoreboard; purchases 302 (evidence/reconcile/supdrill_20261220T003852Z.txt)
+2026-12-20T00:40:13Z INSTRUCTOR (b): docker kill kk05b-spark-1
+2026-12-20T00:40:11.98Z batch 76 stored (last before the container kill; nothing in flight at the kill)
+2026-12-20T00:40:14.6Z INSTRUCTOR (b): docker kill kk05b-spark-1 (generator and alert containers kept running)
+2026-12-20T00:40:22Z SUPERVISOR: CONTAINER_UP decided (7.8 s after the kill; restart 2 of 3); ran ./scripts/dc.sh up -d spark
+2026-12-20T00:40:35Z SUPERVISOR: CONTAINER_RUNNING
+2026-12-20T00:40:38Z SUPERVISOR: STARTED (restart), 24 s after the kill
+2026-12-20T00:41:00.3Z batch 77 stored the backlog (took 7.49 s, cold start; oldest landed-to-commit 47.75 s)
+2026-12-20T00:41:27Z ALERT: FIRING; 00:42:27Z CLEARED (1 min 30 s)
+2026-12-20T00:43:15Z job_status FRESH
+2026-12-20T00:43:21Z reconcile after (b): RECONCILED, events 17114 = scoreboard; purchases 480 (evidence/reconcile/supdrill_20261220T004321Z.txt)
+2026-12-20T00:44:09Z OPERATOR (c1): ./scripts/stop_job.sh supdrill_v1 on the supervised stream
+2026-12-20T00:44:19Z SUPERVISOR: STOP (stop request 00:44:09Z); supervisor exited, job not restarted; checked 70 s later: no supervisor, no job process
+2026-12-20T00:45:34Z start_supervised.sh again (job had been stopped ~1 min)
+2026-12-20T00:46:19Z OPERATOR (c2): ./scripts/stop_supervised.sh supdrill_v1
+2026-12-20T00:46:32Z SUPERVISOR: STOP (stop request 00:46:20Z via stop_supervised.sh); checked 60 s later: no supervisor, no job process
+2026-12-20T00:47:51Z start_supervised.sh again
+2026-12-20T00:48:21Z INSTRUCTOR (e): kill -9 of the supervisor (pid 4330)
+2026-12-20T00:48:48Z start_supervised.sh after the supervisor kill
+2026-12-20T00:48:45Z SUPERVISOR: TAKEOVER (lock of the killed pid 4330), 00:48:47Z ADOPT; job had kept running unsupervised (2 job processes); one SparkSubmit after adopt
+2026-12-20T00:49:01Z INSTRUCTOR (d): kill 1: pkill -9 of the job's processes
+2026-12-20T00:49:58Z INSTRUCTOR (d): kill 2: pkill -9 of the job's processes
+2026-12-20T00:50:50Z INSTRUCTOR (d): kill 3: pkill -9 of the job's processes
+2026-12-20T00:51:47Z INSTRUCTOR (d): kill 4: pkill -9 of the job's processes
+2026-12-20T00:45:27Z ALERT: FIRING (the stream was stopped on purpose in (c1)/(c2): a stop asked for is still lateness); 00:49:27Z CLEARED
+2026-12-20T00:49:14Z SUPERVISOR: RESTART 1 of 3 (kill 1 at 00:49:01Z); 00:49:30Z STARTED
+2026-12-20T00:50:06Z SUPERVISOR: RESTART 2 of 3 (kill 2 at 00:49:58Z); 00:50:23Z STARTED
+2026-12-20T00:50:27Z ALERT: FIRING during the crash loop (each restart left 50-65 s of backlog)
+2026-12-20T00:51:00Z SUPERVISOR: RESTART 3 of 3 (kill 3 at 00:50:50Z); 00:51:17Z STARTED
+2026-12-20T00:51:54Z SUPERVISOR: GIVE_UP (kill 4 at 00:51:47Z): stopped again after 3 restarts within 15 min; supervisor exited, job left down; DETAIL = last job log line
+2026-12-20T00:52:43Z ON-CALL: start_supervised.sh (new supervisor, no restarts counted); 00:52:49Z STARTED
+2026-12-20T00:53:27Z backlog stored (slowest landed-to-commit 86.4 s); 00:54:27Z ALERT: CLEARED after 4 min 30 s
+2026-12-20T01:12:42Z generator finished: 799 files, 63,317 rows; 01:13:20Z job_status FRESH, 799 of 799 committed
+2026-12-20T01:13:49Z stop_supervised.sh (STOP logged), alert stopped

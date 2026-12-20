@@ -1,0 +1,41 @@
+2026-12-20T00:32:46Z SUPERVISING stream=supdrill_v1 schema=supdrill folder=/opt/kloudkart/landing/supdrill pid=1849: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:32:50Z STARTED stream=supdrill_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:35:42Z RESTART stream=supdrill_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 1 of 3 allowed in 15 min, after 10 s back-off
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:35:57Z STARTED stream=supdrill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:40:22Z CONTAINER_UP stream=supdrill_v1: (container stopped) unexpected stop: the Spark container is not running and nobody asked; bringing it up, then restart 2 of 3 allowed in 15 min, after 10 s back-off
+    |  Container kloudkart_analytics Running 
+    |  Container kloudkart_analytics Waiting 
+    |  Container kloudkart_analytics Healthy 
+    |  Container kk05b-spark-1 Starting 
+    |  Container kk05b-spark-1 Started 
+2026-12-20T00:40:35Z CONTAINER_RUNNING stream=supdrill_v1: kk05b-spark-1 is running again
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:40:38Z STARTED stream=supdrill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:44:19Z STOP stream=supdrill_v1: (container running) an operator asked to stop this stream (stop request at 2026-12-20T00:44:09Z); not restarting
+2026-12-20T00:45:30Z SUPERVISING stream=supdrill_v1 schema=supdrill folder=/opt/kloudkart/landing/supdrill pid=4059: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:45:34Z STARTED stream=supdrill_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:46:32Z STOP stream=supdrill_v1: (container running) an operator asked to stop this stream (stop request at 2026-12-20T00:46:20Z); not restarting
+2026-12-20T00:47:47Z SUPERVISING stream=supdrill_v1 schema=supdrill folder=/opt/kloudkart/landing/supdrill pid=4330: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:47:51Z STARTED stream=supdrill_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:48:45Z TAKEOVER stream=supdrill_v1: lock left by pid 4330, which is gone (killed?); taking it over
+2026-12-20T00:48:45Z SUPERVISING stream=supdrill_v1 schema=supdrill folder=/opt/kloudkart/landing/supdrill pid=4474: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+2026-12-20T00:48:47Z ADOPT stream=supdrill_v1 (first): already running; supervising it, not starting a second copy
+2026-12-20T00:49:14Z RESTART stream=supdrill_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 1 of 3 allowed in 15 min, after 10 s back-off
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:49:30Z STARTED stream=supdrill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:50:06Z RESTART stream=supdrill_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 2 of 3 allowed in 15 min, after 10 s back-off
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:50:23Z STARTED stream=supdrill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:51:00Z RESTART stream=supdrill_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 3 of 3 allowed in 15 min, after 10 s back-off
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:51:17Z STARTED stream=supdrill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T00:51:54Z GIVE_UP stream=supdrill_v1: (container running) stopped again after 3 restarts within 15 min (crash loop); staying down, the freshness alert will fire; on-call: runbook section 5
+2026-12-20T00:51:54Z DETAIL stream=supdrill_v1: last line of logs/supdrill_v1.log: # 2026-12-20T00:51:48.213195Z trigger 141: rows=1482 durationMs={"addBatch":4224,"commitOffsets":37,"getBatch":22,"latestOffset":193,"queryPlanning":79,"triggerExecution":4731,"walCommit":117}
+2026-12-20T00:52:43Z SUPERVISING stream=supdrill_v1 schema=supdrill folder=/opt/kloudkart/landing/supdrill pid=5156: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream supdrill_v1 (log: logs/supdrill_v1.log). Check it in 30 s: ./scripts/job_status.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+2026-12-20T00:52:49Z STARTED stream=supdrill_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T01:13:42Z STOP stream=supdrill_v1: (container running) an operator asked to stop this stream (stop request at 2026-12-20T01:13:26Z); not restarting
