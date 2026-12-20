@@ -7,8 +7,9 @@
 All times and capacities below were measured on one ordinary laptop, with the system limited
 to 2 processors and 4 GB of memory.
 
-**Fresh within 30 seconds: yes.** On a real 20-minute run at today's traffic, new activity was
-queryable in about 4 seconds, 99 times in 100 within 8, never later than 16. At three times
+**Fresh within 30 seconds: yes.** In four real 20-minute runs at today's traffic, new activity
+was queryable in about 4 seconds; on the setup we kept, 99 times in 100 within 8 and never later
+than 16. One file in the first run, on an earlier setup, took 30.03 seconds. At three times
 today's traffic plus a flash sale, within about 10 seconds once running, and never later than
 22 seconds, even at start-up. The scoreboard updates every few seconds, not once a minute.
 
@@ -30,17 +31,17 @@ engineer gets an email within about a minute and a half, a reminder each half ho
 all-clear when they are fresh. **Beyond what you asked for, it restarts itself after a crash:**
 in every crash we tested it was running again within about half a minute, with nothing lost or
 counted twice, and after a single crash no activity was more than about a minute and a quarter
-late. A fourth crash
-within 15 minutes means a fault that needs a person, so it stops trying and the alert calls one.
+late. A fourth crash within 15 minutes means a fault that needs a person, so it stops trying and
+the alert calls one.
 
 **Is it the right size? No: it is bigger than you need.** A simple program applying the same
-rules was faster at every level we tested with about an eighth of the
-memory. Once running, both kept up with about 95 times today's traffic (the current system fell
-behind in its first minute at that level), with no new hardware or cloud spending. The bigger
-engine never beat the simple program; it is worth having only when one computer is no longer
-enough, between about 95 and 190 times today's traffic, or if events move to a dedicated
-messaging system. We recommend running the trial on the current system, the one tested for
-failures, and switching once the simple program passes the same tests.
+rules was faster at every level we tested with about an eighth of the memory. Once running, both
+kept up with about 95 times today's traffic (the current system fell behind in its first minute
+at that level), with no new hardware or cloud spending. The bigger engine never beat the simple
+program in any test we ran; it is worth having only when one computer is no longer enough,
+between about 95 and 190 times today's traffic, or if events move to a dedicated messaging
+system. We recommend running the trial on the current system, the one tested for failures, and
+switching once the simple program passes the same tests.
 
 **What we could not verify yet:**
 - whether "checkout" counts as a sale (Finance);

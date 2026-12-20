@@ -29,3 +29,15 @@ none besides kk05b-spark-1 and kloudkart_analytics
 container kk05b-mailpit-1 image axllent/mailpit:v1.31.3
 repo digest axllent/mailpit@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
 version v1.31.3 (the image tag)
+
+## Spark image re-tagged by the fresh-clone check, recorded 2026-12-20T11:29:41Z
+The fresh-clone check (evidence/fresh_clone/20261220T001145Z/fresh_clone.log, line 10) ran
+`./scripts/dc.sh up -d --build` at 2026-12-20T00:11:46Z. The rebuild came from Docker's cache and
+re-tagged kloudkart-spark:4.1.3 (last tag time 2026-12-20T00:11:53Z) under a new image id:
+kloudkart-spark:4.1.3 (local build) image id sha256:6496b89c1e85d0dd93f3c53bff14323a68999b2741450f5601d4e6ea29d35db4
+  linux/amd64 manifest                       sha256:d9a11e4bd32b7f5c3e9dab5c0158a3277996d4c1c370494437661fbd33af797d
+The build itself is unchanged: image creation time 2026-12-17T08:29:08Z (docker image inspect
+.Created and every layer in docker image history), and inside the container Spark 4.1.3,
+postgresql-42.7.13.jar, spark-sql-kafka-0-10_2.13-4.1.3.jar and psycopg 3.3.6, as above.
+kk05b-spark-1 has run on this id since it was recreated at 2026-12-20T00:20:37Z; runs before then
+used sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09.

@@ -55,11 +55,12 @@ memory it was measured on and the UTC time.
 - Nothing else: Spark, PostgreSQL, the JDBC driver and psycopg are in the provided containers.
 
 Versions, as pinned by the provided bundle (`resources Module 5B/`, kept unmodified) and as
-recorded on 17 Dec 2026, Mailpit on 20 Dec (`evidence/env/images_and_host.txt`):
+recorded on 17 Dec 2026, Mailpit and the re-tagged Spark image on 20 Dec
+(`evidence/env/images_and_host.txt`):
 
 | Component | Version | Image digest |
 |---|---|---|
-| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | built locally: `kloudkart-spark:4.1.3`, `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09`; base image index digest `sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e` |
+| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | built locally: `kloudkart-spark:4.1.3`, `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09` until 20 Dec 00:20, then `sha256:6496b89c1e85d0dd93f3c53bff14323a68999b2741450f5601d4e6ea29d35db4` (the same build re-tagged by the fresh-clone check; same creation time and versions); base image index digest `sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e` |
 | PostgreSQL | 16.16 (`postgres:16`) | `sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811` |
 | PostgreSQL JDBC | 42.7.13 | in the Spark image |
 | psycopg | 3.3.6 | in the Spark image |
