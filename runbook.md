@@ -368,3 +368,92 @@ What the rehearsal changed:
 Not yet tested:
 - a container kill **during** a write (the process kill covered a mid-write rollback)
 - following this runbook cold, by someone other than its author
+
+## 11. Automatic restart (supervisor)
+
+> Added 20 Dec 2026. Its rules are unit-tested and the scripts were run against a simulated
+> Docker on 20 Dec; **not yet run on the real stack** (drill below still to do).
+
+**What it does.** A supervisor runs on the host for one stream, like `start_job.sh`. It starts
+the job (or adopts it if it is already running), then checks every 10 s that the job's process
+is in the Spark container. When the job is gone:
+- nobody asked to stop it: after a 10 s back-off it restarts it under the **same stream name**,
+  so it resumes from its checkpoint (a batch that was in flight runs again and is stored once,
+  section 5)
+- the Spark container is stopped (killed): it runs `./scripts/dc.sh up -d spark`, waits up to
+  90 s for it to run, then restarts the job
+- after 3 restarts within 15 min it **gives up**: the job stays down and the freshness alert
+  fires (section 4)
+
+Every decision is one line in `logs/supervisor_<stream>.log`, with the UTC time and the reason.
+The rules are in `jobs/ops/supervisor_rules.py`; the loop is `scripts/supervise.sh`. It needs
+Python 3.8 or later on the host (`python3`, `python` or `py`). The alert is separate and is
+started as before (section 4).
+
+**Commands:**
+
+```bash
+./scripts/start_supervised.sh shopper live_v1 /opt/kloudkart/landing/live   # instead of start_job.sh
+./scripts/stop_supervised.sh live_v1                       # stop the job on purpose, and the supervisor
+./scripts/stop_supervised.sh live_v1 --leave-job-running   # stop only the supervisor
+tail -5 logs/supervisor_live_v1.log                        # what it decided, and why
+python jobs/tests/test_supervisor_rules.py                 # the rules' tests (no Docker)
+```
+
+- `start_supervised.sh` takes the same arguments as `start_job.sh` and returns once the job has
+  started. It refuses a second supervisor for the same stream. Exit codes: 0 started or adopted,
+  1 a supervisor is already running or the first start failed, 2 usage, 4 the Spark container is
+  not running (start it first), 5 no Python 3 on the host.
+- `stop_supervised.sh` exit codes: 0 stopped (or nothing was running), 1 could not stop, 2 usage.
+
+**Defaults** (environment variables, set before `start_supervised.sh`):
+
+| Setting | Default | Variable |
+|---|---|---|
+| check interval | 10 s, plus a second look 3 s later before acting | `SUP_POLL_S` |
+| back-off before a restart | 10 s | `SUP_BACKOFF_S` |
+| give up after | 3 restarts within 15 min | `SUP_MAX_RESTARTS`, `SUP_WINDOW_S` (900) |
+| wait after a start before the next check | 20 s | `SUP_START_GRACE_S` |
+| wait for the container after `dc.sh up -d spark` | 90 s | `SUP_CONTAINER_WAIT_S` |
+| a stop asked for but the job still running after | 75 s: the supervisor stops it too | `SUP_STOP_ENFORCE_S` |
+
+[DECISION: confirm or change these defaults, and say why (owner).]
+
+**A stop you asked for versus a crash.**
+- `stop_job.sh` and `stop_supervised.sh` first write `logs/stop_requested_<stream>` (the UTC
+  time), then stop the job. When the supervisor finds the job gone and that file is newer than
+  the supervisor's start, it logs `STOP` and exits. It never restarts it.
+- No such file, or an older one: the stop was not asked for. It logs `RESTART` (container up)
+  or `CONTAINER_UP` (container stopped).
+- The Spark container no longer exists (`./scripts/dc.sh down`): it logs `STAND_DOWN` and exits;
+  it does not bring the stack back.
+- `./scripts/dc.sh stop spark` or `docker kill` leaves the container stopped, which looks like a
+  crash: the supervisor brings it back. **Stop the supervisor first**
+  (`stop_supervised.sh`) before stopping containers on purpose.
+- Docker does not answer: it logs `WAIT`, changes nothing and looks again.
+
+**Log lines:** `SUPERVISING` (started), `STARTED`, `ADOPT` (already running; not started
+twice), `RESTART`, `CONTAINER_UP`, `CONTAINER_RUNNING`, `START_FAILED`, `CONTAINER_UP_FAILED`,
+`STOP`, `STAND_DOWN`, `GIVE_UP` (with a `DETAIL` line: the job log's last line), `WAIT`,
+`SUPERVISOR_STOPPED`, `TAKEOVER`, `REFUSED`. Lines starting `    |` are the output of the
+scripts it ran.
+
+**Drill 1 with the supervisor running.** It restarts the job itself, usually before anyone
+looks, so section 5 step 3 is done for you: the `RESTART` or `CONTAINER_UP` line and the next
+`STARTED` line give the times. Section 5 steps 2, 4 and 5 still apply. By then the job may have
+already run the in-flight batch again: the log's `batch N:` line shows it.
+
+**When it gives up** (`GIVE_UP` in the log; the alert fires):
+1. Read the `GIVE_UP` and `DETAIL` lines, and the last 50 lines of `logs/<stream>.log`.
+2. Find why it keeps stopping before starting it again: a `refused:` line means section 7; the
+   database not answering means section 2 (containers and database).
+3. Follow section 5 from step 1. When the cause is fixed, start it again with
+   `start_supervised.sh` (a new supervisor starts with no restarts counted).
+4. Escalate as in section 4 if it still stops.
+
+[DECISION: whether the on-call may simply start it again after a give-up, or must find the cause first (owner).]
+
+**If the supervisor itself is killed:** the job keeps running, without a supervisor.
+`start_supervised.sh` again takes over its lock (`TAKEOVER`) and adopts the running job
+(`ADOPT`). After a host restart nothing is supervised: start the containers, then
+`start_supervised.sh`.
