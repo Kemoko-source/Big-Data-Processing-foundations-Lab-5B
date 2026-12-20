@@ -31,7 +31,7 @@ files over 30 s:
 |---|---|---|
 | 26 (today) | x1: 6.8 / 6.8 s, 0 | p5_x1: 5.5 / 5.5 s, 0 |
 | 79 (3x) | x3: 6.9 / 7.5 s, 0 | p5_x3: 5.4 / 5.5 s, 0 |
-| 158 (3x + flash) | x3flash_r2: 10.1 / 10.5 s, 0 | p5_x3flash: 5.5 / 5.5 s, 0 |
+| 158 (3x + flash) | x3flash_r2: 10.1 / 10.5 s, 0; repeat x3flash_r3 (host sampled): 7.5 / 7.5 s, 0 | p5_x3flash: 5.5 / 5.5 s, 0 |
 | 400 | r400: 8.2 / 9.1 s, 0 | p5_r400: 5.4 / 5.5 s, 0 |
 | 1,000 | r1000: 25.0 / 26.9 s, 0; r1000_c: 7.9 / 8.8 s, 0 | p5_r1000_b: 7.3 / 7.7 s, 0 (busy host, H1) |
 | 1,600 | r1600: 31.3 / 33.2 s, 63; r1600_b: 9.6 / 10.6 s, 0 | not run |
@@ -59,9 +59,11 @@ Other facts:
     core just after these steps, so it is the likely cause, not a measured one
     (`evidence/load/p5_r2500/HOST_NOTE.txt`, the same note in each of the three steps).
   - H2: p5_r5000_b was re-run with the laptop on its charger and OneDrive paused, but the host
-    was still not quiet: Windows CPU mean 53 % (max 100 %), Defender MsMpEng mean 50 % and max
-    195 % of one core, MsSense mean 55 % (`evidence/load/p5_r5000_b/HOST_NOTE.txt`,
-    `security_cpu.csv`). Its batches started growing in the same 20 s as a Defender spike; a
+    was still not quiet: Windows CPU mean 53 % (max 100 %) in `security_cpu.csv` (the Defender
+    sampler, 75 samples about every 6 s, 18:26:51Z-18:34:52Z), and 56 % of 8 threads in
+    `host_load.csv` (the load-step sampler that `evidence/load/results.md` reports, over the
+    generator's run); Defender MsMpEng mean 50 % and max 195 % of one core, MsSense mean 55 %
+    (`evidence/load/p5_r5000_b/HOST_NOTE.txt`, `security_cpu.csv`). Its batches started growing in the same 20 s as a Defender spike; a
     coincidence in time, not a measured cause.
   - Spark's r2500, r5000 and r10000 had Windows CPU means of 40 % to 46 %, and its repeats
     r1000_c and r1600_b 31 % and 40 %; Spark's x1 to r1600 have no host sampling. The poller's
@@ -146,7 +148,7 @@ Other facts:
 
 - **Tripling:** yes, both: steady-state p99 6.9 s (Spark) and 5.4 s (poller) at 79 ev/s.
 - **A flash sale on top of tripling:** yes, both: 10.1 s and 5.5 s at 158 ev/s, 0 files over
-  30 s.
+  30 s (Spark's repeat with host load recorded, x3flash_r3: 7.5 s).
 - **The break between 2,500 and 5,000 ev/s:** neither engine survived 5,000 ev/s on 2 CPUs:
   Spark's batches grew to 5,795 files and its steady-state p99 to 324.8 s (host 44 % busy); the
   poller reached 48.8 s at best, on a host where Defender ran up to 195 % of one core (H2), so

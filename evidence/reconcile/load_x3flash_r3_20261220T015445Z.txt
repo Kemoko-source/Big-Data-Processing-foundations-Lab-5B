@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-20T01:54:45Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema load_x3flash_r3; streams load_x3flash_r3_v1 <- /opt/kloudkart/landing/load_x3flash_r3
+# files on disk 272, lines on disk 47674; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (0 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# load_x3flash_r3_v1: 59 batches; ledger files 272, lines 47674, data 47410, keyed 47136, new sources 46978, new events 46289, quarantined 274
+PASS  R4 load_x3flash_r3_v1: ledger totals that differ from batch_files: 0
+PASS  R5 load_x3flash_r3_v1: ledger totals that differ from the tables: 0
+PASS  R6 load_x3flash_r3_v1: missing batch ids in 0..58: 0
+PASS  R7 events without the source row of their first file: 0
+# events 46289, scoreboard total 46289; purchase events 1378, scoreboard purchases 1378
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-20T01:55:09Z

@@ -24,3 +24,8 @@ Repo at C:\Users\KemokoTraore\dev\lab5b (outside OneDrive); landing/ and checkpo
 
 ## Other containers running at record time
 none besides kk05b-spark-1 and kloudkart_analytics
+
+## Mailpit (alert inbox; compose profile "alerts" of the provided file), recorded 2026-12-20T01:37:36Z
+container kk05b-mailpit-1 image axllent/mailpit:v1.31.3
+repo digest axllent/mailpit@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
+version v1.31.3 (the image tag)

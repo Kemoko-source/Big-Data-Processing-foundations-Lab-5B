@@ -1,0 +1,8 @@
+label=x3flash_r3 rate=158 flash=yes minutes=5 schema=load_x3flash_r3 stream=load_x3flash_r3_v1 folder=/opt/kloudkart/landing/load_x3flash_r3 engine=spark interval=5
+limits: cpu.max=200000 100000 memory.max=4294967296, engine spark, every 5 s (spark: master local[2]); landing and checkpoints on Docker volumes
+job_up=2026-12-20T01:49:28Z
+gen_start=2026-12-20T01:49:29Z
+gen_end=2026-12-20T01:54:32Z gen_exit=0
+caught_up=yes catchup_s=5 at=2026-12-20T01:54:37Z
+status_after: checked_at=2026-12-20T01:54:37Z state=FRESH threshold_s=30 schema=load_x3flash_r3 stream=load_x3flash_r3_v1 files_on_disk=272 committed=272 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=107 recent_worst_landed_to_commit_s=6.5 last_batch=58 since_last_commit_s=1.2
+reconcile_exit=0

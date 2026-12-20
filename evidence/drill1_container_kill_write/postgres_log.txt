@@ -1,0 +1,6 @@
+2026-12-20 01:30:37.328 UTC [27] LOG:  checkpoint starting: time
+2026-12-20 01:33:38.736 UTC [27] LOG:  checkpoint complete: wrote 1805 buffers (5.5%); 0 WAL file(s) added, 2 removed, 0 recycled; write=181.274 s, sync=0.093 s, total=181.409 s; sync files=99, longest=0.004 s, average=0.001 s; distance=24575 kB, estimate=24575 kB; lsn=6/8A1CFC80, redo lsn=6/8973E258
+2026-12-20 01:33:40.045 UTC [8384] LOG:  skipping vacuum of "events" --- lock not available
+2026-12-20 01:33:48.049 UTC [8374] LOG:  unexpected EOF on client connection with an open transaction
+2026-12-20 01:35:37.821 UTC [27] LOG:  checkpoint starting: time
+2026-12-20 01:38:12.981 UTC [27] LOG:  checkpoint complete: wrote 1548 buffers (4.7%); 0 WAL file(s) added, 1 removed, 0 recycled; write=155.003 s, sync=0.119 s, total=155.160 s; sync files=59, longest=0.016 s, average=0.002 s; distance=15479 kB, estimate=23665 kB; lsn=6/8AFCAFB8, redo lsn=6/8A65C0E0

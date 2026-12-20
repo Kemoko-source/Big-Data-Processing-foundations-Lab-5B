@@ -1,0 +1,14 @@
+x3flash_r3, 2026-12-20 01:49:28Z to 01:54:37Z: repeat of x3flash_r2 (158 ev/s, flash sale, 5 min)
+with the host's own load recorded. Spark container 2 CPU / 4 GB, local[2], trigger 5 s.
+Host: i7-10510U 4C/8T, on mains power (charger connected), keep-awake on.
+Also running: Mailpit, PostgreSQL; a read-only document check (greps and file reads, no Docker,
+no tests) by an AI agent; no 05A containers; no other stream.
+
+Host load during the step (61 samples, every 5 s, security_cpu.csv, Windows performance counters):
+  Windows total CPU      mean 52 %, max 93 %   (of all 8 threads)
+  MsMpEng (Defender)     mean 95 %, max 231 %  (of one core)
+  MsSense (Defender ATP) mean 77 %, max 113 %  (of one core)
+host_load.csv (the step's own sampler): host CPU mean 39 % of 8 threads, VM load mean 0.4.
+The two Windows CPU means differ because they are different samplers and counters.
+Defender was busy for the whole step, so this run, like x3flash_r2, was on a loaded host;
+unlike x3flash_r2, the load is now recorded.

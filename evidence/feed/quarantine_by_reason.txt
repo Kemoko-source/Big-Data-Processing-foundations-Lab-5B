@@ -1,0 +1,21 @@
+# shopper.quarantine by reason, read-only query, 2026-12-20T01:37:26Z.
+# Schema shopper = live run 1 (data_findings.md, table side). Its quarantine also holds the re-upload's
+# lines, so the split below separates them by quarantined_at: before 2026-12-17T15:06:18Z (the counts taken just
+# before the re-upload, evidence/replay_live/counts.txt line 2) = the 20-minute feed. lines = sum(copies): identical
+# lines in one file share a row.
+# Query: SELECT CASE WHEN quarantined_at < '2026-12-17 15:06:18+00' THEN 'feed (before re-upload)' ELSE 're-upload' END AS part,
+#   reason, count(*) AS rows, sum(copies) AS lines FROM shopper.quarantine GROUP BY ROLLUP (1, 2) ORDER BY 1 NULLS LAST, 2 NULLS LAST
+# (run with ./scripts/psql.sh -c "...")
+          part           |        reason         | rows | lines 
+-------------------------+-----------------------+------+-------
+ feed (before re-upload) | bad_event_time        |   89 |    89
+ feed (before re-upload) | bad_quantity_or_price |   12 |    14
+ feed (before re-upload) | short_line            |   78 |    78
+ feed (before re-upload) |                       |  179 |   181
+ re-upload               | bad_event_time        |   41 |    41
+ re-upload               | bad_quantity_or_price |    7 |     9
+ re-upload               | short_line            |   38 |    38
+ re-upload               |                       |   86 |    88
+                         |                       |  265 |   269
+(9 rows)
+

@@ -20,7 +20,7 @@ written, and PostgreSQL rolled that batch back. Then the whole Spark container w
 after batch 87 had finished, so nothing was in flight. Both times the job was restarted with
 the runbook, the alert fired and cleared by itself, and the reconcile proved that nothing was
 lost or counted twice. Nana's numbers were never wrong; they were behind for about one minute
-after the first kill and about two and a half minutes after the second. The second kill showed
+after the first kill and a little over two minutes after the second. The second kill showed
 a fault in our tooling: with the Spark container down, the status check reported the job
 healthy.
 
@@ -93,7 +93,8 @@ had nothing in flight: batch 87 had committed 2 s before.
 ## Contributing factors
 
 - **Nothing restarts the job by itself.** The job stays down until a person runs the runbook,
-  so how long the numbers stay stale depends on how fast someone acts on the alert.
+  so how long the numbers stay stale depends on how fast someone acts on the alert. (Since
+  fixed: action 6, ADR-006.)
 - **The status tooling assumed the Spark container was up.** `dc.sh exec spark` ran in another
   running container (the alert's) when the Spark container was down, so `job_status.sh`
   reported from the wrong place and `start_job.sh` printed "started" without starting
@@ -120,7 +121,8 @@ had nothing in flight: batch 87 had committed 2 s before.
 ## Where we were lucky
 
 - Kill 2 landed 2 s after a batch finished, so a container kill **during** a write is still
-  untested (the process kill covered a mid-write rollback).
+  untested (the process kill covered a mid-write rollback). (Since tested: action 4,
+  `evidence/drill1_container_kill_write/`.)
 - The person following the runbook was its author, so it has not been followed cold.
 
 ## Follow-up actions
@@ -130,7 +132,7 @@ had nothing in flight: batch 87 had committed 2 s before.
 | 1 | Make `dc.sh`, `job_status.sh` and `start_job.sh` refuse when the Spark container is down | Kemoko (pipeline owner) | done during the rehearsal |
 | 2 | Stop R1b reporting files stored during the reconcile as missing | Kemoko | done during the rehearsal |
 | 3 | Show the highest batch numbers in runbook step 2 | Kemoko | done during the rehearsal |
-| 4 | Rehearse a container kill **during** a write | Kemoko | open |
+| 4 | Rehearse a container kill **during** a write | Kemoko | done 20 Dec: in-flight batch rolled back, ran again once, reconciled (`evidence/drill1_container_kill_write/`) |
 | 5 | Have a teammate follow `runbook.md` cold, and fix what they trip on | Kemoko, with a teammate | open |
 | 6 | Restart the job automatically after an unexpected stop, so stale time no longer waits on a person; the alert still fires if the restart fails | Kemoko | done 20 Dec: built and drilled on the real stack (`decisions/ADR-006-automatic-restart.md`, `evidence/supervisor_drill/`) |
 | 7 | Replace this timeline with the instructor's drill 1 when it is run | Kemoko | open |

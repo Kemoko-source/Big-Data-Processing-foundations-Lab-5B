@@ -33,10 +33,10 @@ container; alert running.
 | Case | Supervisor | Kill to job running again | Longest file wait | Reconciled |
 |---|---|---|---|---|
 | (a) process `kill -9` during batch 29's write | RESTART 11.2 s after the kill | 26 s | 53.4 s | yes, 10,408 events |
-| (b) `docker kill` of the Spark container | CONTAINER_UP 7.8 s after the kill | 24 s | 47.8 s | yes, 17,114 events |
+| (b) `docker kill` of the Spark container | CONTAINER_UP about 8 s after the kill | about 24 s | 47.8 s | yes, 17,114 events |
 | (c) stop asked for, with either stop command | STOP, exited, no restart | - | - | - |
-| (e) supervisor itself killed | job kept running; a new supervisor took over and adopted it, one copy | - | - | - |
 | (d) 4 kills about a minute apart | 3 restarts, then GIVE_UP; job left down | - | - | - |
+| (e) supervisor itself killed | job kept running; a new supervisor took over and adopted it, one copy | - | - | - |
 | End of run | | | | yes: 799 files, 62,050 events = scoreboard, 1,753 purchases, all checks pass |
 
 ## Decision
@@ -47,8 +47,9 @@ container; alert running.
 - It is bounded: after 3 restarts within 15 minutes it gives up and leaves the alert to bring a
   person, because a fault that keeps coming back is not fixed by restarting.
 - What it is worth to Nana: a crash no longer waits for someone to notice and act. In the drill
-  the job was running again 24 to 26 s after a kill, with no person involved, and after a
-  single crash no file waited longer than 53.4 s (64.6 s during the deliberate crash loop, (d)). Without it, the same crash costs her a minute or more of alert,
+  the job was running again about 24 to 26 s after a kill, with no person involved, and after a
+  single crash no file waited longer than 53.4 s (64.6 s while it restarted in the deliberate crash loop, (d); 86.4 s after it gave up and the
+  on-call restarted it). Without it, the same crash costs her a minute or more of alert,
   plus a person's reaction time, plus about two minutes.
 
 ## Alternatives considered
@@ -73,6 +74,8 @@ container; alert running.
 
 ### Alternative C: the same supervisor with no limit on restarts
 
+- **How it would work:** as built, but without the give-up: after every unexpected stop it
+  waits 10 s and restarts the job, however often that happens. Not built.
 - **Why it is attractive:** it never leaves the job down.
 - **Why it is rejected:** a cause that persists (the database down, a checkpoint the job
   refuses) would produce restart after restart and alert after alert, hiding the fault behind
@@ -81,6 +84,8 @@ container; alert running.
 
 ### Alternative D: a supervisor inside the Spark container
 
+- **How it would work:** the same checks and restarts, run as a second process inside the Spark
+  container next to the job instead of on the host. Not built.
 - **Why it is attractive:** no host process; it starts with the container.
 - **Why it is rejected:** it dies with the container, so it cannot recover from a container
   kill, which is case (b).

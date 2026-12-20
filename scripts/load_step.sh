@@ -18,7 +18,7 @@ set -uo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 if [ $# -lt 2 ]; then
-    echo "usage: ./scripts/load_step.sh <label> <rate> [--flash-sale] [--minutes M]" >&2
+    echo "usage: ./scripts/load_step.sh <label> <rate> [--flash-sale] [--minutes M] [--engine spark|poller] [--interval S]" >&2
     exit 2
 fi
 label="$1" rate="$2"; shift 2

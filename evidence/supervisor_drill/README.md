@@ -9,7 +9,7 @@ running: Mailpit and the alert container. No 05A containers.
 | Case | What was done | What the supervisor did | Kill to job running again | Longest file wait (backlog stored) | Alert |
 |---|---|---|---|---|---|
 | (a) process kill during a write | `drill_kill.py`: SIGKILL during batch 29's COPY | RESTART after 11.2 s | 26 s | 53.4 s (batch 30, 00:36:23.7Z) | FIRING 00:36:27Z, CLEARED 00:37:27Z |
-| (b) container kill | `docker kill kk05b-spark-1` | CONTAINER_UP after 7.8 s, ran `dc.sh up -d spark` | 24 s | 47.8 s (batch 77, 00:41:00.3Z) | FIRING 00:41:27Z, CLEARED 00:42:27Z |
+| (b) container kill | `docker kill kk05b-spark-1` | CONTAINER_UP about 8 s after the kill (7.4 to 9.0 s: the kill landed between 00:40:13 and 00:40:14.6Z), ran `dc.sh up -d spark` | about 24 s (23.4 to 25.0 s) | 47.8 s (batch 77, 00:41:00.3Z) | FIRING 00:41:27Z, CLEARED 00:42:27Z |
 | (c1) stop asked for with `stop_job.sh` | stop on a supervised stream | STOP, exited, no restart (checked 70 s) | - | - | fired while stopped, as it should |
 | (c2) stop asked for with `stop_supervised.sh` | | STOP, exited, no restart (checked 60 s) | - | - | |
 | (e) supervisor killed (`kill -9`) | | job kept running; restart logged TAKEOVER and ADOPT, one copy | - | - | |

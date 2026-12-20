@@ -1,0 +1,5 @@
+# 2026-12-20T01:30:03.558Z watching for a write transaction from 172.19.0.3 (the job in kk05b-spark-1); timeout 120 s
+# 2026-12-20T01:30:08.245Z KILLED container kk05b-spark-1 (docker kill) while backend [pid | xact_start | state | query] was writing: 7875 | 2026-12-20T01:30:07.074983Z | active | COPY stage (line_kind, kind, reason, event_key, event_id, session_id, customer_i
+# 2026-12-20T01:30:10.422Z batch_ledger after the kill: last batch 30 at 01:30:07.221849Z
+# 2026-12-20T01:30:11.751Z job sessions left in PostgreSQL from 172.19.0.3: 0
+# 2026-12-20T01:30:36.963Z container state: running (exit 0)

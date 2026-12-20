@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-20T01:42:44Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema ckill; streams ckill_v1 <- /opt/kloudkart/landing/ckill
+# files on disk 300, lines on disk 24059; grace 0s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (0 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# ckill_v1: 147 batches; ledger files 300, lines 24059, data 23766, keyed 23631, new sources 23440, new events 23251, quarantined 135
+PASS  R4 ckill_v1: ledger totals that differ from batch_files: 0
+PASS  R5 ckill_v1: ledger totals that differ from the tables: 0
+PASS  R6 ckill_v1: missing batch ids in 0..146: 0
+PASS  R7 events without the source row of their first file: 0
+# events 23251, scoreboard total 23251; purchase events 659, scoreboard purchases 659
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-20T01:43:30Z

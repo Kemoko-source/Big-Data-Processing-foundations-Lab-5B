@@ -12,7 +12,7 @@ The brief is `brief.md`.
 | # | Brief deliverable | Where |
 |---|---|---|
 | 1 | Feed problems, detection, effect, reconciliation, ranking, decoys | `data_findings.md` |
-| 2 | The streaming job and the SQL for every table it writes | `jobs/stream_events.py` (with `jobs/kloudkart/`), `sql/01_tables.sql` |
+| 2 | The streaming job and the SQL for every table it writes | `jobs/stream_events.py` (with `jobs/kloudkart/`), `sql/01_tables.sql`; reproduced from a fresh clone: `evidence/fresh_clone/` |
 | 3 | Key decisions | `decisions/ADR-001-writing-to-postgresql.md`, `decisions/ADR-002-duplicate-safety.md`, `decisions/ADR-003-late-data.md`, `decisions/ADR-004-landing-and-checkpoint-volumes.md` (a changed setting) |
 | 3 | Landed-to-queryable time | `latency_report.md` ("Real runs at today's volume") |
 | 4 | Load test and "Is Spark justified?" | `latency_report.md` ("Load test"), `evidence/load/results.md`, `decisions/ADR-005-is-spark-justified.md` |
@@ -36,8 +36,9 @@ stays down until a person reads the alert and follows the runbook: the alert's m
 plus their reaction time, plus about two minutes to catch up. A supervisor on the host now
 restarts the job, and the Spark container if it was killed, after any stop nobody asked for.
 In a drill on the real stack (`evidence/supervisor_drill/`, Spark 2 CPU / 4 GB) the job was
-running again 24 to 26 s after a kill with no person involved, after a single crash no file
-waited longer than 53.4 s (64.6 s during the deliberate crash loop), and every reconcile passed
+running again about 24 to 26 s after a kill with no person involved, after a single crash no file
+waited longer than 53.4 s (64.6 s while it restarted in the deliberate crash loop; 86.4 s after
+it gave up and the on-call restarted it), and every reconcile passed
 across six restarts. It never restarts a stop someone asked
 for, and after 3 restarts in 15 minutes it gives up so the alert brings a person, because a
 fault that keeps coming back needs one. Reasoning and alternatives: ADR-006; operating it:
@@ -53,7 +54,7 @@ memory it was measured on and the UTC time.
 - Nothing else: Spark, PostgreSQL, the JDBC driver and psycopg are in the provided containers.
 
 Versions, as pinned by the provided bundle (`resources Module 5B/`, kept unmodified) and as
-running on 19 Dec 2026 (`evidence/env/images_and_host.txt` has the earlier record):
+recorded on 17 Dec 2026, Mailpit on 20 Dec (`evidence/env/images_and_host.txt`):
 
 | Component | Version | Image digest |
 |---|---|---|
@@ -112,8 +113,11 @@ when a checkpoint may be deleted.
 | Steady-state table | `python jobs/ops/steady_state.py` | `evidence/load/results.md` |
 | Spark vs poller, row for row | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py <schema A> <stream A> <schema B> <stream B>` | `evidence/simpler/` |
 | Alert firing and clearing | `./scripts/alert_demo.sh [fresh min] [outage min] [after min]` | `evidence/alert/<UTC>/` |
-| Alert rules | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/test_freshness_alert.py` | prints 8 checks |
+| Alert rules | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/test_freshness_alert.py` | prints 8 checks; `evidence/tests/test_freshness_alert.txt` |
 | Drill 2 tooling | `./scripts/scoreboard_switch.sh cutover\|rebuild\|verify ...` | `evidence/drill2/` |
+| Supervisor rules | `python jobs/tests/test_supervisor_rules.py` | `evidence/tests/test_supervisor_rules.txt` |
+| Supervisor drill (instructor kills: `jobs/ops/drill_kill.py` in the Spark container, `docker kill`) | `./scripts/start_supervised.sh <schema> <stream> <folder>`, then the steps in `evidence/supervisor_drill/timeline.txt` | `evidence/supervisor_drill/` |
+| Container kill during a write (instructor side) | `./scripts/drill_container_kill.sh <schema> <stream> [timeout_s]` | `evidence/drill1_container_kill_write/` |
 
 Load numbers are only valid on a quiet host: each step records Windows CPU and the Docker VM's
 load (`host_load.csv`); steps disturbed by the host are kept under `evidence/load/invalid/` with
@@ -126,7 +130,9 @@ brief.md                  the client brief
 data_findings.md          feed problems, ranked; reconciliation; decoys
 latency_report.md         landed-to-queryable, load test, alert settings
 runbook.md                operating guide for the on-call teammate
-decisions/                ADR-001 to ADR-005
+postmortem.md             drill 1 rehearsal post-mortem
+client_memo.md            one-page memo to Nana
+decisions/                ADR-001 to ADR-006
 jobs/
   stream_events.py        the streaming job (Spark Structured Streaming, foreachBatch)
   kloudkart/              shared code: schema contract, feed reading, normalisation, K3 key, writer
@@ -134,7 +140,7 @@ jobs/
   reconcile.py            files on disk vs every table (checks R1-R8)
   diagnosis/              read-only feed checks (D01-D14)
   ops/                    status check, freshness alert, latency probe and summaries, load
-                          results, Drill 2 tooling, drill 1 rehearsal kill helper
+                          results, Drill 2 tooling, drill 1 rehearsal kill helper, supervisor rules
   tests/                  pipeline tests, alert rule tests, Spark-vs-poller comparison
 sql/01_tables.sql         every table the job writes (created by committed SQL only)
 sql/recount/              recount queries used by the Drill 2 tooling
@@ -150,6 +156,9 @@ evidence/                 the saved output behind every number:
   simpler/                  Spark vs plain-Python poller, row for row
   alert/                    freshness alert demo
   drill1_rehearsal/ drill2/   drill rehearsal and Drill 2 tooling tests
+  drill1_container_kill_write/   container kill during a write (postmortem action 4)
+  supervisor_drill/         the automatic-restart drill (ADR-006)
+  fresh_clone/              fresh clone reproduced end to end; real stack unchanged after
   reconcile/ tests/ runbook_test/ job/ env/   reconcile outputs, test runs, runbook tests, job logs, versions
 landing/                  (git-ignored) the dev feed and early runs, mounted read-only in the container
 ```

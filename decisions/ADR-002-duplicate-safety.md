@@ -41,7 +41,7 @@ Proved by running it:
 | test | result | evidence |
 |---|---|---|
 | Re-upload during live run 1 (199 files, byte-identical to their originals; Spark 2 CPU / 4 GB, landing and checkpoints on the Windows bind mount) | events 30,887 before and after; purchases 867 and GHS 1,893,949.02 before and after; scoreboard views 25,973, cart adds 4,047, purchases 867, cells 294, unchanged; `event_sources` 31,129 to 46,843 | `evidence/replay_live/counts.txt` |
-| Test suite: re-upload, scoreboard unchanged, every copy recorded | PASS (38 checks, all passed) | `evidence/tests/test_pipeline.txt` |
+| Test suite: re-upload, scoreboard unchanged, every copy recorded | PASS (37 checks, all passed) | `evidence/tests/test_pipeline.txt` |
 | Spark job and plain-Python poller on the same 459 dev files | same rows in every table, scoreboard recount included | `evidence/simpler/compare_engines_dev_feed.txt` |
 
 Residual risk stated in `data_findings.md`: two genuine identical views in the same second would

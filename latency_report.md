@@ -185,6 +185,7 @@ generator stopped until every file was committed. Repeats are separate rows. Per
 | x2 | 53 | no | 53 | 203 / 15,940 | 4.0 / 9.6 / 11.4 | 6.6 | 1 | 35 | not sampled | 1 | yes | 0 files > 30 s; max 11.44 s in minute 0-1 |
 | x3 | 79 | no | 79 | 300 / 23,766 | 4.2 / 11.3 / 12.6 | 6.9 | 4 | 38 | not sampled | 1 | yes | 0 files > 30 s; max 12.61 s in minute 0-1 |
 | x3flash_r2 | 158 | yes | 158 | 272 / 47,410 | 5.7 / 19.4 / 21.8 | 10.1 | 6 | 83 | not sampled | 3 | yes | 0 files > 30 s; max 21.84 s in minute 0-1; batch write max 13.13 s |
+| x3flash_r3 (repeat, 20 Dec) | 158 | yes | 158 | 272 / 47,410 | 4.8 / 19.2 / 20.5 | 7.5 | 5 | 58 | 39 (0.4); Defender busy throughout, `evidence/load/x3flash_r3/HOST_NOTE.txt` | 1 | yes | 0 files > 30 s; max 20.50 s in minute 0-1; batch write max 13.13 s |
 | r400 | 400 | no | 400 | 1,488 / 120,080 | 6.3 / 28.1 / 30.8 | 8.2 | 6 | 100 | not sampled | 4 | yes | start-up backlog: 5 files > 30 s, all landed 11:16:55Z (minute 0-1); minutes 1-5 max 9.10 s |
 | r1000 | 1,000 | no | 1,000 | 3,716 / 300,027 | 19.8 / 48.3 / 51.4 | 25.0 | 12 | 150 | not sampled | 23 | yes | 911 files > 30 s; minute medians 38.3 / 27.7 / 17.7 / 16.0 / 15.7 s; 23 batches, median 136 files, getBatch median 2.5-7.8 s per minute |
 | r1000_c | 1,000 | no | 1,000 | 3,716 / 300,027 | 5.5 / 15.6 / 18.5 | 7.9 | 4 | 71 | 31 (1.9) | 2 | yes | 0 files > 30 s; max 18.55 s in minute 0-1; 60 batches, median 62 files |
@@ -202,6 +203,7 @@ Other per-step facts:
 | x2 | 6.5 | 0 | 35 / 171 / 191 | 2 / 11 / 14 | 1.381 GiB | same |
 | x3 | 6.6 | 0 | 38 / 164 / 202 | 4 / 13 / 30 | 1.368 GiB | same |
 | x3flash_r2 | 10.1 | 0 | 83 / 186 / 201 | 9 / 30 / 98 | 1.27 GiB | same |
+| x3flash_r3 | 8.4 | 0 | 58 / 189 / 204 | 8 / 24 / 72 | 1.244 GiB | same |
 | r400 | 18.9 | 5 | 100 / 197 / 209 | 9 / 33 / 70 | 1.532 GiB | same |
 | r1000 | 43.4 | 911 | 150 / 199 / 204 | 21 / 93 / 103 | 1.493 GiB | same |
 | r1000_c | 9.9 | 0 | 71 / 182 / 199 | 10 / 38 / 114 | 1.441 GiB | `evidence/load/results.md` |
@@ -220,6 +222,7 @@ Steady-state (files landed 2 minutes or more after the generator started), probe
 | x2 | 124 | 3.8 | 6.3 | 6.6 | 6.7 | 0 |
 | x3 | 182 | 4.2 | 6.5 | 6.9 | 7.5 | 0 |
 | x3flash_r2 | 171 | 5.4 | 7.9 | 10.1 | 10.5 | 0 |
+| x3flash_r3 | 171 | 4.4 | 6.8 | 7.5 | 7.5 | 0 |
 | r400 | 902 | 5.7 | 8.0 | 8.2 | 9.1 | 0 |
 | r1000 | 2,275 | 16.5 | 22.2 | 25.0 | 26.9 | 0 |
 | r1000_c | 2,250 | 5.3 | 7.6 | 7.9 | 8.8 | 0 |
@@ -324,6 +327,8 @@ status check in runbook section 4.
 
 ## Open items
 
+### Should a cap on files per trigger (`maxFilesPerTrigger`, file source option: https://spark.apache.org/docs/4.1.3/streaming/apis-on-dataframes-and-datasets.html) be tested against the runaway batch sizes at 5,000 and 10,000 ev/s, and what would it show?
+
 Measured: r5000 ran 6 batches of up to 5,795 files, with triggers growing from 20.9 s to 167.7 s; r10000 committed 3 batches of up to 8,828 files, and one trigger took 239.5 s. No run with a cap on files per trigger has been made.
 
 **Conclusion:** worth one test, but it does not change the verdict. A cap keeps each batch, each
@@ -335,6 +340,8 @@ point) or from plain lack of CPU (it would not). 5,000 ev/s is about 190 times t
 so this is an open item, not a blocker; it matters most for the catch-up after a long outage
 (ADR-003).
 
+### Does the start-up backlog (minute 0-1) count against the 30 s target, and what does it mean for restarts in production?
+
 Measured: at r400, all 5 files over 30 s landed in minute 0-1; at r2500, all 295 did. In x1, x2, x3, x3flash_r2, r1000_c and r1600_b, each step's maximum was also in minute 0-1.
 
 **Conclusion:** it counts: Nana does not care why a number is late. At today's and flash-sale
@@ -345,18 +352,22 @@ a restart at those volumes means about a minute of stale numbers. The runbook tr
 after a restart as expected while `pending` falls, and the steady-state figures are reported
 next to the whole-step figures, not instead of them.
 
+### Do the steps without host sampling (x1 to r1600) need repeating?
+
 Measured: host CPU was sampled only for r1000_c, r1600_b, r2500, r5000 and r10000 (mean 31 to 46 % of 8 threads). Two runs were excluded for whole-machine stalls (x3flash and r1000_b) and re-run.
 
-**Conclusion:** yes, at least x3flash_r2. r1000 and r1600 were repeated with host sampling;
-x1 to r400 were not. Their figures cannot be shown safe by projection: r1000 shows a busier
+**Conclusion:** yes, at least x3flash_r2, and it has been: x3flash_r3 (20 Dec, host sampled)
+held with steady-state p99 7.5 s and whole-step max 20.5 s, against 10.1 s and 21.8 s, on a host
+where Defender was busy throughout (`evidence/load/x3flash_r3/HOST_NOTE.txt`). r1000 and r1600
+were repeated with host sampling; x1 to r400 were not. Their figures cannot be shown safe by projection: r1000 shows a busier
 host can roughly double the per-file cost (1.8 to 2.1 times), r1600 shows a slow start can
 keep files late for minutes, and latency does not scale in step with per-file cost (it
-includes the 5 s trigger wait, and a slower batch also makes the next one bigger). x3flash_r2
-(158 ev/s, tripling plus a flash sale) is the step behind the flash-sale figure promised to
-Nana, so it should be repeated with host sampling before that figure goes into the memo. Until
-then x1 to r400 stand as measured, on a host that was not sampled.
+includes the 5 s trigger wait, and a slower batch also makes the next one bigger). Until a
+repeat, x1 to r400 stand as measured, on a host that was not sampled.
 
-Measured: at today's volume (run 4), median 3.99 s, p99 7.64 s, max 15.66 s. At flash-sale volume (x3flash_r2, 158 ev/s), steady-state p99 10.1 s, whole-step max 21.84 s.
+### What freshness can be promised to Nana at today's volume and at flash-sale volume?
+
+Measured: at today's volume (run 4), median 3.99 s, p99 7.64 s, max 15.66 s. At flash-sale volume (158 ev/s), steady-state p99 10.1 s and whole-step max 21.84 s (x3flash_r2); 7.5 s and 20.50 s in the repeat with host load recorded (x3flash_r3).
 
 **Conclusion:** promise "under 30 seconds, usually under 10". At today's volume, 99 files in 100
 were queryable within 7.64 s (median 3.99 s, worst 15.66 s, run 4). At tripled volume with a

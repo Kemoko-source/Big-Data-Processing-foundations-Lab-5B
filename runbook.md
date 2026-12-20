@@ -1,7 +1,8 @@
 # Runbook: Kloud Kart live shopper activity (Lab 05B)
 
-> Written 17 Dec 2026, before the drills; updated 19 Dec after the drill 1 rehearsal. Nothing
-> in this file is a guess: every command below was run on 17 Dec and 19 Dec (section 10).
+> Written 17 Dec 2026, before the drills; updated 19 Dec after the drill 1 rehearsal and 20 Dec
+> for the supervisor (section 11). Nothing in this file is a guess: every command below was run
+> on 17, 19 or 20 Dec (sections 10 and 11).
 
 For an on-call teammate who has never seen the code. Every command runs from the repo root in
 Git Bash. Folders given to the scripts are paths **inside the Spark container**
@@ -26,6 +27,8 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
   - `kk05b-spark-1`: the streaming job runs here. Limits 2 CPU, 4 GB. Spark UI at
     http://localhost:4042 while a job runs.
   - `kloudkart_analytics`: PostgreSQL 16, the analytics database.
+  - With the alert (section 4): `kk05b-mailpit-1` (the inbox, `--profile alerts`) and one
+    `kk05b-alert-<stream>` container per watched stream.
 - **One job per stream.** A stream is one watched folder, one PostgreSQL schema and one stream
   name. The stream name names the checkpoint folder (`/opt/kloudkart/checkpoints/<stream>/`) and the rows the
   job writes to `batch_ledger`.
@@ -66,7 +69,7 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
 - Refuses to start a second copy of the same stream.
 - Creates any missing table first, which is safe to repeat.
 - The job needs about 10 to 15 s to start, plus the time to list the folder: 2 to 8 s for 459
-  files on 17 Dec.
+  files on 17 Dec (Spark container 2 CPU / 4 GB).
 
 **Stop:**
 
@@ -334,7 +337,7 @@ Steps common to both:
 - Who tells Nana's analyst when numbers were stale or wrong: the first responder, by email, with
   the window from the `[CLEARED]` email (section 4, step 6).
 
-## 10. How this runbook was tested (17 and 19 Dec 2026)
+## 10. How this runbook was tested (17, 19 and 20 Dec 2026)
 
 Tests used a throwaway schema `test_ops`, the frozen dev feed (`landing/`, 459 files), and Spark
 at 2 CPU / 4 GB, `local[2]`. Evidence is in `evidence/runbook_test/test_ops.log` and
@@ -356,7 +359,7 @@ stream `rehearsal_v1`, the alert running; section 5 followed step by step.
 
 | Kill | Result |
 |---|---|
-| `kill -9` of the job's processes during batch 21's COPY (`jobs/ops/drill_kill.py`) | `offsets/21` without `commits/21`, ledger max 20, nothing of batch 21's file stored; on restart batch 21 ran again with the same file; alert fired 60 s after the kill, cleared 2 min later; `# RECONCILED` |
+| `kill -9` of the job's processes during batch 21's COPY (`jobs/ops/drill_kill.py`) | `offsets/21` without `commits/21`, ledger max 20, nothing of batch 21's file stored; on restart batch 21 ran again with the same file; alert fired 60 s after the kill, cleared after a 2 min late window; `# RECONCILED` |
 | `docker kill` of the whole Spark container (landed 2 s after batch 87 finished: nothing in flight) | `job_status.sh` said `container=DOWN`; `dc.sh up -d spark`, then the steps; alert fired 78 s after the kill from its own container; `# RECONCILED` |
 
 What the rehearsal changed:
@@ -367,8 +370,14 @@ What the rehearsal changed:
   `start_job.sh` now refuse and say to start the container.
 - `reconcile.sh` R1b no longer fails on files stored while it runs (7 such files in the first try)
 
+Tested 20 Dec (`evidence/drill1_container_kill_write/`, Spark 2 CPU / 4 GB, under the supervisor):
+- a container kill **during** a write: batch 59's transaction was open when the container died;
+  PostgreSQL rolled it back when the dead session ended, nothing of it was stored, it ran again
+  once after the restart; `# RECONCILED`. If the dead job's session is waiting on a lock, it
+  lingers (`job sessions left: 1`) until the lock is released, then ends and rolls back.
+- `stop_supervised.sh <stream> --leave-job-running`: the supervisor stopped, the job kept running.
+
 Not yet tested:
-- a container kill **during** a write (the process kill covered a mid-write rollback)
 - following this runbook cold, by someone other than its author
 
 ## 11. Automatic restart (supervisor)
@@ -422,9 +431,10 @@ python jobs/tests/test_supervisor_rules.py                 # the rules' tests (n
 | wait for the container after `dc.sh up -d spark` | 90 s | `SUP_CONTAINER_WAIT_S` |
 | a stop asked for but the job still running after | 75 s: the supervisor stops it too | `SUP_STOP_ENFORCE_S` |
 
-**Decision (owner, 20 Dec): keep these defaults.** Why, from the drill:
+**Decision (owner, 20 Dec): keep these defaults.** Why, from the drill (Spark container 2 CPU /
+4 GB, `evidence/supervisor_drill/`):
 - *Check every 10 s, look again 3 s later:* the supervisor acted 11.2 s after the process kill
-  and 7.8 s after the container kill. Most of the roughly 25 s recovery is the back-off and
+  and about 8 s after the container kill. Most of the roughly 25 s recovery is the back-off and
   the job's own start, so checking more often would save little; the second look keeps a
   single failed `docker exec` from looking like a crash.
 - *Back-off 10 s:* gives the killed job's processes and database session time to go (none were
@@ -465,7 +475,7 @@ scripts it ran.
 
 **Graded drill 1: run it with the supervisor (owner's decision, 20 Dec).** It is how the system
 would run for Nana, and the manual path is already rehearsed (`postmortem.md`). Tell the
-instructor beforehand that the job restarts itself within about 25 s, so the drill shows steps
+instructor beforehand that the job restarts itself within about 25 to 30 s, so the drill shows steps
 2, 4 and 5: what was in flight, the catch-up, and the reconcile. If the instructor wants to see
 the manual restart, run `./scripts/stop_supervised.sh live_v1 --leave-job-running` first and
 follow section 5 as rehearsed.

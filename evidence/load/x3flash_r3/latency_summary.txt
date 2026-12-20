@@ -1,0 +1,24 @@
+files measured: 272, first landed 2026-12-20T01:49:31Z, last landed 2026-12-20T01:54:30Z
+landed-to-queryable, probe (seconds): n= 272  median=  4.79  p95=  8.42  p99= 19.23  max= 20.50
+landed-to-commit, job (seconds):      n= 272  median=  4.23  p95=  7.46  p99= 18.61  max= 19.89
+files over 30 s (probe): 0
+
+by 1-minute slice of landing time (probe seconds):
+  minutes   0-  1: n=  49  median=  6.49  p95= 19.23  p99= 20.50  max= 20.50
+  minutes   1-  2: n=  55  median=  4.92  p95=  7.45  p99=  7.56  max=  7.56
+  minutes   2-  3: n=  57  median=  4.44  p95=  6.82  p99=  7.21  max=  7.21
+  minutes   3-  4: n=  55  median=  4.02  p95=  6.49  p99=  7.46  max=  7.46
+  minutes   4-  5: n=  56  median=  4.37  p95=  6.78  p99=  6.91  max=  6.91
+
+batches with files: 59; files per batch: n=  59  median=  5.00  p95=  6.00  p99= 13.00  max= 13.00
+batch write time (s): n=  59  median=  1.33  p95=  3.11  p99= 13.13  max= 13.13
+Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
+
+trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):
+  minutes   triggers      latestOffset          getBatch     queryPlanning          addBatch         walCommit     commitOffsets  triggerExecution
+    0-  1          9       65 /    132       15 /    199       13 /   1187     2446 /  14415       46 /    110       42 /    216     2806 /  16272
+    1-  2         12       42 /     68        9 /     17        8 /     10     1693 /   2455       35 /     65       40 /     48     1851 /   2608
+    2-  3         13       39 /     61        8 /     11        6 /     10     1684 /   2445       30 /     40       40 /    101     1804 /   2626
+    3-  4         12       40 /     73        7 /     11        6 /     25     1065 /   1797       31 /     57       33 /     48     1203 /   1908
+    4-  5         12       42 /     59        6 /     10        6 /     19     1022 /   1690       25 /     47       36 /     55     1144 /   1805
+    5-  6          1       33 /     33        4 /      4        4 /      4     1497 /   1497       21 /     21      105 /    105     1666 /   1666

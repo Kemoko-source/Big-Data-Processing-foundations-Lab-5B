@@ -1,0 +1,22 @@
+2026-12-20T01:27:06Z SUPERVISING stream=ckill_v1 schema=ckill folder=/opt/kloudkart/landing/ckill pid=1957: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream ckill_v1 (log: logs/ckill_v1.log). Check it in 30 s: ./scripts/job_status.sh ckill ckill_v1 /opt/kloudkart/landing/ckill
+2026-12-20T01:27:12Z STARTED stream=ckill_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T01:30:13Z CONTAINER_UP stream=ckill_v1: (container stopped) unexpected stop: the Spark container is not running and nobody asked; bringing it up, then restart 1 of 3 allowed in 15 min, after 10 s back-off
+    |  Container kloudkart_analytics Running 
+    |  Container kloudkart_analytics Waiting 
+    |  Container kloudkart_analytics Healthy 
+    |  Container kk05b-spark-1 Starting 
+    |  Container kk05b-spark-1 Started 
+2026-12-20T01:30:28Z CONTAINER_RUNNING stream=ckill_v1: kk05b-spark-1 is running again
+    | started stream ckill_v1 (log: logs/ckill_v1.log). Check it in 30 s: ./scripts/job_status.sh ckill ckill_v1 /opt/kloudkart/landing/ckill
+2026-12-20T01:30:38Z STARTED stream=ckill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T01:33:47Z CONTAINER_UP stream=ckill_v1: (container stopped) unexpected stop: the Spark container is not running and nobody asked; bringing it up, then restart 2 of 3 allowed in 15 min, after 10 s back-off
+    |  Container kloudkart_analytics Running 
+    |  Container kloudkart_analytics Waiting 
+    |  Container kloudkart_analytics Healthy 
+    |  Container kk05b-spark-1 Starting 
+    |  Container kk05b-spark-1 Started 
+2026-12-20T01:34:02Z CONTAINER_RUNNING stream=ckill_v1: kk05b-spark-1 is running again
+    | started stream ckill_v1 (log: logs/ckill_v1.log). Check it in 30 s: ./scripts/job_status.sh ckill ckill_v1 /opt/kloudkart/landing/ckill
+2026-12-20T01:34:07Z STARTED stream=ckill_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T01:38:37Z SUPERVISOR_STOPPED stream=ckill_v1: the supervisor was told to stop (signal); the job is left as it is, nothing restarts it now

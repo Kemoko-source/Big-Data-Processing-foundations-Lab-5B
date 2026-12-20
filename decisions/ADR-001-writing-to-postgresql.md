@@ -32,7 +32,7 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
 
 | measure | value | evidence |
 |---|---|---|
-| Tests of every quarantine reason, the re-upload and reconciliation | 38 PASS, `# ALL PASSED` | `evidence/tests/test_pipeline.txt` |
+| Tests of every quarantine reason, the re-upload and reconciliation | 37 PASS, `# ALL PASSED` | `evidence/tests/test_pipeline.txt` |
 | Run 4, today's volume (both folders on Docker volumes): `addBatch` (read, clean and write) median / p95 per 5-minute slice | 893 / 2,373 ms (0-5 min) to 742 / 1,057 ms (15-20 min) | `evidence/live4/latency_summary_live4_v1.txt` |
 | Load test: PostgreSQL CPU mean, x1 to r2500 | 2 % to 21 % of one core | `evidence/load/results.md` |
 | Load test: PostgreSQL CPU p95, all valid steps | 10 % (x1) to 101 % (r5000) | same |
@@ -75,7 +75,7 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
   matter: `addBatch` median 732 to 893 ms per 5-minute slice at today's volume (run 4); PostgreSQL CPU mean 2 % to
   21 % of one core up to 2,500 ev/s.
 - **Its limits:** the rows pass through the driver (`toLocalIterator`) and one connection; the
-  writer is our own code (`writer.py`), to maintain and test (38 checks). A large batch is one
+  writer is our own code (`writer.py`), to maintain and test (37 checks). A large batch is one
   long transaction: at 5,000 ev/s a batch reached 5,795 files and a trigger 167.7 s
   (`latency_report.md`), holding the scoreboard's row locks for that long.
 
@@ -141,9 +141,10 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
   passed (`evidence/reconcile/test_ops_20261217T135949Z.txt`). The cost is time: the job is
   stale until the re-read is through.
 - **PostgreSQL unavailable for some minutes:** the batch's write fails before its commit, so
-  nothing partial is stored; the query stops and the job exits (it has no automatic retry).
-  The alert fires, the on-call engineer restarts the job once the database answers (runbook
-  sections 4 and 5), and the batch in flight runs again. Not yet tested with a real database
+  nothing partial is stored; the query stops and the job exits. The supervisor (ADR-006)
+  restarts it up to 3 times, then gives up; the alert brings the on-call engineer, who restarts
+  the job once the database answers (runbook sections 4, 5 and 11), and the batch in flight
+  runs again. Not yet tested with a real database
   outage.
 
 ## Sources

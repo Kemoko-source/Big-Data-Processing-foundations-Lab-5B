@@ -25,6 +25,7 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | p5_r2500 | 2500 | no | 2,500 | 9,266 | 750,044 | 6.4 | 8.8 | 9.5 | 9.9 | 9.9 | 0 | 7 | 34 / 103 / 110 | 42 / 114 / 144 | 182.1MiB | 0 | yes | host CPU mean 76 % of 8 threads, VM load mean 1.4 |
 | p5_r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 106.6 | 242.0 | 254.1 | 257.1 | 257.1 | 15701 | 184 | 59 / 111 / 116 | 60 / 145 / 192 | 186.3MiB | 0 | yes | p99 over 30 s; host CPU mean 83 % of 8 threads, VM load mean 1.6 |
 | p5_r5000_b | 5000 | no | 5,000 | 18,547 | 1,500,012 | 19.8 | 39.9 | 47.6 | 50.7 | 50.7 | 4050 | 30 | 50 / 105 / 110 | 58 / 120 / 208 | 65.71MiB | 0 | yes | p99 over 30 s; host CPU mean 56 % of 8 threads, VM load mean 1.4 |
+| x3flash_r3 | 158 | yes | 158 | 272 | 47,410 | 4.8 | 8.4 | 19.2 | 20.5 | 7.6 | 0 | 5 | 58 / 189 / 204 | 8 / 24 / 72 | 1.244GiB | 1 | yes | host CPU mean 39 % of 8 threads, VM load mean 0.4 |
 
 ## Steady state: files that landed 2 minutes or more after the generator started
 
@@ -40,6 +41,7 @@ The first minutes of each step include the job's first trigger (warm-up) and the
 | x3 | 79 | 182 | 4.2 | 6.5 | 6.9 | 7.5 | 0 |
 | p5_x3flash | 158 | 172 | 3.2 | 5.3 | 5.5 | 5.5 | 0 |
 | x3flash_r2 | 158 | 171 | 5.4 | 7.9 | 10.1 | 10.5 | 0 |
+| x3flash_r3 | 158 | 171 | 4.4 | 6.8 | 7.5 | 7.5 | 0 |
 | p5_r400 | 400 | 897 | 3.0 | 5.3 | 5.4 | 5.5 | 0 |
 | r400 | 400 | 902 | 5.7 | 8.0 | 8.2 | 9.1 | 0 |
 | p5_r1000_b | 1000 | 2266 | 4.3 | 6.6 | 7.3 | 7.7 | 0 |

@@ -1,0 +1,24 @@
+# Drill 1 rehearsal, container kill DURING a write (postmortem action 4), 2026-12-20. Spark container 2 CPU / 4 GB, local[2], trigger 5 s; generator at the normal pace (15 min) in its own one-off container; stream ckill_v1, schema ckill, folder /opt/kloudkart/landing/ckill; job under the supervisor (runbook section 11, defaults), as decided for the graded drill. Commit 5d28b08. Laptop on BATTERY (charger not connected), keep-awake on; a read-only document check (no Docker) ran at the same time. Also running: Mailpit, the alert container; no 05A containers.
+2026-12-20T01:26:58Z generator started (normal pace, 15 min)
+2026-12-20T01:27:13Z start_supervised.sh
+2026-12-20T01:27:21Z alert started
+2026-12-20T01:30:02Z INSTRUCTOR: container kill armed (docker kill at the next write transaction)
+2026-12-20T01:30:07.075Z attempt 1: write transaction seen (batch 30's), xact_start 01:30:07.075Z
+2026-12-20T01:30:07.22Z batch 30 committed (ledger and checkpoint commits/30) before the kill landed
+2026-12-20T01:30:08.245Z INSTRUCTOR attempt 1: docker kill kk05b-spark-1 (1.0 s after batch 30 committed: the host-side kill is about 1 s slower than a normal-pace write, so it MISSED the write; nothing in flight, like the 19 Dec container kill)
+2026-12-20T01:30:13Z SUPERVISOR: CONTAINER_UP (restart 1 of 3); 01:30:28Z CONTAINER_RUNNING; 01:30:38Z STARTED (30 s after the kill)
+2026-12-20T01:31:19Z ALERT: FIRING (after attempt 1); 01:32:49Z CLEARED (2 min late window)
+2026-12-20T01:31:21.6Z batch 31 stored the backlog (took 16.43 s cold start on battery; oldest landed-to-commit 74.4 s); 01:33:24Z job_status FRESH
+2026-12-20T01:33:31Z INSTRUCTOR attempt 2: hold LOCK TABLE ckill.events IN SHARE ROW EXCLUSIVE MODE for 15 s (blocks the job's INSERT inside its transaction), then docker kill at the first write transaction seen
+2026-12-20T01:33:33.02Z INSTRUCTOR attempt 2: lock taken (instructor_lock.txt)
+2026-12-20T01:33:37.698Z the job's batch 59 write transaction starts (COPY into its stage table), then waits on the lock inside the transaction
+2026-12-20T01:33:38.694Z INSTRUCTOR attempt 2: docker kill kk05b-spark-1 while batch 59's transaction was open (instructor_container_kill_2.txt); ledger max 58; container exited 137
+2026-12-20T01:33:41.9Z the dead job's database session still present (1), its transaction open, blocked on the lock
+2026-12-20T01:33:47Z SUPERVISOR: CONTAINER_UP (restart 2 of 3); 01:34:02Z CONTAINER_RUNNING; 01:34:07Z STARTED (28 s after the kill)
+2026-12-20T01:33:48.03Z INSTRUCTOR: lock released; 01:33:48.049Z PostgreSQL: "unexpected EOF on client connection with an open transaction" for the dead job's backend (pid 8374): its transaction rolled back, nothing of batch 59 stored (postgres_log.txt)
+2026-12-20T01:34:43.2Z batch 59 re-run after the restart, once (took 13.17 s cold start on battery; oldest landed-to-commit 71.6 s); 01:34:49Z batch 60 stored the backlog
+2026-12-20T01:34:49Z ALERT: FIRING; 01:35:49Z CLEARED
+2026-12-20T01:37:00Z job_status FRESH; 01:37:01Z reconcile: RECONCILED (evidence/reconcile/ckill_20261220T013701Z.txt)
+2026-12-20T01:38:37Z OPERATOR: ./scripts/stop_supervised.sh ckill_v1 --leave-job-running (runbook section 11; first run of this command)
+2026-12-20T01:38:37Z SUPERVISOR_STOPPED; job kept running unsupervised (2 job processes, FRESH)
+2026-12-20T01:43:30Z generator finished; job stopped (stop_job.sh), alert stopped; final reconcile ckill_20261220T014244Z.txt

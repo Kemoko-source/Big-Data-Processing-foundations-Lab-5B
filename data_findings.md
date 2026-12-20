@@ -78,10 +78,11 @@ Figures: the job's ledger for batches 0–207, the run before the re-upload
 | Scoreboard total: views + cart adds + purchases | 30,887 | 0 | 25,973 + 4,047 + 867; equals `events`, and 0 cells differ from a recount (R8) |
 | Rows ⇒ raw table + quarantine | 31,538 | 0 | 31,357 usable (each event once in `events`, every copy in `event_sources`) + 181 quarantined; R3: 0 files whose data lines ≠ copies + quarantined |
 
-The per-reason split of the 181 quarantined rows is in the `quarantine` table and is not copied
-into the evidence; the raw side predicts 78 `short_line` and 89 `bad_event_time` among them. The
+The 181 quarantined lines by reason: 78 `short_line`, 89 `bad_event_time` (both as the raw side
+predicts) and 14 `bad_quantity_or_price` (12 rows; identical lines in a file share a row)
+(`evidence/feed/quarantine_by_reason.txt`, which also splits out the re-upload's 88). The
 2 and 4 rows between the raw-side and table-side repeat counts are not broken down in the
-evidence either.
+evidence.
 
 ### Table side: the whole-afternoon re-upload through the job
 

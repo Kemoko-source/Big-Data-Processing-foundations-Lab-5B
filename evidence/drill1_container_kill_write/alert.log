@@ -1,0 +1,39 @@
+ Container kk05b-alert-ckill-v1 Creating 
+ Container kk05b-alert-ckill-v1 Created 
+# 2026-12-20T01:27:19Z freshness alert started: schema=ckill stream=ckill_v1 folder=/opt/kloudkart/landing/ckill threshold=30s interval=30s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+# 2026-12-20T01:27:19Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=7 oldest_wait_s=18.7 stored_since_last=0 slowest_s=n/a last_batch=None
+# 2026-12-20T01:27:49Z check: state=STALE bad_streak=1 good_streak=0 alert=OK pending=3 oldest_wait_s=6.7 stored_since_last=14 slowest_s=41.6 last_batch=1
+# 2026-12-20T01:28:19Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=2 oldest_wait_s=3.6 stored_since_last=11 slowest_s=6.7 last_batch=8
+# 2026-12-20T01:28:49Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=2 oldest_wait_s=3.5 stored_since_last=10 slowest_s=5.8 last_batch=14
+# 2026-12-20T01:29:19Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=2 oldest_wait_s=3.6 stored_since_last=10 slowest_s=8.4 last_batch=20
+# 2026-12-20T01:29:49Z check: state=FRESH bad_streak=0 good_streak=4 alert=OK pending=2 oldest_wait_s=3.4 stored_since_last=10 slowest_s=8.2 last_batch=26
+# 2026-12-20T01:30:19Z check: state=FRESH bad_streak=0 good_streak=5 alert=OK pending=5 oldest_wait_s=12.3 stored_since_last=7 slowest_s=7.6 last_batch=30
+# 2026-12-20T01:30:49Z check: state=STALE bad_streak=1 good_streak=0 alert=OK pending=15 oldest_wait_s=42.3 stored_since_last=0 slowest_s=n/a last_batch=30
+# 2026-12-20T01:31:19Z check: state=STALE bad_streak=2 good_streak=0 alert=FIRING pending=25 oldest_wait_s=72.3 stored_since_last=0 slowest_s=n/a last_batch=30
+# 2026-12-20T01:31:19Z SENT FIRING to oncall-data@kloudkart.example: [FIRING] Shopper scoreboard is behind: data more than 30 s late (ckill_v1)
+# 2026-12-20T01:31:49Z check: state=STALE bad_streak=3 good_streak=0 alert=FIRING pending=2 oldest_wait_s=3.1 stored_since_last=33 slowest_s=74.4 last_batch=37
+# 2026-12-20T01:32:19Z check: state=FRESH bad_streak=0 good_streak=1 alert=FIRING pending=1 oldest_wait_s=3.0 stored_since_last=10 slowest_s=8.4 last_batch=43
+# 2026-12-20T01:32:49Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=1 oldest_wait_s=2.9 stored_since_last=10 slowest_s=8.5 last_batch=49
+# 2026-12-20T01:32:49Z SENT CLEARED to oncall-data@kloudkart.example: [CLEARED] Shopper scoreboard is up to date again after 2 min 00 s (ckill_v1)
+# 2026-12-20T01:33:19Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=1 oldest_wait_s=2.8 stored_since_last=10 slowest_s=7.4 last_batch=55
+# 2026-12-20T01:33:49Z check: state=FRESH bad_streak=0 good_streak=4 alert=OK pending=6 oldest_wait_s=17.8 stored_since_last=5 slowest_s=6.7 last_batch=58
+# 2026-12-20T01:34:19Z check: state=STALE bad_streak=1 good_streak=0 alert=OK pending=16 oldest_wait_s=47.8 stored_since_last=0 slowest_s=n/a last_batch=58
+# 2026-12-20T01:34:49Z check: state=STALE bad_streak=2 good_streak=0 alert=FIRING pending=2 oldest_wait_s=5.6 stored_since_last=24 slowest_s=71.6 last_batch=60
+# 2026-12-20T01:34:49Z SENT FIRING to oncall-data@kloudkart.example: [FIRING] Shopper scoreboard is behind: data more than 30 s late (ckill_v1)
+# 2026-12-20T01:35:19Z check: state=FRESH bad_streak=0 good_streak=1 alert=FIRING pending=3 oldest_wait_s=8.6 stored_since_last=9 slowest_s=10.4 last_batch=66
+# 2026-12-20T01:35:49Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=1 oldest_wait_s=2.5 stored_since_last=12 slowest_s=9.9 last_batch=73
+# 2026-12-20T01:35:49Z SENT CLEARED to oncall-data@kloudkart.example: [CLEARED] Shopper scoreboard is up to date again after 1 min 30 s (ckill_v1)
+# 2026-12-20T01:36:19Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=1 oldest_wait_s=2.4 stored_since_last=10 slowest_s=7.5 last_batch=79
+# 2026-12-20T01:36:49Z check: state=FRESH bad_streak=0 good_streak=4 alert=OK pending=1 oldest_wait_s=2.3 stored_since_last=10 slowest_s=7.3 last_batch=85
+# 2026-12-20T01:37:19Z check: state=FRESH bad_streak=0 good_streak=5 alert=OK pending=3 oldest_wait_s=8.2 stored_since_last=8 slowest_s=10.5 last_batch=90
+# 2026-12-20T01:37:49Z check: state=FRESH bad_streak=0 good_streak=6 alert=OK pending=2 oldest_wait_s=5.1 stored_since_last=11 slowest_s=10.3 last_batch=96
+# 2026-12-20T01:38:19Z check: state=FRESH bad_streak=0 good_streak=7 alert=OK pending=1 oldest_wait_s=2.0 stored_since_last=11 slowest_s=13.0 last_batch=101
+# 2026-12-20T01:38:49Z check: state=FRESH bad_streak=0 good_streak=8 alert=OK pending=1 oldest_wait_s=2.0 stored_since_last=10 slowest_s=6.7 last_batch=107
+# 2026-12-20T01:39:19Z check: state=FRESH bad_streak=0 good_streak=9 alert=OK pending=1 oldest_wait_s=1.9 stored_since_last=10 slowest_s=7.3 last_batch=113
+# 2026-12-20T01:39:49Z check: state=FRESH bad_streak=0 good_streak=10 alert=OK pending=1 oldest_wait_s=1.8 stored_since_last=10 slowest_s=6.4 last_batch=119
+# 2026-12-20T01:40:19Z check: state=FRESH bad_streak=0 good_streak=11 alert=OK pending=1 oldest_wait_s=1.7 stored_since_last=10 slowest_s=6.4 last_batch=125
+# 2026-12-20T01:40:49Z check: state=FRESH bad_streak=0 good_streak=12 alert=OK pending=1 oldest_wait_s=1.6 stored_since_last=10 slowest_s=6.4 last_batch=131
+# 2026-12-20T01:41:19Z check: state=FRESH bad_streak=0 good_streak=13 alert=OK pending=1 oldest_wait_s=1.5 stored_since_last=10 slowest_s=6.2 last_batch=137
+# 2026-12-20T01:41:49Z check: state=FRESH bad_streak=0 good_streak=14 alert=OK pending=1 oldest_wait_s=1.5 stored_since_last=10 slowest_s=6.1 last_batch=143
+# 2026-12-20T01:42:19Z check: state=FRESH bad_streak=0 good_streak=15 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=5 slowest_s=5.9 last_batch=146
+
