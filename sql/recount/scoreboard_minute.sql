@@ -1,7 +1,9 @@
--- scoreboard_minute.sql: the scoreboard recounted from events (the same logic as check R8 in
--- jobs/reconcile.py). Not a table definition and not applied by scripts/apply_sql.sh (that
--- runs sql/NN_*.sql only): it is read by jobs/ops/scoreboard_switch.py, which runs it inside
--- its own transaction with search_path set to the schema, e.g.
+-- scoreboard_minute.sql: the scoreboard recounted from events. The same query is check R8 of
+-- jobs/reconcile.py (its copy is jobs/kloudkart/recount.py, because sql/ is not mounted in the
+-- Spark container); jobs/tests/test_recount_in_sync.py checks the two are the same query.
+-- Not a table definition and not applied by scripts/apply_sql.sh (that runs sql/NN_*.sql
+-- only): it is read by jobs/ops/scoreboard_switch.py, which runs it inside its own transaction
+-- with search_path set to the schema, e.g.
 --   ./scripts/scoreboard_switch.sh verify --schema live4 --table scoreboard \
 --       --recount-sql sql/recount/scoreboard_minute.sql
 --
@@ -15,8 +17,8 @@
 --   sql/recount/<new table>.sql  the new aggregation recounted from events, used by
 --                                scoreboard_switch.sh rebuild (history for the day so far) and
 --                                verify (the switch-over proof)
-SELECT coalesce(category, '(blank)')                      AS category,
-       date_trunc('minute', event_time)                   AS minute,   -- session TIME ZONE is UTC
+SELECT coalesce(nullif(category, ''), '(blank)')          AS category,
+       date_trunc('minute', event_time, 'UTC')            AS minute,
        count(*) FILTER (WHERE event_type = 'view')        AS views,
        count(*) FILTER (WHERE event_type = 'cart_add')    AS cart_adds,
        count(*) FILTER (WHERE event_type = 'purchase')    AS purchases

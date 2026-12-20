@@ -1,0 +1,20 @@
+# supervisor Docker drill: started 2026-12-20T11:42:05Z, stream drill_docker_20261220t114204z
+# real scripts/supervise.sh; only the docker command is a stub (first on PATH)
+# settings: SUP_POLL_S=2 SUP_START_GRACE_S=1 SUP_BACKOFF_S=2 (shortened for the drill)
+# phase 1: Docker not answering (stub state down) for 20 s
+# phase 2: 2026-12-20T11:42:25Z Docker answers again, the Spark container is gone (stub state removed)
+# supervisor exited by itself: yes
+# --- logs/supervisor_drill_docker_20261220t114204z.log
+2026-12-20T11:42:05Z SUPERVISING stream=drill_docker_20261220t114204z schema=drill folder=/opt/kloudkart/landing/drill_none pid=143: check every 2 s, back-off 2 s, give up after 3 restarts within 900 s
+    | the Spark container kk05b-spark-1 is not running; start it first: ./scripts/dc.sh up -d spark (runbook section 5). Nothing started.
+2026-12-20T11:42:05Z START_FAILED stream=drill_docker_20261220t114204z (first): start_job.sh exit 4 (4 = Spark container not running); the next check decides
+2026-12-20T11:42:13Z WAIT stream=drill_docker_20261220t114204z: (container unknown) Docker did not answer, so the container state is unknown; changing nothing, looking again at the next poll
+2026-12-20T11:42:20Z WAIT stream=drill_docker_20261220t114204z: (container unknown) Docker did not answer, so the container state is unknown; changing nothing, looking again at the next poll
+2026-12-20T11:42:27Z STAND_DOWN stream=drill_docker_20261220t114204z: (container missing) the Spark container does not exist (removed, for example by ./scripts/dc.sh down): an operator took the stack down; not bringing it back
+# --- docker calls the stub answered: 21
+# --- verdict
+PASS  WAIT logged while Docker was not answering (2)
+PASS  no restart, container start or job start attempted (0)
+PASS  STAND_DOWN logged once Docker answered with the container gone (1)
+PASS  the supervisor exited by itself after STAND_DOWN
+# ended 2026-12-20T11:42:27Z: DRILL PASSED

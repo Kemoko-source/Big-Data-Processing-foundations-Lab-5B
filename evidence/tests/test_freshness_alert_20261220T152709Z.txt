@@ -1,0 +1,13 @@
+# test_freshness_alert: started 2026-12-20T15:27:31Z, schema test_unit
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+PASS  one bad check (one slow batch) never fires: got []
+PASS  bad, good, bad (flapping) never fires: got []
+PASS  two bad in a row fire once, at the 2nd: got [(2, 'FIRING')]
+PASS  clears only after 2 good in a row: got [(1, 'FIRING'), (5, 'CLEARED')]
+PASS  61 min stale: FIRING, reminders at 30 and 60 min, one CLEARED: got [(1, 'FIRING'), (61, 'REMINDER'), (121, 'REMINDER'), (123, 'CLEARED')]
+PASS  1-check dips do not clear and re-fire (no spam): got [(1, 'FIRING')]
+PASS  incident start is the first bad check, not the firing one: got [True]
+PASS  second incident after clearing fires again: got [(1, 'FIRING'), (3, 'CLEARED'), (5, 'FIRING')]
+# 8/8 passed
+# ALL PASSED
+# test_freshness_alert: ended 2026-12-20T15:27:34Z

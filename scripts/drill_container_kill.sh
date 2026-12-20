@@ -9,15 +9,15 @@
 # it saw, the kill time, and afterwards the ledger's last batch and the job sessions left.
 #   ./scripts/drill_container_kill.sh rehearsal rehearsal_v1
 set -euo pipefail
-export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 if [ $# -lt 2 ]; then
     echo "usage: ./scripts/drill_container_kill.sh <schema> <stream> [timeout_s]" >&2
     exit 2
 fi
 schema="$1" stream="$2" timeout="${3:-300}"
-container="${KK05B_PROJECT:-kk05b}-spark-1"
-case "$schema" in *[!a-z0-9_]*) echo "schema must be [a-z0-9_]" >&2; exit 2;; esac
+container="$KK_SPARK_CONTAINER"
+valid_name schema "$schema"
 case "$stream" in *[!A-Za-z0-9_]*) echo "stream must be [A-Za-z0-9_]" >&2; exit 2;; esac
 ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$container")
 [ -n "$ip" ] || { echo "$container has no IP (not running?)" >&2; exit 4; }

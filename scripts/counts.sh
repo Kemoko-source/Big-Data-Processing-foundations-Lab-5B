@@ -3,7 +3,9 @@
 # purchases, revenue) and the ones it should (sources, files, batches), with the UTC time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 s="${1:?usage: ./scripts/counts.sh <schema>}"
+valid_name schema "$s"      # the schema is written into the SQL text below
 ./scripts/psql.sh -Atc "SELECT 'at=' || to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
   || ' events=' || (SELECT count(*) FROM $s.events)
   || ' purchase_events=' || (SELECT count(*) FROM $s.events WHERE event_type = 'purchase')

@@ -1,7 +1,7 @@
 # Refactored job, run live and compared with the previous code (20 Dec 2026)
 
 Commit 11c3160 split long functions and renamed variables across `jobs/` and moved the stage
-column list into `kloudkart/columns.py`. This run checks that the streaming job still stores
+column list into `jobs/kloudkart/columns.py`. This run checks that the streaming job still stores
 exactly what the previous code (commit 9eb947e) stored.
 
 1. The new `stream_events.py` ran live: `./scripts/start_job.sh verify_new verify_new_v1

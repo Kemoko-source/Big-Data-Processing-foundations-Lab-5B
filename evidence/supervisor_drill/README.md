@@ -23,7 +23,22 @@ Reconciled after (a) (events 10,408), after (b) (17,114) and at the end: 799 fil
 twice across 6 restarts.
 
 Files: `timeline.txt` (every step, UTC), `supervisor.log`, `alert.log`, `job.log`,
-`instructor_kill_process.txt`, `generator.log`, `final_reconcile.txt`.
+`instructor_kill_process.txt` (case (a): `jobs/ops/drill_kill.py` in the Spark container),
+`generator.log`, `final_reconcile.txt` (same run as
+`evidence/reconcile/supdrill_20261220T011349Z.txt`).
+
+The give-up path (case d) was drilled on the real stack, not only rule-tested. `supervisor.log`
+line 36 is the decision: `2026-12-20T00:51:54Z GIVE_UP stream=supdrill_v1: (container running)
+stopped again after 3 restarts within 15 min (crash loop); staying down`.
+
+`docker/drill_<UTC>.txt`: the two decisions the live drill cannot reach without stopping Docker
+Desktop for the whole machine. WAIT: Docker not answering. STAND_DOWN: Docker back, Spark
+container removed. `./scripts/drill_supervisor_docker.sh` runs the real `scripts/supervise.sh` with
+only the `docker` command replaced by a stub, so this is a **simulated** drill: no real container
+was stopped. All three runs passed: `drill_20261220T114204Z.txt`, `drill_20261220T115358Z.txt` and
+`drill_20261220T155001Z.txt` (after the START_FAILED message was corrected). In each, WAIT was logged twice, nothing was restarted, then STAND_DOWN, and the supervisor exited by
+itself. The second run is the same drill after the scripts moved their shared checks into
+`scripts/lib.sh`.
 
 Observations:
 - With the supervisor, the time a crash costs is set by the restart (about 25 s) plus the cold

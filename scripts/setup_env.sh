@@ -5,20 +5,23 @@
 # the landing and checkpoint folders on Docker volumes (ADR-004: on the Windows bind mount,
 # finding new files took seconds per batch).
 # Does nothing if .env already exists. The password is never printed.
+# Exit code: 0 created (or already there), 2 usage, 5 no host Python.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 
 cohort="${1:-}"
 if [ -z "$cohort" ]; then
     echo "usage: ./scripts/setup_env.sh <cohort name exactly as given>" >&2
-    exit 1
+    exit 2
 fi
 if [ -f .env ]; then
     echo ".env already exists; left unchanged."
     exit 0
 fi
 
-pw=$(python -c "import secrets; print(secrets.token_hex(24))")
+py="$(find_python)" || { echo "no Python ${KK_MIN_PY}+ on the host (tried python3, python, py)" >&2; exit 5; }
+pw=$("$py" -c "import secrets; print(secrets.token_hex(24))")
 umask 077
 # The provided file has CRLF line endings: strip them so no value ends in \r.
 sed -e 's/\r$//' \

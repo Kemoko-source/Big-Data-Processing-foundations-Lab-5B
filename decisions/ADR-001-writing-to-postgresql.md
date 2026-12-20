@@ -32,8 +32,8 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
 
 | measure | value | evidence |
 |---|---|---|
-| Tests of every quarantine reason, the re-upload and reconciliation | 37 PASS, `# ALL PASSED` | `evidence/tests/test_pipeline.txt` |
-| Run 4, today's volume (both folders on Docker volumes): `addBatch` (read, clean and write) median / p95 per 5-minute slice | 893 / 2,373 ms (0-5 min) to 742 / 1,057 ms (15-20 min) | `evidence/live4/latency_summary_live4_v1.txt` |
+| Tests of every quarantine reason, the re-upload, a committed batch run again, and reconciliation | 39 PASS, `# ALL PASSED` (37 on 17 Dec; two checks added on 20 Dec) | `evidence/tests/test_pipeline_20261220T155145Z.txt` |
+| Run 4, today's volume (both folders on Docker volumes): `addBatch` (read, clean and write) median / p95 per 5-minute slice | 893 / 2,373 ms (0-5 min) to 742 / 1,016 ms (15-20 min) | `evidence/live4/latency_summary_live4_v1.txt` |
 | Load test: PostgreSQL CPU mean, x1 to r2500 | 2 % to 21 % of one core | `evidence/load/results.md` |
 | Load test: PostgreSQL CPU p95, all valid steps | 10 % (x1) to 101 % (r5000) | same |
 | Every valid load step from x1 to r5000 reconciled | yes | `evidence/load/<step>/reconcile.txt` |
@@ -132,10 +132,13 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
 - **A batch Spark runs twice after a restart:** yes, in two cases. A batch rolled back and run
   again is proven: the runbook test (batch 0 stopped mid-write, run again, stored once) and the
   drill 1 rehearsal (batch 21). A batch whose database commit happened but whose `commits/N`
-  did not has not occurred in any run or test: that the ledger check skips it rests on the code
-  (`is_committed` in `stream_events.py`), and if it did not, `ON CONFLICT DO NOTHING` [S3] and a
-  scoreboard raised only from the rows `RETURNING` gives back as inserted [S3] would still add
-  nothing.
+  did not is tested (20 Dec): the test runs batch 0 again, after its commit, through the same
+  function the job's `foreachBatch` calls (`handle_batch` in `jobs/kloudkart/batch.py`). It is
+  skipped and the skip is logged, and events, sources, ledger and scoreboard are unchanged
+  (`evidence/tests/test_pipeline_20261220T155145Z.txt`, the two "re-run of committed batch 0"
+  checks). It has not happened in a live run. Even if the ledger check failed,
+  `ON CONFLICT DO NOTHING` [S3] and a scoreboard raised only from the rows `RETURNING` gives back
+  as inserted [S3] would still add nothing.
 - **A lost checkpoint:** yes, by refusing the old stream name and re-reading under a new one:
   459 files re-read stored 0 new events and changed no scoreboard count, and the reconcile
   passed (`evidence/reconcile/test_ops_20261217T135949Z.txt`). The cost is time: the job is
@@ -144,8 +147,10 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
   nothing partial is stored; the query stops and the job exits. The supervisor (ADR-006)
   restarts it up to 3 times, then gives up; the alert brings the on-call engineer, who restarts
   the job once the database answers (runbook sections 4, 5 and 11), and the batch in flight
-  runs again. Not yet tested with a real database
-  outage.
+  runs again. Drilled on 20 Dec with the database container stopped for 120 s during a supervised
+  run (`evidence/drill_db_outage/`, Spark 2 CPU / 4 GB): the batch in flight was rolled back and
+  stored once after the restart, the alert fired and cleared, and the run reconciled. The
+  database came back in time for the supervisor's third restart, so no person was needed.
 
 ## Sources
 

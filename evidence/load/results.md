@@ -5,7 +5,7 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | step | rate asked (ev/s) | flash | achieved (ev/s) | files | rows | median s | p95 s | p99 s | max s | max s after 1st min | files > 30 s | catch-up s | Spark CPU % mean / p95 / max | PostgreSQL CPU % mean / p95 / max | Spark mem max | triggers > 5 s | reconciled | flags |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | x2 | 53 | no | 53 | 203 | 15,940 | 4.0 | 6.5 | 9.6 | 11.4 | 7.1 | 0 | 1 | 35 / 171 / 191 | 2 / 11 / 14 | 1.381GiB | 1 | yes | none |
-| x3 | 79 | no | 79 | 300 | 23,766 | 4.2 | 6.6 | 11.3 | 12.6 | 7.5 | 0 | 4 | 38 / 164 / 202 | 4 / 13 / 30 | 1.368GiB | 1 | yes | none |
+| x3 | 79 | no | 79 | 300 | 23,766 | 4.2 | 6.6 | 10.4 | 12.6 | 7.5 | 0 | 4 | 38 / 164 / 202 | 4 / 13 / 30 | 1.368GiB | 1 | yes | none |
 | x3flash_r2 | 158 | yes | 158 | 272 | 47,410 | 5.7 | 10.1 | 19.4 | 21.8 | 10.5 | 0 | 6 | 83 / 186 / 201 | 9 / 30 / 98 | 1.27GiB | 3 | yes | none |
 | r400 | 400 | no | 400 | 1,488 | 120,080 | 6.3 | 18.9 | 28.1 | 30.8 | 9.1 | 5 | 6 | 100 / 197 / 209 | 9 / 33 / 70 | 1.532GiB | 4 | yes | none |
 | r1000 | 1000 | no | 1,000 | 3,716 | 300,027 | 19.8 | 43.4 | 48.3 | 51.4 | 41.0 | 911 | 12 | 150 / 199 / 204 | 21 / 93 / 103 | 1.493GiB | 23 | yes | p99 over 30 s |
@@ -17,10 +17,10 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | r10000 | 10000 | no | 10,000 | 37,163 | 3,000,072 | 265.1 | 307.2 | 310.9 | 311.9 | 275.5 | 11368 | 603 | 141 / 198 / 205 | 21 / 100 / 109 | 2.306GiB | 3 | NO | p99 over 30 s; did not catch up in 600 s; host CPU mean 46 % of 8 threads, VM load mean 2.2 |
 | x1 | 26 | no | 26 | 99 | 7,805 | 4.3 | 8.9 | 18.1 | 18.1 | 7.7 | 0 | 0 | 39 / 185 / 200 | 3 / 10 / 37 | 1.097GiB | 1 | yes | none |
 | p5_x1 | 26 | no | 26 | 99 | 7,805 | 2.8 | 5.4 | 5.5 | 5.5 | 5.5 | 0 | 1 | 1 / 5 / 20 | 2 / 7 / 9 | 123.9MiB | 0 | yes | host CPU mean 20 % of 8 threads, VM load mean 0.3 |
-| p5_x3 | 79 | no | 79 | 300 | 23,766 | 2.9 | 5.3 | 5.4 | 5.5 | 5.5 | 0 | 3 | 1 / 6 / 7 | 3 / 9 / 33 | 170.9MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
+| p5_x3 | 79 | no | 79 | 300 | 23,766 | 2.9 | 5.2 | 5.4 | 5.5 | 5.5 | 0 | 3 | 1 / 6 / 7 | 3 / 9 / 33 | 170.9MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
 | p5_x3flash | 158 | yes | 158 | 272 | 47,410 | 3.1 | 5.3 | 5.5 | 5.5 | 5.5 | 0 | 4 | 2 / 8 / 28 | 3 / 10 / 54 | 171.8MiB | 0 | yes | host CPU mean 21 % of 8 threads, VM load mean 0.3 |
 | p5_r400 | 400 | no | 400 | 1,488 | 120,080 | 3.0 | 5.2 | 5.4 | 5.5 | 5.5 | 0 | 4 | 3 / 14 / 36 | 4 / 13 / 40 | 175.8MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
-| p60_x1 | 26 | no | nan | 0 | 0 | 30.3 | 57.8 | 60.8 | 60.8 | 60.8 | 50 | 53 | 1 / 6 / 24 | 3 / 14 / 19 | 176.4MiB | 0 | yes | p99 over 30 s; host CPU mean 53 % of 8 threads, VM load mean 0.5; generator log lost (load_step.sh edited mid-run): achieved and files/rows not recorded, 99 files landed per probe.csv, see meta.txt |
+| p60_x1 | 26 | no | n/a | n/a | n/a | 30.3 | 57.8 | 60.8 | 60.8 | 60.8 | 50 | 53 | 1 / 6 / 24 | 3 / 14 / 19 | 176.4MiB | 0 | yes | p99 over 30 s; generator.log has no 'written' line: achieved, files and rows not recorded (99 files landed per probe.csv; see meta.txt); host CPU mean 53 % of 8 threads, VM load mean 0.5 |
 | p5_r1000_b | 1000 | no | 1,000 | 3,716 | 300,027 | 4.4 | 6.7 | 7.5 | 8.5 | 7.7 | 0 | 7 | 18 / 70 / 78 | 21 / 81 / 117 | 177.2MiB | 0 | yes | host CPU mean 73 % of 8 threads, VM load mean 0.4 |
 | p5_r2500 | 2500 | no | 2,500 | 9,266 | 750,044 | 6.4 | 8.8 | 9.5 | 9.9 | 9.9 | 0 | 7 | 34 / 103 / 110 | 42 / 114 / 144 | 182.1MiB | 0 | yes | host CPU mean 76 % of 8 threads, VM load mean 1.4 |
 | p5_r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 106.6 | 242.0 | 254.1 | 257.1 | 257.1 | 15701 | 184 | 59 / 111 / 116 | 60 / 145 / 192 | 186.3MiB | 0 | yes | p99 over 30 s; host CPU mean 83 % of 8 threads, VM load mean 1.6 |

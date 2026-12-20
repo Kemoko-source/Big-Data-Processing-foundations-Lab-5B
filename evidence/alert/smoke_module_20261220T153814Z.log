@@ -1,0 +1,4 @@
+# 2026-12-20 smoke test: ./scripts/start_alert.sh test_job_r20 test_job_r20_v1 /opt/kloudkart/landing_host --interval 5 --checks 2 (the alert now starts as a module, python3 -m ops.freshness_alert). Short interval for the smoke test only; the chosen setting is 30 s. The alert exited by itself after 2 checks.
+# 2026-12-20T15:38:14Z freshness alert started: schema=test_job_r20 stream=test_job_r20_v1 folder=/opt/kloudkart/landing_host threshold=30s interval=5s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+# 2026-12-20T15:38:14Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=0
+# 2026-12-20T15:38:19Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=0 oldest_wait_s=0.0 stored_since_last=0 slowest_s=n/a last_batch=0

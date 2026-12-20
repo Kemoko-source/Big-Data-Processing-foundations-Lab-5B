@@ -1,26 +1,24 @@
 """Normalising the feed's values, with built-in functions only (no UDFs).
 
 Each function maps a raw text column to a clean value, or to NULL when the value cannot be
-read; it never fills in a plausible default. The rules follow data_findings.md. Business
-decisions still open are marked as such and kept reversible.
+read; it never fills in a plausible default. The rules follow data_findings.md.
+The one rule that waits on the client, 'checkout' counted as a purchase, is bounded in
+data_findings.md finding 3 ("What the pipeline does") and in feed_contract.EVENT_TYPES: if
+Finance says no, that one entry is deleted and the tables recounted from event_sources.
+A plain-Python copy of every function is in plain_rules.py (for the poller).
 """
 from pyspark.sql import Column
 from pyspark.sql import functions as F
 
-# Event-type spellings (finding 3): letters only, lower case -> canonical type.
-# 'checkout' counts as a purchase: the team's decision on D11b's evidence (checkout and
-# purchase never share a session and product), an assumption Finance must confirm. The raw
-# spelling is kept in the tables, so the mapping can be reversed.
-EVENT_TYPES = {
-    "view": "view", "pageview": "view", "productview": "view",
-    "addtocart": "cart_add", "cartadd": "cart_add",
-    "purchase": "purchase", "checkout": "purchase",
-}
+from kloudkart.feed_contract import EVENT_TYPES
+
+# ISO date and time, 'T' or a space between, optional fraction and zone (Z, +hh:mm, +hhmm).
+ISO_TIME = r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$"
 
 
 def event_type(c: Column) -> Column:
     """Canonical type, or NULL for a spelling not in EVENT_TYPES."""
-    mapping = F.create_map(*[F.lit(x) for kv in EVENT_TYPES.items() for x in kv])
+    mapping = F.create_map(*[F.lit(part) for pair in EVENT_TYPES.items() for part in pair])
     return F.try_element_at(mapping, F.lower(F.regexp_replace(c, "[^A-Za-z]", "")))
 
 
@@ -32,8 +30,7 @@ def event_time_utc(c: Column) -> Column:
     return (F.when(trimmed.rlike(r"^\d{13}$"), F.timestamp_millis(trimmed.try_cast("bigint")))
             .when(trimmed.rlike(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$"),
                   F.try_to_timestamp(trimmed, F.lit("dd/MM/yyyy HH:mm")))
-            .when(trimmed.rlike(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$"),
-                  trimmed.try_cast("timestamp")))
+            .when(trimmed.rlike(ISO_TIME), trimmed.try_cast("timestamp")))
 
 
 def category(c: Column) -> Column:

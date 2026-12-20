@@ -41,7 +41,7 @@ Proved by running it:
 | test | result | evidence |
 |---|---|---|
 | Re-upload during live run 1 (199 files, byte-identical to their originals; Spark 2 CPU / 4 GB, landing and checkpoints on the Windows bind mount) | events 30,887 before and after; purchases 867 and GHS 1,893,949.02 before and after; scoreboard views 25,973, cart adds 4,047, purchases 867, cells 294, unchanged; `event_sources` 31,129 to 46,843 | `evidence/replay_live/counts.txt` |
-| Test suite: re-upload, scoreboard unchanged, every copy recorded | PASS (37 checks, all passed) | `evidence/tests/test_pipeline.txt` |
+| Test suite: re-upload, scoreboard unchanged, every copy recorded | PASS (39 checks, all passed; 37 on 17 Dec) | `evidence/tests/test_pipeline_20261220T155145Z.txt` |
 | Spark job and plain-Python poller on the same 459 dev files | same rows in every table, scoreboard recount included | `evidence/simpler/compare_engines_dev_feed.txt` |
 
 Residual risk stated in `data_findings.md`: two genuine identical views in the same second would
@@ -101,7 +101,8 @@ time was changed (the test run's copies) is not collapsed by any key that includ
   its originals, the replay test (key-checked only, D14) 59 to 69 minutes after, and genuine
   rows arrive up to about 30 hours late. Without a watermark, Spark keeps every key seen as
   state [S1]. Holding 30 hours of keys in a 4 GB container is a memory
-  risk I have not measured. The seen keys and the counts would live in the checkpoint, so a
+  risk. This alternative was not built, so it was not measured; it would be measured before
+  being adopted. The seen keys and the counts would live in the checkpoint, so a
   lost checkpoint or the drill 2 change would lose the record of what was already counted.
 
 ### Alternative E: rebuild the scoreboard from `events` each time

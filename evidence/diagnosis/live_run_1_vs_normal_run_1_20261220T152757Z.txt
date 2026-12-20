@@ -1,0 +1,7 @@
+# cd jobs && python -m diagnosis.same_lines ../landing 63 461 ../landing/live 2 400   (Python 3.15.2, host, standard library only; started 2026-12-20T15:27:59Z)
+A ../landing files 63-461: 399 files, 31538 data lines
+B ../landing/live files 2-400: 399 files, 31538 data lines
+lines in A not in B: 0
+lines in B not in A: 0
+RESULT: same lines apart from event_time
+# exit 0

@@ -1,5 +1,6 @@
 """cross_run.py [folder] --runs label:min-max[,label:min-max...]: read-only check across
-generator runs that share one landing folder, for data_findings.md (check D13).
+generator runs that share one landing folder, for data_findings.md (check D13). The folder
+defaults to LANDING_DIR; one of them must be set.
 
     ./scripts/cross_run.sh <label> [folder] --runs dev:2-61,run1:63-461
 
@@ -9,34 +10,36 @@ again with new times. This check counts how much of each run reappears in a late
 event_ids shared, whether only event_time differs, the sequence and time shift between the
 two copies, and what that is in scoreboard terms (event types) and in purchase value.
 
-Every file is read as text lines and parsed with from_csv, as in diagnose.py. Nothing is
-written anywhere: the output is this script's stdout. Run it while the generator is stopped.
+Every file is read as text lines and parsed with from_csv, as in diagnose.py; blank and
+header lines are skipped by the job's own rule (kloudkart.feed), and D13e values prices with
+the job's own normalise.price and quantities as the job reads them. Nothing is written
+anywhere: the output is this script's stdout. Run it while the generator is stopped.
 """
 import argparse
-import os
 import sys
 
 from pyspark.sql import functions as F
 
+from diagnosis.report import landing_folder, say, seq_range, show
+from kloudkart import normalise
 from kloudkart.contract import FILE_GLOB, FILE_NAME_PATTERN, HEADER, LINE_SCHEMA, PARSE_DDL
+from kloudkart.feed import is_blank_line, is_header_line
+from kloudkart.feed_contract import KEY_SEPARATOR, NULL_MARK
 from kloudkart.session import spark_session
 
-SHOW_ROWS = 60
-
-
-def show(code: str, title: str, df, n: int = SHOW_ROWS) -> None:
-    print(f"\n## {code} {title}", flush=True)
-    df.show(n, truncate=False)
-    sys.stdout.flush()
+PLAIN_TIME_FORMAT = "yyyy-MM-dd HH:mm:ss"   # the shape D13d compares (both copies written so)
+SHIFT_EXAMPLES = 20                         # sequence shifts shown in D13c
 
 
 def parse_runs(text: str):
-    """'dev:2-61,run1:63-461' -> [('dev', 2, 61), ('run1', 63, 461)]"""
+    """argparse type: 'dev:2-61,run1:63-461' -> [('dev', 2, 61), ('run1', 63, 461)]"""
     runs = []
     for part in text.split(","):
-        label, seq_range = part.split(":")
-        first_seq, last_seq = seq_range.split("-")
-        runs.append((label.strip(), int(first_seq), int(last_seq)))
+        label, separator, seq_text = part.partition(":")
+        if not separator or not label.strip():
+            raise argparse.ArgumentTypeError(f"'{part}' is not label:min-max, e.g. run1:63-461")
+        first_seq, last_seq = seq_range(seq_text)
+        runs.append((label.strip(), first_seq, last_seq))
     return runs
 
 
@@ -51,7 +54,7 @@ def read_rows(spark, folder, runs):
 
     return (spark.read.schema(LINE_SCHEMA).text(f"{folder}/{FILE_GLOB}")
             .select("value", F.col("_metadata.file_name").alias("file_name"))
-            .filter(~F.col("value").startswith("event_id,") & (F.trim("value") != ""))
+            .filter(~is_header_line(F.col("value")) & ~is_blank_line(F.col("value")))
             .withColumn("seq", seq)
             .withColumn("run", run)
             .withColumn("run_order", order)
@@ -77,7 +80,8 @@ def check_run_sizes(rows) -> None:
 def check_shared_events(rows) -> None:
     """D13b-e: rows of a later run whose event_id an earlier run already has."""
     no_time = [field for field in HEADER if field not in ("event_id", "event_time")]
-    content = F.concat_ws("\u0001", *[F.coalesce(F.col(field), F.lit("<null>")) for field in no_time])
+    content = F.concat_ws(KEY_SEPARATOR, *[F.coalesce(F.col(field), F.lit(NULL_MARK))
+                                           for field in no_time])
     earlier_side = rows.filter(F.col("event_id").isNotNull()).select(
         F.col("run").alias("run_a"), F.col("run_order").alias("order_a"),
         F.col("seq").alias("seq_a"), "event_id",
@@ -120,12 +124,12 @@ def check_shared_events(rows) -> None:
 
     show("D13c", "Sequence shift between the two copies (a single value = the run restarted)",
          pairs.groupBy("run_a", "run_b", "seq_shift").count()
-         .orderBy("run_a", "run_b", F.desc("count")), 20)
+         .orderBy("run_a", "run_b", F.desc("count")), SHIFT_EXAMPLES)
 
-    plain = "yyyy-MM-dd HH:mm:ss"
-    shift_s = (F.unix_timestamp(F.try_to_timestamp("time_b", F.lit(plain)))
-               - F.unix_timestamp(F.try_to_timestamp("time_a", F.lit(plain))))
-    show("D13d", "event_time shift between the copies, seconds (both written yyyy-MM-dd HH:mm:ss)",
+    shift_s = (F.unix_timestamp(F.try_to_timestamp("time_b", F.lit(PLAIN_TIME_FORMAT)))
+               - F.unix_timestamp(F.try_to_timestamp("time_a", F.lit(PLAIN_TIME_FORMAT))))
+    show("D13d", f"event_time shift between the copies, seconds (both written "
+         f"{PLAIN_TIME_FORMAT})",
          pairs.withColumn("shift_s", shift_s).filter(F.col("shift_s").isNotNull())
          .groupBy("run_a", "run_b")
          .agg(F.count("*").alias("pairs"), F.min("shift_s").alias("min"),
@@ -135,8 +139,8 @@ def check_shared_events(rows) -> None:
     show("D13e", "Shared rows in the later run by event type (what a scoreboard would "
          "count twice), with quantity and value by currency; rows counted once each",
          later_same
-         .withColumn("qty", F.expr("try_cast(qty_b AS INT)"))
-         .withColumn("price", F.expr("try_cast(replace(price_b, ',', '') AS DECIMAL(18,2))"))
+         .withColumn("qty", F.trim(F.col("qty_b")).try_cast("int"))     # as the job reads it
+         .withColumn("price", normalise.price(F.col("price_b")))            # the job's rule
          .groupBy("run_b", "type_key", "currency_b")
          .agg(F.count("*").alias("rows"), F.sum("qty").alias("quantity"),
               F.round(F.sum(F.col("qty") * F.col("price")), 2).alias("value"))
@@ -144,19 +148,21 @@ def check_shared_events(rows) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("folder", nargs="?", default=os.environ.get("LANDING_DIR"))
-    parser.add_argument("--runs", required=True,
+    parser = argparse.ArgumentParser(description="Events shared between generator runs (D13).")
+    parser.add_argument("folder", nargs="?", help="feed folder (default: LANDING_DIR)")
+    parser.add_argument("--runs", required=True, type=parse_runs,
                         help="label:min_seq-max_seq, comma-separated, oldest run first")
     args = parser.parse_args()
-    runs = parse_runs(args.runs)
+    folder = landing_folder(args.folder)
     spark = spark_session("kloudkart-cross-run")
-    print(f"# cross_run.py on {args.folder}/{FILE_GLOB}, runs {runs}", flush=True)
-    rows = read_rows(spark, args.folder, runs)
-    check_run_sizes(rows)
-    check_shared_events(rows)
-    print("\n# cross_run.py done", flush=True)
-    spark.stop()
+    try:
+        say(f"# cross_run.py on {folder}/{FILE_GLOB}, runs {args.runs}")
+        rows = read_rows(spark, folder, args.runs)
+        check_run_sizes(rows)
+        check_shared_events(rows)
+        say("\n# cross_run.py done")
+    finally:
+        spark.stop()
     return 0
 
 

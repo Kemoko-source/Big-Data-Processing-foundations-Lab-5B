@@ -3,10 +3,12 @@ streaming job of its stream not running. Pure rules, no I/O: decide() takes what
 supervisor observed and returns one Decision. Kept apart so it can be tested with a fake clock
 and no Docker (jobs/tests/test_supervisor_rules.py), like freshness_alert.py's Alerter.
 
-Plain Python 3.8+, standard library only: it runs on the host (Windows, Linux or Mac), not in
-the Spark container, because the supervisor must still decide when that container is down.
+Plain Python 3.10+ (tested with 3.10.12 in the Spark container, 3.14 and 3.15 on the host),
+standard library only, and run as a script (scripts/supervise.sh), so it imports nothing from
+the repository. It runs on the host (Windows, Linux or Mac), not in the Spark container,
+because the supervisor must still decide when that container is down.
 
-    python jobs/ops/supervisor_rules.py decide --now 1766232000 --since 1766231000 \
+    python jobs/ops/supervisor_rules.py decide --now 1797768000 --since 1797767000 \
         --container running [--stop-requested-at EPOCH] [--restarts "EPOCH EPOCH"] \
         [--backoff 10] [--max-restarts 3] [--window 900]
 
@@ -37,8 +39,9 @@ DEFAULT_WINDOW_S = 900
 CONTAINER_STATES = ("running", "stopped", "missing", "unknown")
 
 
-def utc(t: float) -> str:
-    return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def utc_stamp_of_epoch(seconds: float) -> str:
+    """Epoch seconds as 2026-12-20T12:00:00Z."""
+    return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class Decision(NamedTuple):
@@ -63,8 +66,8 @@ def decide(now: float, supervised_since: float, container: str,
     if container not in CONTAINER_STATES:
         raise ValueError(f"container must be one of {CONTAINER_STATES}, got {container!r}")
     if stop_requested_at is not None and stop_requested_at >= supervised_since:
-        return Decision("STOP", 0, "an operator asked to stop this stream "
-                        f"(stop request at {utc(stop_requested_at)}); not restarting")
+        return Decision("STOP", 0, "an operator asked to stop this stream (stop request at "
+                        f"{utc_stamp_of_epoch(stop_requested_at)}); not restarting")
     if container == "unknown":
         return Decision("WAIT", 0, "Docker did not answer, so the container state is unknown; "
                         "changing nothing, looking again at the next poll")

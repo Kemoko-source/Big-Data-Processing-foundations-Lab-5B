@@ -1,0 +1,23 @@
+ Container kk05b-alert-dbdown-20261220t153937z-v1 Creating 
+ Container kk05b-alert-dbdown-20261220t153937z-v1 Created 
+# 2026-12-20T15:39:50Z freshness alert started: schema=dbdown_20261220t153937z stream=dbdown_20261220t153937z_v1 folder=/opt/kloudkart/landing/dbdown_20261220t153937z threshold=30s interval=30s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+# 2026-12-20T15:39:50Z check: state=UNKNOWN bad_streak=1 good_streak=0 alert=OK error=FileNotFoundError: [Errno 2] No such file or directory: '/opt/kloudkart/landing/dbdown_20261220t153937z'
+# 2026-12-20T15:40:20Z check: state=FRESH bad_streak=0 good_streak=1 alert=OK pending=1 oldest_wait_s=2.3 stored_since_last=8 slowest_s=15.8 last_batch=2
+# 2026-12-20T15:40:50Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=1 oldest_wait_s=2.4 stored_since_last=9 slowest_s=5.5 last_batch=8
+# 2026-12-20T15:41:20Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=2 oldest_wait_s=4.5 stored_since_last=10 slowest_s=5.6 last_batch=14
+# 2026-12-20T15:41:50Z check: state=UNKNOWN bad_streak=1 good_streak=0 alert=OK error=OperationalError: failed to resolve host None: [Errno -5] No address associated with hostname
+# 2026-12-20T15:42:20Z check: state=UNKNOWN bad_streak=2 good_streak=0 alert=FIRING error=OperationalError: failed to resolve host None: [Errno -5] No address associated with hostname
+# 2026-12-20T15:42:24Z SENT FIRING to oncall-data@kloudkart.example: [FIRING] Shopper scoreboard is behind: data more than 30 s late (dbdown_20261220t153937z_v1)
+# 2026-12-20T15:42:50Z check: state=UNKNOWN bad_streak=3 good_streak=0 alert=FIRING error=OperationalError: failed to resolve host None: [Errno -5] No address associated with hostname
+# 2026-12-20T15:43:20Z check: state=UNKNOWN bad_streak=4 good_streak=0 alert=FIRING error=OperationalError: failed to resolve host None: [Errno -5] No address associated with hostname
+# 2026-12-20T15:43:50Z check: state=STALE bad_streak=5 good_streak=0 alert=FIRING pending=50 oldest_wait_s=147.5 stored_since_last=2 slowest_s=5.6 last_batch=15
+# 2026-12-20T15:44:20Z check: state=STALE bad_streak=6 good_streak=0 alert=FIRING pending=2 oldest_wait_s=4.8 stored_since_last=57 slowest_s=150.5 last_batch=22
+# 2026-12-20T15:44:50Z check: state=FRESH bad_streak=0 good_streak=1 alert=FIRING pending=2 oldest_wait_s=3.0 stored_since_last=11 slowest_s=5.7 last_batch=28
+# 2026-12-20T15:45:20Z check: state=FRESH bad_streak=0 good_streak=2 alert=OK pending=3 oldest_wait_s=5.0 stored_since_last=8 slowest_s=5.3 last_batch=34
+# 2026-12-20T15:45:20Z SENT CLEARED to oncall-data@kloudkart.example: [CLEARED] Shopper scoreboard is up to date again after 3 min 30 s (dbdown_20261220t153937z_v1)
+# 2026-12-20T15:45:50Z check: state=FRESH bad_streak=0 good_streak=3 alert=OK pending=1 oldest_wait_s=2.1 stored_since_last=11 slowest_s=5.7 last_batch=40
+# 2026-12-20T15:46:20Z check: state=FRESH bad_streak=0 good_streak=4 alert=OK pending=1 oldest_wait_s=2.6 stored_since_last=10 slowest_s=5.6 last_batch=46
+# 2026-12-20T15:46:50Z check: state=FRESH bad_streak=0 good_streak=5 alert=OK pending=2 oldest_wait_s=4.3 stored_since_last=9 slowest_s=5.2 last_batch=52
+# 2026-12-20T15:47:20Z check: state=FRESH bad_streak=0 good_streak=6 alert=OK pending=1 oldest_wait_s=3.9 stored_since_last=10 slowest_s=5.1 last_batch=58
+# 2026-12-20T15:47:50Z check: state=FRESH bad_streak=0 good_streak=7 alert=OK pending=1 oldest_wait_s=2.1 stored_since_last=11 slowest_s=5.7 last_batch=64
+

@@ -1,0 +1,31 @@
+# database outage drill: schema dbdown_20261220t153937z, stream dbdown_20261220t153937z_v1, folder /opt/kloudkart/landing/dbdown_20261220t153937z, outage 120 s
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+# other containers: kk05b-mailpit-1 
+2026-12-20T15:39:39Z 1. start the job under the supervisor
+    |   2026-12-20T15:39:40Z SUPERVISING stream=dbdown_20261220t153937z_v1 schema=dbdown_20261220t153937z folder=/opt/kloudkart/landing/dbdown_20261220t153937z pid=507: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    |   2026-12-20T15:39:45Z STARTED stream=dbdown_20261220t153937z_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+    | supervisor running for stream dbdown_20261220t153937z_v1 (log: logs/supervisor_dbdown_20261220t153937z_v1.log). Check it: ./scripts/job_status.sh dbdown_20261220t153937z dbdown_20261220t153937z_v1 /opt/kloudkart/landing/dbdown_20261220t153937z
+2026-12-20T15:39:46Z 1. start the freshness alert (check every 30 s, fire after 2, clear after 2)
+    | alert started for dbdown_20261220t153937z_v1 in container kk05b-alert-dbdown-20261220t153937z-v1; log logs/alert_dbdown_20261220t153937z_v1.log
+    | # 2026-12-20T15:39:50Z freshness alert started: schema=dbdown_20261220t153937z stream=dbdown_20261220t153937z_v1 folder=/opt/kloudkart/landing/dbdown_20261220t153937z threshold=30s interval=30s fire_after=2 clear_after=2 remind=30min mail=mailpit:1025 to=oncall-data@kloudkart.example
+    | # 2026-12-20T15:39:50Z check: state=UNKNOWN bad_streak=1 good_streak=0 alert=OK error=FileNotFoundError: [Errno 2] No such file or directory: '/opt/kloudkart/landing/dbdown_20261220t153937z'
+2026-12-20T15:39:50Z 1. start the generator: 26 ev/s for 8 minutes
+2026-12-20T15:41:24Z 2. database before the stop: running/healthy; job: process=running
+2026-12-20T15:41:24Z 2. STOP the database container: ./scripts/dc.sh stop db
+    |  Container kloudkart_analytics Stopping 
+    |  Container kloudkart_analytics Stopped 
+2026-12-20T15:41:26Z 2. database: exited/unhealthy
+2026-12-20T15:43:26Z 2. START the database container after 120 s: ./scripts/dc.sh start db
+    |  Container kloudkart_analytics Starting 
+    |  Container kloudkart_analytics Started 
+2026-12-20T15:43:34Z 2. database: running/healthy
+2026-12-20T15:44:04Z 3. the supervisor did not give up; no on-call action needed
+2026-12-20T15:47:54Z 4. generator ended (exit 0)
+2026-12-20T15:47:59Z 4. every file stored: yes; checked_at=2026-12-20T15:47:58Z state=FRESH threshold_s=30 schema=dbdown_20261220t153937z stream=dbdown_20261220t153937z_v1 files_on_disk=158 committed=158 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=39 recent_worst_landed_to_commit_s=5.7 last_batch=66 since_last_commit_s=2.7
+2026-12-20T15:47:59Z 4. alert emails sent:  1 SENT CLEARED; 1 SENT FIRING;
+    | alert for dbdown_20261220t153937z_v1 stopped (kk05b-alert-dbdown-20261220t153937z-v1)
+    | stopped stream dbdown_20261220t153937z_v1 at 2026-12-20T15:48:08Z.
+    | supervisor of stream dbdown_20261220t153937z_v1 saw the stop and exited without restarting:
+    |   2026-12-20T15:48:18Z STOP stream=dbdown_20261220t153937z_v1: (container running) an operator asked to stop this stream (stop request at 2026-12-20T15:48:05Z); not restarting
+2026-12-20T15:48:40Z 4. reconcile exit 0 (# RECONCILED)
+2026-12-20T15:48:40Z latency (job's own clock, from batch_files): files 158, landed-to-stored seconds: median 4.82, max 150.51, files over 30 s 41

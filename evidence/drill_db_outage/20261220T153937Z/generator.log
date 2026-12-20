@@ -1,0 +1,15 @@
+ Container kk05b-spark-run-ec3171ca5465 Creating 
+ Container kk05b-spark-run-ec3171ca5465 Created 
+cohort   : cohort_1
+landing  : /opt/kloudkart/landing/dbdown_20261220t153937z
+duration : 8 min, paced to ~26 events/s
+Ctrl-C to stop.
+
+  50 batches, 3992 rows, 26 events/s so far
+  100 batches, 7896 rows, 26 events/s so far
+  150 batches, 11858 rows, 26 events/s so far
+
+achieved 26 events/s against a target of 26, over 480.6s. Well short of the target means the generator itself is the bottleneck.
+
+158 file(s), 12495 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

@@ -1,0 +1,89 @@
+# cross-run check cross_run_dev_vs_run1_r2: started 2026-12-20T15:30:06Z, folder /opt/kloudkart/landing_host --runs dev:2-61,run1:63-461
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+# files in the folder (all runs): 459
+# other containers: kk05b-mailpit-1 
+# cross_run.py on /opt/kloudkart/landing_host/events_*.csv, runs [('dev', 2, 61), ('run1', 63, 461)]
+
+## D13a Data lines per run (all lines, and lines with an event_id)
++---------+----+----------+-------------+------------------+---------+--------+
+|run_order|run |data_lines|with_event_id|distinct_event_ids|first_seq|last_seq|
++---------+----+----------+-------------+------------------+---------+--------+
+|0        |dev |4718      |4718         |4680              |2        |61      |
+|1        |run1|31538     |31538        |31205             |63       |461     |
++---------+----+----------+-------------+------------------+---------+--------+
+
+
+## D13b Rows of a later run whose event_id is already in an earlier run (rows counted once each)
++-----+--------------+-------------------------+
+|run_b|rows_shared_id|rows_same_apart_from_time|
++-----+--------------+-------------------------+
+|run1 |4747          |4718                     |
++-----+--------------+-------------------------+
+
+
+## D13b2 The same, as id pairs between runs (a join: an id repeated in both runs counts more than once)
++-----+-----+-----+---------+--------------------+---------------------+
+|run_a|run_b|pairs|event_ids|same_apart_from_time|event_time_text_equal|
++-----+-----+-----+---------+--------------------+---------------------+
+|dev  |run1 |4825 |4680     |4772                |10                   |
++-----+-----+-----+---------+--------------------+---------------------+
+
+
+## D13c Sequence shift between the two copies (a single value = the run restarted)
++-----+-----+---------+-----+
+|run_a|run_b|seq_shift|count|
++-----+-----+---------+-----+
+|dev  |run1 |61       |4772 |
+|dev  |run1 |44       |3    |
+|dev  |run1 |78       |3    |
+|dev  |run1 |55       |2    |
+|dev  |run1 |53       |2    |
+|dev  |run1 |69       |2    |
+|dev  |run1 |67       |2    |
+|dev  |run1 |149      |1    |
+|dev  |run1 |104      |1    |
+|dev  |run1 |273      |1    |
+|dev  |run1 |82       |1    |
+|dev  |run1 |276      |1    |
+|dev  |run1 |83       |1    |
+|dev  |run1 |323      |1    |
+|dev  |run1 |73       |1    |
+|dev  |run1 |40       |1    |
+|dev  |run1 |152      |1    |
+|dev  |run1 |41       |1    |
+|dev  |run1 |308      |1    |
+|dev  |run1 |115      |1    |
++-----+-----+---------+-----+
+only showing top 20 rows
+
+## D13d event_time shift between the copies, seconds (both written yyyy-MM-dd HH:mm:ss)
++-----+-----+-----+----+------+----+
+|run_a|run_b|pairs|min |median|max |
++-----+-----+-----+----+------+----+
+|dev  |run1 |3827 |2842|2898  |4707|
++-----+-----+-----+----+------+----+
+
+
+## D13e Shared rows in the later run by event type (what a scoreboard would count twice), with quantity and value by currency; rows counted once each
++-----+-----------+----------+----+--------+----------+
+|run_b|type_key   |currency_b|rows|quantity|value     |
++-----+-----------+----------+----+--------+----------+
+|run1 |NULL       |NULL      |4   |NULL    |NULL      |
+|run1 |addtocart  |GHS       |455 |616     |964462.12 |
+|run1 |addtocart  |GHp       |6   |6       |1220740.00|
+|run1 |cartadd    |GHS       |126 |191     |262824.37 |
+|run1 |checkout   |GHS       |21  |24      |34176.23  |
+|run1 |pageview   |GHS       |631 |616     |921736.34 |
+|run1 |pageview   |GHp       |6   |6       |578972.00 |
+|run1 |productview|GHS       |679 |668     |1014613.35|
+|run1 |productview|GHp       |6   |6       |949646.00 |
+|run1 |purchase   |GHS       |106 |137     |258608.55 |
+|run1 |purchase   |GHp       |1   |2       |38690.00  |
+|run1 |view       |NULL      |5   |3       |659.63    |
+|run1 |view       |GHS       |2640|2615    |3855052.28|
+|run1 |view       |GHp       |32  |32      |5795097.00|
++-----+-----------+----------+----+--------+----------+
+
+
+# cross_run.py done
+# cross-run check cross_run_dev_vs_run1_r2: ended 2026-12-20T15:30:59Z, 50 s

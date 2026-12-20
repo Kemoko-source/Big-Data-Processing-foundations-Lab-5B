@@ -4,9 +4,9 @@ Spark image (like the generator), not inside the job's container, so it keeps wa
 job's container is stopped, paused or out of memory. Delivered to the Mailpit container
 (compose profile "alerts").
 
-    python3 -u /opt/kloudkart/jobs/ops/freshness_alert.py --schema shopper --stream live_v1 \
+    cd /opt/kloudkart/jobs && python3 -u -m ops.freshness_alert --schema shopper --stream live_v1 \
             --folder /opt/kloudkart/landing/live [--interval 30] [--fire-after 2] \
-            [--clear-after 2] [--remind-minutes 30] [--threshold 30]
+            [--clear-after 2] [--remind-minutes 30] [--threshold 30] [--checks N]
 
 Every --interval seconds it runs the same check as scripts/job_status.sh (jobs/ops/status.py):
 a check is BAD when a file committed since the previous check took longer than --threshold
@@ -34,15 +34,22 @@ import smtplib
 import sys
 import time
 from email.message import EmailMessage
+from typing import NamedTuple, Optional
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import status  # noqa: E402  (jobs/ops/status.py, the same check as job_status.sh)
+from kloudkart.clock import utc_now, utc_stamp
+from ops import status   # jobs/ops/status.py, the same check as job_status.sh
 
 OVERLAP_S = 5.0   # windows overlap by this much; files already counted are excluded
 
 
-def utc(t: dt.datetime) -> str:
-    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+class CheckResult(NamedTuple):
+    """One check's outcome, and where the next check starts."""
+    bad: bool                       # STALE, or the check itself failed
+    worst_s: float                  # worst landed-to-stored or waiting time seen
+    state: str                      # status.check's state, or UNKNOWN
+    facts: dict                     # for the log line and the e-mail
+    next_since: Optional[dt.datetime]
+    next_exclude: frozenset         # files this check counted
 
 
 def minutes(seconds: float) -> str:
@@ -106,13 +113,13 @@ def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
     if kind == "CLEARED":
         head = (f"The scoreboard is up to date again: new files are stored within "
                 f"{args.threshold:g} s.\n"
-                f"It was behind from {utc(since)} to {utc(now)} ({minutes(late)}); the worst "
-                f"delay seen was {worst:.0f} s.\n"
+                f"It was behind from {utc_stamp(since)} to {utc_stamp(now)} "
+                f"({minutes(late)}); the worst delay seen was {worst:.0f} s.\n"
                 f"Next: tell Nana's analyst the window above, then note the incident "
                 f"(runbook.md section 4, step 6).")
     else:
         head = (f"Shopper activity is reaching the scoreboard later than the "
-                f"{args.threshold:g} s target since {utc(since)} ({minutes(late)} ago); the "
+                f"{args.threshold:g} s target since {utc_stamp(since)} ({minutes(late)} ago); the "
                 f"worst delay so far is {worst:.0f} s.\n"
                 f"Numbers on the scoreboard are missing the most recent activity until this "
                 f"clears.\n\n"
@@ -127,8 +134,9 @@ def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
     else:
         recent_worst = last["recent_worst"]
         slowest = "n/a" if recent_worst is None else f"{recent_worst:.0f} s"
-        detail = (f"last check {utc(last['checked_at'])}: {last['pending']} file(s) waiting, oldest waiting "
-                  f"{last['oldest_pending_wait_s']:.0f} s; {last['recent_files']} file(s) "
+        detail = (f"last check {utc_stamp(last['checked_at'])}: {last['pending']} file(s) "
+                  f"waiting, oldest waiting {last['oldest_pending_wait_s']:.0f} s; "
+                  f"{last['recent_files']} file(s) "
                   f"stored since the previous check, slowest {slowest}; "
                   f"last batch {last['last_batch']}")
     rules = (f"Rules: checked every {args.interval:g} s; fires after {args.fire_after} late "
@@ -146,24 +154,26 @@ def send(msg: EmailMessage, host: str, port: int) -> None:
         smtp.send_message(msg)
 
 
-def run_check(args, since, counted):
-    """One check. Returns (bad, worst seconds, state, facts for the log and the email, the
-    next check's since and exclude)."""
+def run_check(args, since, counted) -> CheckResult:
+    """One check, as status.check (the same check as job_status.sh)."""
     try:
         result = status.check(args.schema, args.stream, args.folder, args.threshold,
                               window=args.interval, since=since, exclude=counted)
-    except Exception as exc:     # cannot check: never treat as fresh
+    except Exception as exc:     # deliberately broad: whatever stops the check (database,
+        # folder, a bug), the rows are not shown to be queryable, so the check counts as BAD
         error = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
-        return True, 0.0, "UNKNOWN", {"error": error}, since, counted
-    worst = max(result["oldest_pending_wait_s"], result["recent_worst_landed_to_commit_s"] or 0.0)
+        return CheckResult(True, 0.0, "UNKNOWN", {"error": error}, since, counted)
+    worst = max(result["oldest_pending_wait_s"],
+                result["recent_worst_landed_to_commit_s"] or 0.0)
     last = {"checked_at": result["checked_at"],
-            "pending": result["pending"], "oldest_pending_wait_s": result["oldest_pending_wait_s"],
+            "pending": result["pending"],
+            "oldest_pending_wait_s": result["oldest_pending_wait_s"],
             "recent_files": result["recent_files"],
             "recent_worst": result["recent_worst_landed_to_commit_s"],
             "last_batch": result["last_batch"]}
     next_since = result["db_now"] - dt.timedelta(seconds=OVERLAP_S)
-    return (result["state"] == "STALE", worst, result["state"], last, next_since,
-            result["recent_names"])
+    return CheckResult(result["state"] == "STALE", worst, result["state"], last, next_since,
+                       result["recent_names"])
 
 
 def describe(last: dict) -> str:
@@ -179,17 +189,17 @@ def describe(last: dict) -> str:
 
 
 def send_outbox(outbox: list, host: str, port: int, mail_to: str) -> None:
-    """Send the queued messages in order; on a failure keep it and the rest for the next check."""
+    """Send the queued messages in order; on a failure keep it and the rest for the next
+    check. Network and SMTP errors only: anything else is a bug and stops the alert loudly."""
     while outbox:
         kind, msg = outbox[0]
         try:
             send(msg, host, port)
-        except Exception as exc:
-            print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SEND FAILED {kind}: "
+        except (OSError, smtplib.SMTPException) as exc:
+            print(f"# {utc_stamp()} SEND FAILED {kind}: "
                   f"{type(exc).__name__}: {exc}; retrying at the next check", flush=True)
             return
-        print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SENT {kind} to {mail_to}: "
-              f"{msg['Subject']}", flush=True)
+        print(f"# {utc_stamp()} SENT {kind} to {mail_to}: {msg['Subject']}", flush=True)
         outbox.pop(0)
 
 
@@ -211,7 +221,7 @@ def main() -> int:
     port = int(os.environ.get("ALERT_SMTP_PORT", "1025"))
 
     alerter = Alerter(args.fire_after, args.clear_after, args.remind_minutes * 60)
-    print(f"# {utc(dt.datetime.now(dt.timezone.utc))} freshness alert started: "
+    print(f"# {utc_stamp()} freshness alert started: "
           f"schema={args.schema} stream={args.stream} folder={args.folder} "
           f"threshold={args.threshold:g}s interval={args.interval:g}s "
           f"fire_after={args.fire_after} clear_after={args.clear_after} "
@@ -219,19 +229,24 @@ def main() -> int:
     since, counted, outbox, checks_done = None, frozenset(), [], 0
     next_at = time.monotonic()
     while True:
-        now = dt.datetime.now(dt.timezone.utc)
-        bad, worst, state, last, since, counted = run_check(args, since, counted)
-        for kind, facts in alerter.step(now, bad, worst):
-            outbox.append((kind, compose(kind, facts, last, args)))
-        print(f"# {utc(now)} check: state={state} bad_streak={alerter.bad_streak} "
-              f"good_streak={alerter.good_streak} alert={'FIRING' if alerter.firing else 'OK'} "
-              f"{describe(last)}", flush=True)
+        now = utc_now()
+        checked = run_check(args, since, counted)
+        since, counted = checked.next_since, checked.next_exclude
+        for kind, facts in alerter.step(now, checked.bad, checked.worst_s):
+            outbox.append((kind, compose(kind, facts, checked.facts, args)))
+        print(f"# {utc_stamp(now)} check: state={checked.state} "
+              f"bad_streak={alerter.bad_streak} good_streak={alerter.good_streak} "
+              f"alert={'FIRING' if alerter.firing else 'OK'} {describe(checked.facts)}",
+              flush=True)
         send_outbox(outbox, host, port, args.mail_to)
         checks_done += 1
         if args.checks and checks_done >= args.checks:
             return 0
-        next_at += args.interval
+        # one check per interval; after a check that overran, start again from now rather
+        # than running the missed checks back to back
+        next_at = max(next_at + args.interval, time.monotonic())
         time.sleep(max(0.0, next_at - time.monotonic()))
+
 
 if __name__ == "__main__":
     sys.exit(main())

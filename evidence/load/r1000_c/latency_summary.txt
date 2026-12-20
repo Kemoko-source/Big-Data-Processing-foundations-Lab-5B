@@ -7,11 +7,11 @@ by 1-minute slice of landing time (probe seconds):
   minutes   0-  1: n= 756  median=  6.56  p95= 15.56  p99= 17.91  max= 18.55
   minutes   1-  2: n= 732  median=  5.18  p95=  7.42  p99=  7.60  max=  7.68
   minutes   2-  3: n= 744  median=  5.25  p95=  7.55  p99=  8.23  max=  8.74
-  minutes   3-  4: n= 740  median=  5.36  p95=  7.62  p99=  8.16  max=  8.77
+  minutes   3-  4: n= 740  median=  5.36  p95=  7.61  p99=  8.16  max=  8.77
   minutes   4-  5: n= 744  median=  5.29  p95=  7.60  p99=  7.80  max=  7.87
 
-batches with files: 60; files per batch: n=  60  median= 62.00  p95= 66.00  p99=127.00  max=127.00
-batch write time (s): n=  60  median=  1.66  p95=  2.74  p99=  8.50  max=  8.50
+batches with files: 60; files per batch: n=  60  median= 62.00  p95= 65.00  p99=127.00  max=127.00
+batch write time (s): n=  60  median=  1.66  p95=  2.56  p99=  8.50  max=  8.50
 Spark folder-listing warnings: 0 (Spark logs one when a listing takes over 2 s)
 
 trigger time by part, median / p95 ms per 1-minute slice (latestOffset = list the folder; addBatch = read, clean and write the batch; walCommit, commitOffsets = checkpoint writes):

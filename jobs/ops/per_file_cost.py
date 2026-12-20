@@ -1,23 +1,25 @@
-"""Per-file processing cost of a load step, from the job's own log (read only).
+"""per_file_cost.py <job.log A> <job.log B>: per-file processing cost of two load steps, from
+the job's own logs (read only). Standard library only. Run from the repo root:
+    python jobs/ops/per_file_cost.py evidence/load/r1000/job.log evidence/load/r1000_c/job.log
 
 For each batch with files: took (the job's read, clean and write time), and Spark's
 triggerExecution, addBatch and getBatch from the trigger line of the same batch id, each
 divided by the batch's file count. Prints totals / total files and the median per batch, and
 the ratio of the first step to the second.
-
-    python3 jobs/ops/per_file_cost.py evidence/load/<step_a>/job.log evidence/load/<step_b>/job.log
+Exit code 0; 2 when a log has no batch with files and a trigger line (nothing to compare).
 """
 import argparse
 import json
 import re
 import statistics
+import sys
 
 BATCH_LINE = re.compile(r"batch (\d+): files=(\d+).*took=([\d.]+)s")
 TRIGGER_LINE = re.compile(r"trigger (\d+): rows=\d+ durationMs=(\{.*\})")
 MEASURES = ("took", "triggerExecution", "addBatch", "getBatch")
 
 
-def read_log(path):
+def read_log(path: str):
     """batch id -> (files, took ms), and batch id -> Spark's durationMs of that trigger."""
     batches, triggers = {}, {}
     with open(path, encoding="utf-8") as log:
@@ -31,37 +33,54 @@ def read_log(path):
     return batches, triggers
 
 
-def per_file(path):
+def measure_ms(measure: str, batch: tuple, trigger: dict) -> float:
+    """Milliseconds one batch spent on <measure>: the job's own took, or a part of Spark's
+    trigger time (0 when Spark did not report that part)."""
+    if measure == "took":
+        return batch[1]
+    return trigger.get(measure, 0)
+
+
+def per_file(path: str) -> dict:
     """For each measure: (total ms / total files, median of ms / files per batch)."""
     batches, triggers = read_log(path)
-    batch_ids = [i for i in batches if i in triggers and batches[i][0] > 0]
-    files = sum(batches[i][0] for i in batch_ids)
-    ms_of = {"took": lambda i: batches[i][1],
-             "triggerExecution": lambda i: triggers[i]["triggerExecution"],
-             "addBatch": lambda i: triggers[i].get("addBatch", 0),
-             "getBatch": lambda i: triggers[i].get("getBatch", 0)}
+    batch_ids = [batch_id for batch_id in batches
+                 if batch_id in triggers and batches[batch_id][0] > 0]
+    if not batch_ids:
+        raise ValueError(f"{path}: no batch with files and a trigger line")
+    files = sum(batches[batch_id][0] for batch_id in batch_ids)
     cost = {"batches": len(batch_ids), "files": files}
-    for name in MEASURES:
-        ms = ms_of[name]
-        cost[name] = (sum(ms(i) for i in batch_ids) / files,
-                      statistics.median(ms(i) / batches[i][0] for i in batch_ids))
+    for measure in MEASURES:
+        per_batch = [(measure_ms(measure, batches[batch_id], triggers[batch_id]),
+                      batches[batch_id][0]) for batch_id in batch_ids]
+        cost[measure] = (sum(ms for ms, _ in per_batch) / files,
+                         statistics.median(ms / batch_files for ms, batch_files in per_batch))
     return cost
 
 
-def main():
+def ratio(a: float, b: float) -> str:
+    return f"{a / b:.2f}" if b else "n/a"
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(description="Per-file processing cost of two load steps")
     parser.add_argument("log_a", help="job.log of the first step (A)")
     parser.add_argument("log_b", help="job.log of the second step (B)")
     args = parser.parse_args()
-    cost_a, cost_b = per_file(args.log_a), per_file(args.log_b)
+    try:
+        cost_a, cost_b = per_file(args.log_a), per_file(args.log_b)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     print(f"A {args.log_a}: {cost_a['batches']} batches, {cost_a['files']} files")
     print(f"B {args.log_b}: {cost_b['batches']} batches, {cost_b['files']} files")
-    print(f"{'ms per file':<18} {'A total/files':>14} {'A median':>9} {'B total/files':>14} {'B median':>9} {'A/B total':>10} {'A/B median':>11}")
-    for name in MEASURES:
-        (total_a, median_a), (total_b, median_b) = cost_a[name], cost_b[name]
-        print(f"{name:<18} {total_a:>14.1f} {median_a:>9.1f} {total_b:>14.1f} {median_b:>9.1f} "
-              f"{total_a / total_b:>10.2f} {median_a / median_b:>11.2f}")
+    print(f"{'ms per file':<18} {'A total/files':>14} {'A median':>9} {'B total/files':>14} "
+          f"{'B median':>9} {'A/B total':>10} {'A/B median':>11}")
+    for measure in MEASURES:
+        (total_a, median_a), (total_b, median_b) = cost_a[measure], cost_b[measure]
+        print(f"{measure:<18} {total_a:>14.1f} {median_a:>9.1f} {total_b:>14.1f} "
+              f"{median_b:>9.1f} {ratio(total_a, total_b):>10} {ratio(median_a, median_b):>11}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

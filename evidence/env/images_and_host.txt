@@ -41,3 +41,15 @@ The build itself is unchanged: image creation time 2026-12-17T08:29:08Z (docker 
 postgresql-42.7.13.jar, spark-sql-kafka-0-10_2.13-4.1.3.jar and psycopg 3.3.6, as above.
 kk05b-spark-1 has run on this id since it was recreated at 2026-12-20T00:20:37Z; runs before then
 used sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09.
+
+## Notes added 2026-12-20 (the record above is left as recorded)
+- Line 23, "landing/ and checkpoints/ are Docker Desktop bind mounts", was true at 09:12Z on
+  17 Dec. The same day, the feed moved to the Docker volume kk05b_spark_landing (created
+  2026-12-17T15:21:14Z) and the checkpoints to kk05b_spark_checkpoints (created
+  2026-12-17T16:15:22Z). The volume creation times are in evidence/fresh_clone/real_stack_before.txt.
+  The decision is recorded in decisions/ADR-004-landing-and-checkpoint-volumes.md (dated 19 Dec,
+  after the measurements). The feed is on the volume from live run 2 onward, and the checkpoints
+  from live run 4 onward. The repo's landing/ is now mounted read-only at
+  /opt/kloudkart/landing_host.
+- The "Repo at C:\..." path on line 23 is the author's local clone. The repo works from any folder
+  (scripts/dc.sh resolves the repo root itself).

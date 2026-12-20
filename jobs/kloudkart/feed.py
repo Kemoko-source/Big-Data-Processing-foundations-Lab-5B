@@ -1,12 +1,33 @@
-"""Reading the feed: text lines first, then fields by position with Spark's CSV parser.
+"""Reading the feed with Spark: text lines first, then fields by position with Spark's CSV
+parser.
 
-Shared by the checks and (later) the streaming job, so both read the files the same way.
+Used by the streaming job (file_columns, and is_blank_line / is_header_line through
+transform.parse_lines) and by the diagnosis tools (read_lines, parse_fields, full_rows), so
+every reader decides what a blank line and a header line are by the same rule.
 """
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from kloudkart.contract import (FIELD_SPLIT_REGEX, FILE_GLOB, FILE_NAME_PATTERN, HEADER,
-                                LINE_SCHEMA, PARSE_DDL)
+                                LAST_SEQ, LINE_SCHEMA, PARSE_DDL)
+from kloudkart.feed_contract import HEADER_ID_TEST, HEADER_TIME_TEST
+
+
+def is_blank_line(value: Column) -> Column:
+    """A line of nothing but spaces (or NULL)."""
+    return F.trim(F.coalesce(value, F.lit(""))) == ""
+
+
+def is_header_line(value: Column) -> Column:
+    """Not blank, and event_id and event_time are two of its fields, in any position or case
+    (feed_contract.HEADER_ID_TEST / HEADER_TIME_TEST). A re-cased or reordered header is a
+    header too; whether it is a documented one is decided separately."""
+    return ~is_blank_line(value) & value.rlike(HEADER_ID_TEST) & value.rlike(HEADER_TIME_TEST)
+
+
+def field_count(value: Column) -> Column:
+    """Fields in the line, counting commas outside double quotes."""
+    return F.size(F.split(value, FIELD_SPLIT_REGEX))
 
 
 def file_columns(df: DataFrame) -> DataFrame:
@@ -17,27 +38,36 @@ def file_columns(df: DataFrame) -> DataFrame:
                      F.col("_metadata.file_modification_time").alias("landed_at"))
 
 
+def file_size(df: DataFrame) -> DataFrame:
+    """file_columns plus the file's size in bytes."""
+    return df.select(F.col("value"),
+                     F.col("_metadata.file_name").alias("file_name"),
+                     F.col("_metadata.file_size").alias("file_size"),
+                     F.col("_metadata.file_modification_time").alias("landed_at"))
+
+
 def read_lines(spark: SparkSession, folder: str, min_seq: int = 0,
-               max_seq: int = 999999) -> DataFrame:
+               max_seq: int = LAST_SEQ, with_size: bool = False) -> DataFrame:
     """Every line of every events_*.csv in folder (not its subfolders), with the file's name,
-    sequence number and landing time. Header and blank lines are flagged, not removed."""
+    sequence number and landing time (and size, with_size=True). A file whose name breaks the
+    pattern has no sequence number and is kept (D01b). Header and blank lines are flagged
+    by the job's own rule, not removed."""
     seq = F.regexp_extract("file_name", FILE_NAME_PATTERN, 1)
-    return (spark.read.schema(LINE_SCHEMA).text(f"{folder}/{FILE_GLOB}")
-            .select(F.col("value"),
-                    F.col("_metadata.file_name").alias("file_name"),
-                    F.col("_metadata.file_modification_time").alias("landed_at"))
+    source = spark.read.schema(LINE_SCHEMA).text(f"{folder}/{FILE_GLOB}")
+    lines = file_size(source) if with_size else file_columns(source)
+    return (lines
             .withColumn("seq", F.when(seq != "", seq.cast("int")))
             .filter(F.col("seq").isNull() | F.col("seq").between(min_seq, max_seq))
-            .withColumn("is_header", F.col("value").startswith("event_id,"))
-            .withColumn("is_blank", F.trim(F.col("value")) == "")
-            .withColumn("n_fields", F.size(F.split(F.col("value"), FIELD_SPLIT_REGEX))))
+            .withColumn("is_header", is_header_line(F.col("value")))
+            .withColumn("is_blank", is_blank_line(F.col("value")))
+            .withColumn("n_fields", field_count(F.col("value"))))
 
 
 def parse_fields(lines: DataFrame) -> DataFrame:
     """Data lines only, split into the documented columns by position (extra_* beyond 12)."""
     return (lines.filter(~F.col("is_header") & ~F.col("is_blank"))
-            .withColumn("f", F.from_csv(F.col("value"), PARSE_DDL, {"mode": "PERMISSIVE"}))
-            .select("value", "file_name", "seq", "landed_at", "n_fields", "f.*"))
+            .withColumn("fields", F.from_csv(F.col("value"), PARSE_DDL, {"mode": "PERMISSIVE"}))
+            .select("value", "file_name", "seq", "landed_at", "n_fields", "fields.*"))
 
 
 def full_rows(lines: DataFrame) -> DataFrame:

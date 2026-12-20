@@ -1,8 +1,9 @@
 """status.py: is the job keeping up? Plain Python (no Spark), run inside the Spark container
 by scripts/job_status.sh, so it answers in about a second even while the job runs.
 
-    python3 /opt/kloudkart/jobs/ops/status.py --schema shopper --stream live_v1 \
-            --folder /opt/kloudkart/landing/live [--threshold 30]
+    PYTHONPATH=/opt/kloudkart/jobs python3 /opt/kloudkart/jobs/ops/status.py \
+            --schema shopper --stream live_v1 \
+            --folder /opt/kloudkart/landing/live [--threshold 30] [--window 120]
 
 Freshness here means the brief's measure: seconds from a file landing (its modification time,
 the same time the job records as landed_at) to its rows being committed in PostgreSQL.
@@ -13,6 +14,7 @@ the same time the job records as landed_at) to its rows being committed in Postg
 Prints one key=value line. Exit code 0 = FRESH, 1 = STALE, 2 = could not check.
 Read-only: lists the folder and SELECTs from the tables. check() is the same measure as a
 function; the freshness alert (jobs/ops/freshness_alert.py) calls it.
+Needs PYTHONPATH=/opt/kloudkart/jobs (the callers set it) for kloudkart.feed_contract.
 """
 import argparse
 import datetime as dt
@@ -22,11 +24,14 @@ import sys
 import psycopg
 from psycopg import sql
 
-GLOB_PREFIX, GLOB_SUFFIX = "events_", ".csv"   # contract.FILE_GLOB, without importing Spark
+from kloudkart.feed_contract import FILE_PREFIX, FILE_SUFFIX
+
+DEFAULT_THRESHOLD_S = 30.0     # the brief's freshness target
+DEFAULT_WINDOW_S = 120.0       # recent commits looked at when no `since` is given
 
 
-def check(schema: str, stream: str, folder: str, threshold: float = 30.0,
-          window: float = 120.0, since=None, exclude=frozenset()) -> dict:
+def check(schema: str, stream: str, folder: str, threshold: float = DEFAULT_THRESHOLD_S,
+          window: float = DEFAULT_WINDOW_S, since=None, exclude=frozenset()) -> dict:
     """One freshness check. Returns the measures and state FRESH or STALE; raises if the folder
     or the database cannot be read (the caller reports that as UNKNOWN, never as FRESH).
     since: a database timestamp; when given, "recent" means files committed after it instead of
@@ -36,31 +41,37 @@ def check(schema: str, stream: str, folder: str, threshold: float = 30.0,
     check already counted: every committed file is counted by exactly one check."""
     now = dt.datetime.now(dt.timezone.utc)
     on_disk = {}
-    with os.scandir(folder) as it:
-        for e in it:
-            if e.is_file() and e.name.startswith(GLOB_PREFIX) and e.name.endswith(GLOB_SUFFIX):
-                on_disk[e.name] = dt.datetime.fromtimestamp(e.stat().st_mtime, dt.timezone.utc)
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if (entry.is_file() and entry.name.startswith(FILE_PREFIX)
+                    and entry.name.endswith(FILE_SUFFIX)):
+                on_disk[entry.name] = dt.datetime.fromtimestamp(entry.stat().st_mtime,
+                                                                dt.timezone.utc)
 
     with psycopg.connect(connect_timeout=10) as conn:
         cur = conn.cursor()
         cur.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(schema)))
-        cur.execute("SELECT file_name FROM batch_files WHERE stream_name = %s", (stream,))
-        committed = {r[0] for r in cur.fetchall()}
+        cur.execute("SELECT file_name FROM batch_files WHERE stream_name = %(stream)s",
+                    {"stream": stream})
+        committed = {row[0] for row in cur.fetchall()}
         cur.execute("""SELECT max(batch_id), max(committed_at) FROM batch_ledger
-                       WHERE stream_name = %s""", (stream,))
+                       WHERE stream_name = %(stream)s""", {"stream": stream})
         last_batch, last_commit = cur.fetchone()
         cur.execute("SELECT now()")
         db_now = cur.fetchone()[0]
         cur.execute("""SELECT file_name, extract(epoch FROM committed_at - landed_at)
-                       FROM batch_files WHERE stream_name = %s
-                         AND committed_at > coalesce(%s, now() - make_interval(secs => %s))""",
-                    (stream, since, window))
-        recent = {f: float(s) for f, s in cur.fetchall() if f not in exclude}
+                       FROM batch_files WHERE stream_name = %(stream)s
+                         AND committed_at > coalesce(%(since)s,
+                                                     now() - make_interval(secs => %(window)s))""",
+                    {"stream": stream, "since": since, "window": window})
+        recent = {name: float(seconds) for name, seconds in cur.fetchall()
+                  if name not in exclude}
     recent_files = len(recent)
     recent_worst = max(recent.values(), default=None)
 
-    pending = {f: t for f, t in on_disk.items() if f not in committed}
-    oldest_wait = max(((now - t).total_seconds() for t in pending.values()), default=0.0)
+    pending = {name: landed for name, landed in on_disk.items() if name not in committed}
+    oldest_wait = max(((now - landed).total_seconds() for landed in pending.values()),
+                      default=0.0)
     stale = oldest_wait > threshold or (recent_worst or 0.0) > threshold
     return {
         "checked_at": now, "state": "STALE" if stale else "FRESH", "threshold_s": threshold,
@@ -74,27 +85,33 @@ def check(schema: str, stream: str, folder: str, threshold: float = 30.0,
     }
 
 
-def line(r: dict) -> str:
+def seconds_or_na(value) -> str:
+    return "n/a" if value is None else f"{value:.1f}"
+
+
+def line(result: dict) -> str:
     """The check as one key=value line."""
-    def fmt(x):
-        return "n/a" if x is None else f"{x:.1f}"
-    return (f"checked_at={r['checked_at']:%Y-%m-%dT%H:%M:%SZ} state={r['state']} "
-            f"threshold_s={r['threshold_s']:g} schema={r['schema']} stream={r['stream']} "
-            f"files_on_disk={r['files_on_disk']} committed={r['committed']} "
-            f"pending={r['pending']} oldest_pending_wait_s={r['oldest_pending_wait_s']:.1f} "
-            f"recent_window_s={r['recent_window_s']:g} recent_files={r['recent_files']} "
-            f"recent_worst_landed_to_commit_s={fmt(r['recent_worst_landed_to_commit_s'])} "
-            f"last_batch={r['last_batch'] if r['last_batch'] is not None else 'n/a'} "
-            f"since_last_commit_s={fmt(r['since_last_commit_s'])}")
+    last_batch = result["last_batch"]
+    return (f"checked_at={result['checked_at']:%Y-%m-%dT%H:%M:%SZ} state={result['state']} "
+            f"threshold_s={result['threshold_s']:g} schema={result['schema']} "
+            f"stream={result['stream']} files_on_disk={result['files_on_disk']} "
+            f"committed={result['committed']} pending={result['pending']} "
+            f"oldest_pending_wait_s={result['oldest_pending_wait_s']:.1f} "
+            f"recent_window_s={result['recent_window_s']:g} "
+            f"recent_files={result['recent_files']} recent_worst_landed_to_commit_s="
+            f"{seconds_or_na(result['recent_worst_landed_to_commit_s'])} "
+            f"last_batch={last_batch if last_batch is not None else 'n/a'} "
+            f"since_last_commit_s={seconds_or_na(result['since_last_commit_s'])}")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Is the job keeping up? One key=value line.")
     parser.add_argument("--schema", required=True)
     parser.add_argument("--stream", required=True)
     parser.add_argument("--folder", required=True)
-    parser.add_argument("--threshold", type=float, default=30.0, help="seconds (the brief's 30)")
-    parser.add_argument("--window", type=float, default=120.0,
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD_S,
+                        help="seconds (the brief's 30)")
+    parser.add_argument("--window", type=float, default=DEFAULT_WINDOW_S,
                         help="seconds of recent commits to look at")
     args = parser.parse_args()
     result = check(args.schema, args.stream, args.folder, args.threshold, args.window)

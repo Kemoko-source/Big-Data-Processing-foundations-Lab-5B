@@ -7,9 +7,9 @@ files over 30 s (probe): 1
   events_000215_20261217T143605.csv probe_s=30.031 job_s=29.398
 
 by 5-minute slice of landing time (probe seconds):
-  minutes   0-  5: n= 100  median=  4.36  p95=  6.43  p99=  9.45  max=  9.45
-  minutes   5- 10: n= 100  median=  5.15  p95=  9.13  p99= 11.15  max= 11.15
-  minutes  10- 15: n= 100  median=  9.47  p95= 23.99  p99= 30.03  max= 30.03
+  minutes   0-  5: n= 100  median=  4.36  p95=  6.42  p99=  9.45  max=  9.45
+  minutes   5- 10: n= 100  median=  5.15  p95=  8.15  p99= 10.15  max= 11.15
+  minutes  10- 15: n= 100  median=  9.47  p95= 23.84  p99= 27.01  max= 30.03
   minutes  15- 20: n=  99  median= 11.14  p95= 14.23  p99= 15.15  max= 15.15
 
 batches with files: 208; files per batch: n= 208  median=  2.00  p95=  3.00  p99=  4.00  max=  6.00

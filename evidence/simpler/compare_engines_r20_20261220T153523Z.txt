@@ -1,0 +1,35 @@
+# compare_engines after the 20 Dec review fixes, started 2026-12-20T15:35:23Z. Same 459 files of the frozen dev feed (/opt/kloudkart/landing_host).
+# test_job_r20: the refactored Spark job (./scripts/start_job.sh test_job_r20 test_job_r20_v1 /opt/kloudkart/landing_host, 15:33-15:34Z).
+# test_poller_r20: the refactored poller (poller.py --once, 15:34Z). test_ops / test_poller: the 17/18 Dec code (evidence/simpler/compare_engines_dev_feed.txt).
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+
+## test_ops test_ops_v1 test_job_r20 test_job_r20_v1
+# files read by both: 459
+PASS  batch_files: test_ops 459 rows, test_job_r20 459 rows; only in test_ops 0, only in test_job_r20 0
+PASS  events: test_ops 35519 rows, test_job_r20 35519 rows; only in test_ops 0, only in test_job_r20 0
+PASS  event_sources: test_ops 35797 rows, test_job_r20 35797 rows; only in test_ops 0, only in test_job_r20 0
+PASS  quarantine: test_ops 203 rows, test_job_r20 203 rows; only in test_ops 0, only in test_job_r20 0
+PASS  scoreboard_recount: test_ops 393 rows, test_job_r20 393 rows; only in test_ops 0, only in test_job_r20 0
+# SAME ROWS
+# exit 0
+
+## test_poller test_poller_v1 test_poller_r20 test_poller_r20_v1
+# files read by both: 459
+PASS  batch_files: test_poller 459 rows, test_poller_r20 459 rows; only in test_poller 0, only in test_poller_r20 0
+PASS  events: test_poller 35519 rows, test_poller_r20 35519 rows; only in test_poller 0, only in test_poller_r20 0
+PASS  event_sources: test_poller 35797 rows, test_poller_r20 35797 rows; only in test_poller 0, only in test_poller_r20 0
+PASS  quarantine: test_poller 203 rows, test_poller_r20 203 rows; only in test_poller 0, only in test_poller_r20 0
+PASS  scoreboard_recount: test_poller 393 rows, test_poller_r20 393 rows; only in test_poller 0, only in test_poller_r20 0
+# SAME ROWS
+# exit 0
+
+## test_job_r20 test_job_r20_v1 test_poller_r20 test_poller_r20_v1
+# files read by both: 459
+PASS  batch_files: test_job_r20 459 rows, test_poller_r20 459 rows; only in test_job_r20 0, only in test_poller_r20 0
+PASS  events: test_job_r20 35519 rows, test_poller_r20 35519 rows; only in test_job_r20 0, only in test_poller_r20 0
+PASS  event_sources: test_job_r20 35797 rows, test_poller_r20 35797 rows; only in test_job_r20 0, only in test_poller_r20 0
+PASS  quarantine: test_job_r20 203 rows, test_poller_r20 203 rows; only in test_job_r20 0, only in test_poller_r20 0
+PASS  scoreboard_recount: test_job_r20 393 rows, test_poller_r20 393 rows; only in test_job_r20 0, only in test_poller_r20 0
+# SAME ROWS
+# exit 0
+# ended 2026-12-20T15:35:31Z

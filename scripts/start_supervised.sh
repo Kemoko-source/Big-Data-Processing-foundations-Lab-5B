@@ -7,12 +7,12 @@
 # If the job is already running (started with start_job.sh), the supervisor adopts it.
 # Stop both with ./scripts/stop_supervised.sh <stream>. Log: logs/supervisor_<stream>.log.
 # Settings, from the environment: SUP_POLL_S=10 SUP_BACKOFF_S=10 SUP_MAX_RESTARTS=3
-# SUP_WINDOW_S=900 (see supervise.sh). Needs Python 3.8+ on the host (python3, python or py).
+# SUP_WINDOW_S=900 (see supervise.sh). Needs Python 3.10+ on the host (python3, python or py).
 # Exit code: 0 started or adopted, 1 a supervisor for this stream is already running or the
 # first start failed, 2 usage, 4 the Spark container is not running, 5 no host Python 3.
 set -euo pipefail
-export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 if [ $# -lt 3 ]; then
     echo "usage: ./scripts/start_supervised.sh <schema> <stream> <folder> [job args...]" >&2
     exit 2
@@ -21,22 +21,14 @@ stream="$2"
 log="logs/supervisor_${stream}.log"
 pidfile="logs/supervisor_${stream}.pid"
 
-# Host Python 3.8+. On Windows "python3" can be the Microsoft Store stub, which fails: skip it.
-py=""
-for c in python3 python py; do
-    if command -v "$c" > /dev/null 2>&1 &&
-       "$c" -c 'import sys; sys.exit(sys.version_info < (3, 8))' > /dev/null 2>&1; then
-        py="$c"; break
-    fi
-done
-if [ -z "$py" ]; then
-    echo "no Python 3.8+ found on the host (tried python3, python, py); the supervisor needs it." >&2
+if ! py="$(find_python)"; then
+    echo "no Python ${KK_MIN_PY}+ found on the host (tried python3, python, py); the supervisor needs it." >&2
     exit 5
 fi
 "$py" jobs/ops/supervisor_rules.py decide --now 1 --since 0 --container running > /dev/null
 
-if [ "$(docker inspect -f '{{.State.Running}}' ${KK05B_PROJECT:-kk05b}-spark-1 2>/dev/null)" != true ]; then
-    echo "the Spark container ${KK05B_PROJECT:-kk05b}-spark-1 is not running; start it first:" \
+if ! spark_running; then
+    echo "the Spark container $KK_SPARK_CONTAINER is not running; start it first:" \
          "./scripts/dc.sh up -d spark (runbook section 5). Nothing started." >&2
     exit 4
 fi
@@ -50,8 +42,9 @@ mkdir -p logs
 before=0; [ -f "$log" ] && before=$(wc -l < "$log")
 KK_PY="$py" nohup "$BASH" ./scripts/supervise.sh "$@" >> "$log" 2>&1 < /dev/null &
 disown
-# Wait for the first start (start_job.sh: a few seconds) and the start grace (20 s).
-for _ in $(seq 1 45); do
+# Wait for the first start (start_job.sh: a few seconds) and the start grace
+# (SUP_START_GRACE_S, default 20 s), plus 60 s for spark-submit and Docker, polling every 2 s.
+for _ in $(seq 1 $(( (${SUP_START_GRACE_S:-20} + 60) / 2 ))); do
     sleep 2
     new="$(tail -n +"$((before + 1))" "$log" 2>/dev/null || true)"
     if grep -qE '^[^ ]+ (STARTED|ADOPT|START_FAILED|REFUSED) ' <<< "$new"; then break; fi

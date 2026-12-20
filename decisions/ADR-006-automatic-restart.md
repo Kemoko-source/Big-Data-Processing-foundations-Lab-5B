@@ -122,12 +122,18 @@ container; alert running.
 - **The supervisor itself killed:** the job keeps running unsupervised; a new supervisor takes
   over its lock and adopts the job without starting a second copy, drilled (e).
 - **A crash loop:** bounded, drilled (d): 3 restarts, then down, and the alert reaches a person.
-- **The database down:** each restart would fail, so the supervisor gives up after 3 and the
-  alert fires. Not drilled with a real database outage.
+- **The database down:** drilled on 20 Dec, with the database container stopped for 120 s
+  (`evidence/drill_db_outage/`). Restarts 1 and 2 failed while it was down; restart 3 came one
+  second after it was back and worked; the alert fired and cleared; reconciled. With the default
+  settings an outage of about 2 minutes or more uses up the 3 restarts, the supervisor gives up,
+  and the alert, already firing, brings the on-call engineer.
 - **`docker compose down`:** the supervisor stands down (`STAND_DOWN`) and does not bring the
-  stack back. Not part of the drill.
-- **A host restart:** not covered; nothing is supervised until `start_supervised.sh` is run
-  again.
+  stack back. Docker not answering: it waits (`WAIT`) and restarts nothing. Both were drilled
+  as a simulation: the real `supervise.sh`, with a stand-in for the `docker` command, because
+  stopping Docker Desktop stops every container on the machine
+  (`evidence/supervisor_drill/docker/`).
+- **A host restart:** out of scope for the supervisor. Nothing is supervised until
+  `start_supervised.sh` is run again, and runbook section 11 says to do that after a restart.
 
 ## Sources
 

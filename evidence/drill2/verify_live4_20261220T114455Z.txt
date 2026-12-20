@@ -1,0 +1,10 @@
+# scoreboard_switch.sh verify --schema live4 --table scoreboard --recount-sql - --keys category  (recount from: evidence/drill2/fixtures/recount_dupkeys.sql)
+# scoreboard_switch verify: started 2026-12-20T11:44:56Z
+# snapshot at 2026-12-20T11:44:56.587780+00:00
+# key columns: category; compared: views
+# recount of events: rows 30998, views 30998, non-unique keys 4
+# table scoreboard: rows 293, views 26072, non-unique keys 4
+FAIL  key (category) not unique: repeated in the recount 4, in scoreboard 4; rows not compared (fix the recount query or give the right --keys)
+#   live4_v1: batches up to 239 (last committed 2026-12-17T16:36:26.649302+00:00)
+# scoreboard_switch verify: ended 2026-12-20T11:44:56Z, exit 1
+# saved to evidence/drill2/verify_live4_20261220T114455Z.txt

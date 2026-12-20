@@ -2,9 +2,9 @@
 # by scripts/dc.sh, which sets the project directory to the repo root. With that, the
 # provided file's ./landing, ./checkpoints and ./jobs resolve to our own folders at the repo
 # root, not inside the bundle. Its two paths that point at bundle files (the Spark build
-# context and the event generator) are put back on the bundle here. Nothing else changes:
-# CPU and memory limits, versions, ports and environment all come from the provided file
-# and .env.
+# context and the event generator) are put back on the bundle here, and one read-only mount
+# of the repo's landing/ is added (landing_host, below). Nothing else changes: CPU and memory
+# limits, versions, ports and environment all come from the provided file and .env.
 #
 # Relative paths below resolve against the project directory (the repo root).
 # Compose merges `volumes` entries by their container target path, so the bind below

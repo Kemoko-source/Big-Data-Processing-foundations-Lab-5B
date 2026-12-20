@@ -8,7 +8,9 @@ Measures three candidate keys; it does not choose one.
   K3  every field except event_id: session, customer, product, event time, event type,
       category, quantity, price, currency, device, city
 Every field is normalised first (kloudkart.normalise), so the same event written two ways
-gets the same key. No key uses anything about the file (name, sequence, landing time).
+gets the same key. K3 is the job's own key (transform.k3_key), not a copy of it. No key uses
+anything about the file (name, sequence, landing time). Lines are read, and header and blank
+lines told apart, by the job's rule (kloudkart.feed).
 
 Part 1 (D14a-d), one run: how many rows each key collapses, and what it does with the three
 kinds of repetition in data_findings.md finding 2: (a) identical lines, (b) the same content
@@ -24,63 +26,59 @@ import sys
 
 from pyspark.sql import functions as F
 
+from diagnosis.report import say, seq_range, show
 from kloudkart.contract import HEADER
 from kloudkart.feed import full_rows, read_lines
+from kloudkart.feed_contract import KEY_SEPARATOR, NULL_MARK
 from kloudkart.session import spark_session
-from kloudkart.transform import NULL_MARK, business_key, normalise_fields
+from kloudkart.transform import business_key, k3_key, normalise_fields
 
 KEYS = ["K1", "K2", "K3"]
+EXAMPLE_GROUPS = 4     # K3 groups shown as examples in D14d3
 
 
 def with_keys(df):
-    """The job's normalised fields (transform.normalise_fields) and the three candidate keys."""
+    """The job's normalised fields (transform.normalise_fields) and the three candidate keys;
+    K3 is the job's own transform.k3_key()."""
     normalised = normalise_fields(df)
-    col = F.col
-    return (normalised.withColumn("K1", business_key(col("n_event_id")))
-            .withColumn("K2", business_key(col("n_event_id"), col("n_session"), col("n_time"),
-                                           col("n_product"), col("n_type")))
-            .withColumn("K3", business_key(col("n_session"), col("n_customer"), col("n_product"),
-                                           col("n_time"), col("n_type"), col("n_category"),
-                                           col("n_quantity"), col("n_price"), col("n_currency"),
-                                           col("n_device"), col("n_city"))))
-
-
-def show(code, title, df, rows=40):
-    print(f"\n## {code} {title}", flush=True)
-    df.show(rows, truncate=False)
-    sys.stdout.flush()
+    return (normalised.withColumn("K1", business_key(F.col("n_event_id")))
+            .withColumn("K2", business_key(F.col("n_event_id"), F.col("n_session"),
+                                           F.col("n_time"), F.col("n_product"),
+                                           F.col("n_type")))
+            .withColumn("K3", k3_key()))
 
 
 def file_hash(lines):
     """One hash per file of its sorted lines."""
-    return (lines.groupBy("file_name")
-            .agg(F.sha2(F.concat_ws("\n", F.array_sort(F.collect_list("value"))), 256).alias("h")))
+    sorted_lines = F.concat_ws("\n", F.array_sort(F.collect_list("value")))
+    return lines.groupBy("file_name").agg(F.sha2(sorted_lines, 256).alias("lines_sha256"))
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--run-folder", required=True)
-    ap.add_argument("--run-seq", required=True, help="min-max: the run's files")
-    ap.add_argument("--replay-folder", required=True)
-    ap.add_argument("--window-seq", required=True,
-                    help="min-max: the run's files the replay copied (from the replay log)")
-    args = ap.parse_args()
-    run_lo, run_hi = map(int, args.run_seq.split("-"))
-    win_lo, win_hi = map(int, args.window_seq.split("-"))
+    parser = argparse.ArgumentParser(description="Measure the candidate business keys (D14).")
+    parser.add_argument("--run-folder", required=True)
+    parser.add_argument("--run-seq", required=True, type=seq_range,
+                        help="min-max: the run's files")
+    parser.add_argument("--replay-folder", required=True)
+    parser.add_argument("--window-seq", required=True, type=seq_range,
+                        help="min-max: the run's files the replay copied (from the replay log)")
+    args = parser.parse_args()
+    run_lo, run_hi = args.run_seq
+    win_lo, win_hi = args.window_seq
 
     spark = spark_session("kloudkart-key-check")
-    print(f"# key_check.py: run {args.run_folder} files {run_lo}-{run_hi}; replay "
-          f"{args.replay_folder} of files {win_lo}-{win_hi}", flush=True)
-
-    run = with_keys(full_rows(read_lines(spark, args.run_folder, run_lo, run_hi))).cache()
-    raw_content = F.concat_ws("\u0001", *[F.coalesce(F.col(field), F.lit(NULL_MARK))
-                                          for field in HEADER if field != "event_id"])
-    run = run.withColumn("raw_content", raw_content)
-    check_one_run(run)
-    check_replay(spark, run, args.run_folder, args.replay_folder, win_lo, win_hi)
-
-    print("\n# key_check.py done", flush=True)
-    spark.stop()
+    try:
+        say(f"# key_check.py: run {args.run_folder} files {run_lo}-{run_hi}; replay "
+            f"{args.replay_folder} of files {win_lo}-{win_hi}")
+        run = with_keys(full_rows(read_lines(spark, args.run_folder, run_lo, run_hi))).cache()
+        raw_content = F.concat_ws(KEY_SEPARATOR, *[F.coalesce(F.col(field), F.lit(NULL_MARK))
+                                                   for field in HEADER if field != "event_id"])
+        run = run.withColumn("raw_content", raw_content)
+        check_one_run(run)
+        check_replay(spark, run, args.run_folder, args.replay_folder, win_lo, win_hi)
+        say("\n# key_check.py done")
+    finally:
+        spark.stop()
     return 0
 
 
@@ -118,11 +116,13 @@ def check_one_run(run) -> None:
          b_rows.groupBy("raw_content")
          .agg(*[F.countDistinct(key_name).alias(key_name) for key_name in KEYS])
          .agg(F.count("*").alias("b_groups"),
-              *[F.count_if(F.col(key_name) == 1).alias(f"b_collapsed_by_{key_name}") for key_name in KEYS])
+              *[F.count_if(F.col(key_name) == 1).alias(f"b_collapsed_by_{key_name}")
+                for key_name in KEYS])
          .crossJoin(c_rows.groupBy("event_id")
                     .agg(*[F.countDistinct(key_name).alias(key_name) for key_name in KEYS])
                     .agg(F.count("*").alias("c_ids"),
-                         *[F.count_if(F.col(key_name) == 1).alias(f"c_merged_by_{key_name}") for key_name in KEYS])))
+                         *[F.count_if(F.col(key_name) == 1).alias(f"c_merged_by_{key_name}")
+                           for key_name in KEYS])))
     other = run.join(b_groups, "raw_content", "left_anti")
     show("D14d", "Collapsed rows that are neither identical lines nor (b): normalisation "
          "joining rows written differently (by key)",
@@ -139,9 +139,14 @@ def check_one_run(run) -> None:
     show("D14d2", "Inside those K3 groups: how many groups differ in each raw field "
          "(event_id included)",
          k3_rows.groupBy("K3")
-         .agg(*[(F.countDistinct(F.coalesce(F.col(field), F.lit(NULL_MARK))) > 1).cast("int").alias(field)
-                for field in HEADER])
+         .agg(*[(F.countDistinct(F.coalesce(F.col(field), F.lit(NULL_MARK))) > 1)
+                .cast("int").alias(field) for field in HEADER])
          .agg(*[F.sum(field).alias(field) for field in HEADER]))
+    show("D14d3", f"Examples: the first {EXAMPLE_GROUPS} such K3 groups, raw fields",
+         k3_rows.join(k3_groups.orderBy("K3").limit(EXAMPLE_GROUPS), "K3")
+         .select(F.substring("K3", 1, 8).alias("K3"), "event_id", "event_time", "event_type",
+                 "category", "unit_price", "quantity", "file_name")
+         .orderBy("K3", "event_id"), 20)
     show("D14d4", "Those K3 groups with different event_ids (b'): by normalised type, rows, "
          "extra rows, and whether the copies are in one file",
          k3_rows.groupBy("K3")
@@ -152,12 +157,6 @@ def check_one_run(run) -> None:
          .agg(F.count("*").alias("groups"), F.sum("rows").alias("rows"),
               (F.sum("rows") - F.count("*")).alias("extra_rows"))
          .orderBy("n_type", "one_file"))
-    show("D14d3", "Examples: the first 4 such K3 groups, raw fields",
-         k3_rows.join(k3_groups.orderBy("K3").limit(4), "K3")
-         .select(F.substring("K3", 1, 8).alias("K3"), "event_id", "event_time", "event_type",
-                 "category", "unit_price", "quantity", "file_name")
-         .orderBy("K3", "event_id"), 20)
-
 
 
 def check_replay(spark, run, run_folder, replay_folder, win_lo, win_hi) -> None:
@@ -169,8 +168,8 @@ def check_replay(spark, run, run_folder, replay_folder, win_lo, win_hi) -> None:
     replay_lines = read_lines(spark, replay_folder).filter(~F.col("is_blank"))
     window_lines = read_lines(spark, run_folder, win_lo, win_hi).filter(~F.col("is_blank"))
     show("D14e", "Replay files whose lines equal an original file's lines (sorted, hashed)",
-         file_hash(replay_lines).join(file_hash(window_lines).select("h").distinct()
-                                      .withColumn("found", F.lit(True)), "h", "left")
+         file_hash(replay_lines).join(file_hash(window_lines).select("lines_sha256").distinct()
+                                      .withColumn("found", F.lit(True)), "lines_sha256", "left")
          .agg(F.count("*").alias("replay_files"),
               F.count_if(F.col("found")).alias("equal_to_an_original")))
 
@@ -195,7 +194,6 @@ def check_replay(spark, run, run_folder, replay_folder, win_lo, win_hi) -> None:
     show("D14g", "Rows in the replay and in the original files",
          replay.agg(F.count("*").alias("replay_rows"))
          .crossJoin(window.agg(F.count("*").alias("original_rows"))))
-
 
 
 if __name__ == "__main__":

@@ -15,8 +15,9 @@
 # nothing is copied into the container. --out of cutover is a container path; the saved
 # evidence file above already holds the same JSON.
 set -euo pipefail
-export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
+repo="$(pwd)"
 if [ $# -lt 1 ]; then
     echo "usage: ./scripts/scoreboard_switch.sh <cutover|rebuild|verify> --schema S [args]" >&2
     exit 2
@@ -29,7 +30,8 @@ while [ $# -gt 0 ]; do
             if [ $# -lt 2 ] || [ ! -f "$2" ]; then
                 echo "--recount-sql: host file '${2:-}' not found" >&2; exit 2
             fi
-            input="$2"; args+=(--recount-sql -); shift 2 ;;
+            input="$2"; args+=(--recount-sql -); shift 2
+            case "$input" in "$repo"/*) input="${input#"$repo"/}" ;; esac ;;   # print it relative to the repo
         --schema)
             schema="${2:-unknown}"; args+=("$1" "${2:-}"); shift $(( $# < 2 ? 1 : 2 )) ;;
         *)
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
 done
 
 mkdir -p evidence/drill2
-out="evidence/drill2/${args[0]}_${schema}_$(date -u +%Y%m%dT%H%M%SZ).txt"
+out="evidence/drill2/${args[0]}_${schema}_$(utc_stamp).txt"
 {
     echo "# scoreboard_switch.sh ${args[*]}  (recount from: $input)"
     rc=0

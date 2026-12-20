@@ -12,3 +12,9 @@ hence the 6,486 s maximum. Reconcile passed (every file stored exactly once).
 Cause: the keep-awake set ES_SYSTEM_REQUIRED only; on this Modern Standby laptop the display
 idle timeout still sends the machine to standby. Keep-awake now also sets ES_DISPLAY_REQUIRED.
 The step is re-run as p5_r1000_b (evidence/load/p5_r1000_b/).
+
+Correction to meta.txt line 2 (moved here 20 Dec 2026; meta.txt is back to what the script
+wrote, as committed in 9bdba30): the line says "master local[2], trigger 5 s", but this step ran
+the poller engine, polling every 5 s (meta.txt line 1: engine=poller interval=5). load_step.sh
+wrote the Spark wording for every engine until it was fixed; the limits themselves (2 CPU / 4 GB)
+are right.

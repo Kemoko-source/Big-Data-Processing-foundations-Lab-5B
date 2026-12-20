@@ -57,6 +57,17 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
 
 ## 2. Start, stop and check
 
+**Exit codes.** Every operating script uses the same numbers:
+
+| Script | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| `start_job.sh` | started | failed (for example a table could not be created) | usage or bad schema name | already running: not started twice | Spark container not running | |
+| `stop_job.sh` | stopped, or was not running | could not stop it | usage | | Spark container not running | |
+| `job_status.sh` | running and FRESH | running but STALE | usage | process not running | Spark container not running | |
+| `reconcile.sh` | `# RECONCILED` | a check failed | usage | | | |
+| `start_supervised.sh` | started or adopted | a supervisor already runs, or the first start failed | usage | | Spark container not running | no host Python |
+| `stop_supervised.sh` | stopped, or nothing was running | could not stop it | usage | | | |
+
 **Start:**
 
 ```bash
@@ -173,7 +184,11 @@ First steps for whoever receives it:
      Keep watching until `state=FRESH`.
    - **Not falling:** the job is stuck. Follow section 3.
 4. If it shows `state=UNKNOWN`: the check itself failed, usually because the database is down.
-   Check the containers and the database (section 2).
+   Check the containers and the database (section 2). Once the database answers, check
+   `logs/supervisor_<stream>.log`: if the last line is `GIVE_UP`, start the job again with
+   `./scripts/start_supervised.sh` (section 11). In the 20 Dec drill a 120 s outage ended just
+   before the supervisor's last restart, so nobody had to act
+   (`evidence/drill_db_outage/README.md`).
 5. If it shows `state=FRESH`: the alert has cleared.
 6. Tell Nana's analyst (who queries the scoreboard) when the numbers were not fresh, and for
    how long: the `[CLEARED]` email gives the window. `recent_worst_landed_to_commit_s` and the log's batch lines give the times.
@@ -254,7 +269,11 @@ It reads the files on disk and the tables. It changes nothing.
 - Do not restart or delete anything. Save the output.
 - **R2 failing:** a file was read half-written. Escalate to the pipeline owner, then re-read
   under a new stream name (section 7): the key makes a re-read safe (ADR-002) and no table is
-  edited by hand. Reconcile the new name afterwards. Not yet rehearsed.
+  edited by hand. Reconcile the new name afterwards. The re-read under a new stream name was
+  rehearsed on 17 Dec: 459 files re-read, 0 new events, no scoreboard change, reconcile passed
+  (`evidence/reconcile/test_ops_20261217T135949Z.txt`, ADR-001). That re-read did not include a
+  half-written file: check R2 has never failed (it passed in all 43 saved reconciles that
+  include it, `evidence/reconcile/`).
 - Any other check failing: escalate.
 
 ## 7. Deleting a checkpoint
@@ -377,12 +396,14 @@ Tested 20 Dec (`evidence/drill1_container_kill_write/`, Spark 2 CPU / 4 GB, unde
   lingers (`job sessions left: 1`) until the lock is released, then ends and rolls back.
 - `stop_supervised.sh <stream> --leave-job-running`: the supervisor stopped, the job kept running.
 
-Not yet tested:
-- following this runbook cold, by someone other than its author
+Scope: this is a one-person team, so every rehearsal above was done by the runbook's author.
+Nobody else has followed it cold. The first on-call engineer who is not the author should do
+one rehearsal (section 10) with the author watching, before their first shift alone.
 
 ## 11. Automatic restart (supervisor)
 
-> Added 20 Dec 2026. Its rules are unit-tested (`jobs/tests/test_supervisor_rules.py`), and it
+> Added 20 Dec 2026. Its rules are unit-tested (`jobs/tests/test_supervisor_rules.py`, run by
+> `./scripts/run_tests.sh`), and it
 > was drilled on the real stack on 20 Dec, 00:32 to 01:14Z (`evidence/supervisor_drill/`): a
 > process kill during a write, a container kill, both kinds of stop asked for, a killed
 > supervisor and a crash loop; reconciled after each kill and at the end. Why it exists:
@@ -401,7 +422,7 @@ is in the Spark container. When the job is gone:
 
 Every decision is one line in `logs/supervisor_<stream>.log`, with the UTC time and the reason.
 The rules are in `jobs/ops/supervisor_rules.py`; the loop is `scripts/supervise.sh`. It needs
-Python 3.8 or later on the host (`python3`, `python` or `py`). The alert is separate and is
+Python 3.10 or later on the host (`python3`, `python` or `py`). The alert is separate and is
 started as before (section 4).
 
 **Commands:**
@@ -411,7 +432,7 @@ started as before (section 4).
 ./scripts/stop_supervised.sh live_v1                       # stop the job on purpose, and the supervisor
 ./scripts/stop_supervised.sh live_v1 --leave-job-running   # stop only the supervisor
 tail -5 logs/supervisor_live_v1.log                        # what it decided, and why
-python jobs/tests/test_supervisor_rules.py                 # the rules' tests (no Docker)
+./scripts/run_tests.sh                                    # includes the rules' tests (fake clock)
 ```
 
 - `start_supervised.sh` takes the same arguments as `start_job.sh` and returns once the job has
@@ -466,6 +487,11 @@ gives up on a fault that one more restart would have fixed.
   crash: the supervisor brings it back. **Stop the supervisor first**
   (`stop_supervised.sh`) before stopping containers on purpose.
 - Docker does not answer: it logs `WAIT`, changes nothing and looks again.
+- Both cases were drilled on 20 Dec with the real `supervise.sh` and a stand-in for the `docker`
+  command (Docker Desktop was not stopped, because that would stop every container on the
+  machine). Docker not answering gave two `WAIT` lines and no restart. Docker answering with
+  the container gone gave `STAND_DOWN`, and the supervisor exited by itself.
+  Command: `./scripts/drill_supervisor_docker.sh`. Evidence: `evidence/supervisor_drill/docker/`.
 
 **Log lines:** `SUPERVISING` (started), `STARTED`, `ADOPT` (already running; not started
 twice), `RESTART`, `CONTAINER_UP`, `CONTAINER_RUNNING`, `START_FAILED`, `CONTAINER_UP_FAILED`,

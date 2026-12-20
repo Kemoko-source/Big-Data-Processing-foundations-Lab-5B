@@ -1,0 +1,4 @@
+# test_recount_in_sync: started 2026-12-20T15:50:00Z, on the host: Python 3.15.2
+PASS  scoreboard_minute.sql and kloudkart/recount.py hold the same recount query
+# 1/1 passed
+# test_recount_in_sync: ended 2026-12-20T15:50:01Z

@@ -18,7 +18,7 @@ SET search_path = :"schema";
 
 CREATE TABLE IF NOT EXISTS events (
     event_key     char(64)      PRIMARY KEY,      -- K3: sha256 of every field but event_id, normalised
-    event_id      text          NOT NULL,         -- the first event_id seen for this event
+    event_id      text          NOT NULL,         -- an event_id from the first file it arrived in
     session_id    text,
     customer_id   text,                           -- blank for shoppers not signed in (a decoy, not an error)
     product_id    text,
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS events (
     category      text,                           -- cleaned spelling of the label as written
     quantity      integer,
     unit_price    numeric(12,2),                  -- as written, in the row's currency
-    currency      text,                           -- as written: GHS or GHp
+    currency      text,                           -- as written, unchecked; price_ghs only for GHS, GHp
     price_ghs     numeric(12,2),                  -- unit price in cedis (GHp / 100)
     device        text,
     city          text,

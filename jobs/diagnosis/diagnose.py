@@ -1,5 +1,5 @@
 """diagnose.py [folder] [--min-seq N] [--max-seq N]: read-only checks on the shopper-event
-feed, for data_findings.md.
+feed, for data_findings.md. The folder defaults to LANDING_DIR; one of them must be set.
 
     ./scripts/diagnose.sh <label> [folder] [--min-seq N] [--max-seq N]
 
@@ -7,35 +7,45 @@ The sequence range picks one generator run out of a folder that holds several (e
 restarts the same event sequence with new times; see D04g).
 
 Every file named events_*.csv is read as text lines (LINE_SCHEMA), so nothing is padded,
-cut or dropped by a CSV reader before it is counted. Nothing is written anywhere: the
-output is this script's stdout. Run it while the generator is stopped, so no file is read
-half-written (about 2% of files are copied into place, not renamed).
+cut or dropped by a CSV reader before it is counted. Blank and header lines are decided by the
+job's own rule (kloudkart.feed), so a count here and the job's count of the same files agree.
+Nothing is written anywhere: the output is this script's stdout. Run it while the generator
+is stopped, so no file is read half-written (about 2% of files are copied into place, not
+renamed).
 
 Checks D01-D12 print counts, not judgements; the findings and their ranking are written
 up in data_findings.md.
 """
 import argparse
-import os
 import sys
 
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-from kloudkart.contract import (FIELD_SPLIT_REGEX, FILE_GLOB, FILE_NAME_PATTERN, HEADER,
-                                LINE_SCHEMA, PARSE_DDL)
+from diagnosis.report import landing_folder, say, show
+from kloudkart import feed, normalise
+from kloudkart.contract import FILE_GLOB, FILE_NAME_PATTERN, HEADER, LAST_SEQ, PARSE_DDL
+from kloudkart.feed_contract import KEY_SEPARATOR, NULL_MARK
 from kloudkart.session import spark_session
 
-SHOW_ROWS = 60
+MONTHS = 12      # a first or second number above this cannot be a month (D05b2)
+DAY_S = 86_400
+HOUR_S = 3_600
 
 
-def show(code: str, title: str, df, n: int = SHOW_ROWS) -> None:
-    print(f"\n## {code} {title}", flush=True)
-    df.show(n, truncate=False)
-    sys.stdout.flush()
+# Written shapes of event_time (D05a).
+DATE_TIME = r"\d{4}-\d{2}-\d{2}"
+CLOCK = r"\d{2}:\d{2}:\d{2}(\.\d+)?"
+ISO_T_Z = rf"^{DATE_TIME}T{CLOCK}Z$"
+ISO_OFFSET = rf"^{DATE_TIME}[T ]{CLOCK}[+-]\d{{2}}:?\d{{2}}$"
+ISO_T_NO_ZONE = rf"^{DATE_TIME}T{CLOCK}$"
+ISO_SPACE_NO_ZONE = rf"^{DATE_TIME} {CLOCK}$"
 
 
-def say(line: str) -> None:
-    print(line, flush=True)
+def content_key(columns):
+    """The given raw columns as one value (NULL written as NULL_MARK), to count versions."""
+    return F.concat_ws(KEY_SEPARATOR, *[F.coalesce(F.col(column), F.lit(NULL_MARK))
+                                        for column in columns])
 
 
 def shape(col):
@@ -49,20 +59,9 @@ def event_type_key(column):
 
 
 def read_lines(spark, folder, min_seq, max_seq):
-    """Every line of the run's files, with its file's name, size and landing time."""
-    file_seq = F.regexp_extract("file_name", FILE_NAME_PATTERN, 1)
-    return (spark.read.schema(LINE_SCHEMA).text(f"{folder}/{FILE_GLOB}")
-            .select(F.col("value"),
-                    F.col("_metadata.file_name").alias("file_name"),
-                    F.col("_metadata.file_size").alias("file_size"),
-                    F.col("_metadata.file_modification_time").alias("landed_at"))
-            # a name that breaks the pattern has no sequence number: keep it (D01b)
-            .filter((file_seq == "") | file_seq.cast("int").between(min_seq, max_seq))
-            .withColumn("is_header", F.col("value").startswith("event_id,"))
-            .withColumn("is_blank", F.trim(F.col("value")) == "")
-            .withColumn("n_fields",
-                        F.size(F.split(F.col("value"), FIELD_SPLIT_REGEX)))
-            .cache())
+    """Every line of the run's files, with its file's name, size and landing time
+    (kloudkart.feed.read_lines; a name that breaks the pattern is kept, D01b)."""
+    return feed.read_lines(spark, folder, min_seq, max_seq, with_size=True).cache()
 
 
 def file_table(lines):
@@ -145,7 +144,8 @@ def data_lines(lines, files):
 
 
 def check_line_shape(files, data) -> None:
-    """D02a-e: fields per line, extra header columns, short lines, quotes."""
+    """D02a-f: fields per line, extra header columns, short lines, quotes, and (D02f, lines
+    with all 12 fields) which field holds a quoted comma."""
     show("D02a", "Fields per data line, by whether the file's header has extra columns "
          "(NULL = file has no header)",
          data.groupBy("n_fields", "has_extra_header_col").count()
@@ -160,6 +160,11 @@ def check_line_shape(files, data) -> None:
          .select("file_name", "n_fields", F.substring("value", 1, 60).alias("line_start")), 20)
     show("D02e", "Lines containing a double quote", data.agg(
         F.count_if(F.col("value").contains('"')).alias("lines_with_quotes")))
+    full = data.filter(F.col("n_fields") >= len(HEADER))   # as in run_checks
+    show("D02f", "Lines with a double quote: which field holds the comma",
+         full.filter(F.col("value").contains('"'))
+         .groupBy(F.col("unit_price").contains(",").alias("price_has_comma"),
+                  F.col("city").contains(",").alias("city_has_comma")).count())
 
 
 def check_event_type(full) -> None:
@@ -180,8 +185,7 @@ def check_event_ids(full) -> None:
            .groupBy("event_id")
            .agg(F.count("*").alias("rows"),
                 F.countDistinct("file_name").alias("files"),
-                F.countDistinct(F.concat_ws("\u0001", *[F.coalesce(F.col(c), F.lit("<null>"))
-                                                        for c in row_cols])).alias("versions"))
+                F.countDistinct(content_key(row_cols)).alias("versions"))
            .filter("rows > 1"))
     show("D04b", "Repeated event_id: same content (versions = 1) or different, "
          "same file or across files",
@@ -190,7 +194,7 @@ def check_event_ids(full) -> None:
          .agg(F.count("*").alias("event_ids")).orderBy("content_differs", "across_files"))
     diff_ids = ids.filter("versions > 1").select("event_id")
     per_field = (full.join(diff_ids, "event_id").groupBy("event_id")
-                 .agg(*[(F.countDistinct(F.coalesce(F.col(c), F.lit("<null>"))) > 1)
+                 .agg(*[(F.countDistinct(F.coalesce(F.col(c), F.lit(NULL_MARK))) > 1)
                         .cast("int").alias(c) for c in row_cols]))
     show("D04c", "For repeated event_ids whose content differs: how many differ in each field",
          per_field.agg(*[F.sum(c).alias(c) for c in row_cols]))
@@ -215,8 +219,7 @@ def check_event_ids(full) -> None:
               .groupBy("event_id")
               .agg(F.countDistinct("file_name").alias("files"),
                    (F.max("seq") - F.min("seq")).alias("seq_gap"),
-                   F.countDistinct(F.concat_ws("\u0001", *[F.coalesce(F.col(c), F.lit("<null>"))
-                                                           for c in no_time_cols]))
+                   F.countDistinct(content_key(no_time_cols))
                    .alias("versions_ignoring_time"))
               .filter("files > 1"))
     show("D04g", "event_ids in more than one file: distance in sequence numbers, and whether "
@@ -229,11 +232,10 @@ def check_event_ids(full) -> None:
 def time_shape(event_time):
     """The written shape of an event_time value (iso_T_Z, epoch_millis, other, ...)."""
     return (F.when(event_time.isNull() | (F.trim(event_time) == ""), "blank")
-            .when(event_time.rlike(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$"), "iso_T_Z")
-            .when(event_time.rlike(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:?\d{2}$"),
-                  "iso_offset")
-            .when(event_time.rlike(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$"), "iso_T_no_zone")
-            .when(event_time.rlike(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$"), "iso_space_no_zone")
+            .when(event_time.rlike(ISO_T_Z), "iso_T_Z")
+            .when(event_time.rlike(ISO_OFFSET), "iso_offset")
+            .when(event_time.rlike(ISO_T_NO_ZONE), "iso_T_no_zone")
+            .when(event_time.rlike(ISO_SPACE_NO_ZONE), "iso_space_no_zone")
             .when(event_time.rlike(r"^\d{10}(\.\d+)?$"), "epoch_seconds")
             .when(event_time.rlike(r"^\d{13}$"), "epoch_millis")
             .otherwise("other"))
@@ -270,8 +272,10 @@ def check_event_times(full) -> None:
     slash = timed.filter(event_time.rlike(r"^\d{2}/\d{2}/\d{4}"))
     show("D05b2", "dd/MM or MM/dd? rows whose first or second number is above 12",
          slash.agg(F.count("*").alias("rows"),
-                   F.count_if(F.substring(event_time, 1, 2).cast("int") > 12).alias("first_above_12"),
-                   F.count_if(F.substring(event_time, 4, 2).cast("int") > 12).alias("second_above_12")))
+                   F.count_if(F.substring(event_time, 1, 2).cast("int") > MONTHS)
+                   .alias("first_above_12"),
+                   F.count_if(F.substring(event_time, 4, 2).cast("int") > MONTHS)
+                   .alias("second_above_12")))
     show("D05b3", "Zone offsets written in event_time",
          timed.filter("time_shape = 'iso_offset'")
          .groupBy(F.regexp_extract(event_time, r"([+-]\d{2}:?\d{2})$", 1).alias("offset")).count())
@@ -298,8 +302,8 @@ def check_event_times(full) -> None:
          lagged.groupBy(F.when(F.col("lag_s") < 0, "a) after landing")
                         .when(F.col("lag_s") <= 30, "b) 0-30 s")
                         .when(F.col("lag_s") <= 300, "c) 30 s-5 min")
-                        .when(F.col("lag_s") <= 3600, "d) 5 min-1 h")
-                        .when(F.col("lag_s") <= 86400, "e) 1 h-1 day")
+                        .when(F.col("lag_s") <= HOUR_S, "d) 5 min-1 h")
+                        .when(F.col("lag_s") <= DAY_S, "e) 1 h-1 day")
                         .otherwise("f) over 1 day").alias("band"))
          .agg(F.count("*").alias("rows"), F.countDistinct("file_name").alias("files"))
          .orderBy("band"))
@@ -320,12 +324,19 @@ def check_identifiers(full) -> None:
     show("D06b", "Products seen under more than one category, as written",
          full.groupBy("product_id").agg(F.countDistinct("category").alias("categories"))
          .groupBy("categories").count().orderBy("categories"))
-    clean_category = F.regexp_replace(F.lower(F.trim(F.col("category"))), "&", "and")
-    show("D06c", "Products under more than one category after trim, lower case, & -> and",
+    clean_category = normalise.category(F.col("category"))     # the job's rule
+    show("D06c", "Products under more than one category after the job's normalisation (trim, "
+         "lower case, & -> and, single spaces)",
          full.filter(F.col("product_id").isNotNull()).groupBy("product_id")
          .agg(F.countDistinct(clean_category).alias("categories"),
               F.collect_set(clean_category).alias("seen_as"))
          .filter("categories > 1"), 20)
+
+    show("D06d", "Blank customer_id by event type (letters only, lower case)",
+         full.groupBy(event_type_key(F.col("event_type")).alias("event_type_key"))
+         .agg(F.count("*").alias("rows"),
+              F.count_if(F.col("customer_id").isNull() | (F.trim("customer_id") == ""))
+              .alias("blank_customer")).orderBy("event_type_key"))
 
     by_product = (full.filter(F.col("product_id").isNotNull())
                   .groupBy("product_id", clean_category.alias("clean_category")).count())
@@ -351,12 +362,6 @@ def check_identifiers(full) -> None:
          full.filter(F.length("product_id") != 4)
          .groupBy(F.length("product_id").alias("digits"), "event_type").count()
          .orderBy("digits", "event_type"), 20)
-    show("D06d", "Blank customer_id by event type (letters only, lower case)",
-         full.groupBy(F.lower(F.regexp_replace(F.col("event_type"), "[^A-Za-z]", ""))
-                      .alias("event_type_key"))
-         .agg(F.count("*").alias("rows"),
-              F.count_if(F.col("customer_id").isNull() | (F.trim("customer_id") == ""))
-              .alias("blank_customer")).orderBy("event_type_key"))
 
 
 def check_categoricals(full) -> None:
@@ -392,8 +397,8 @@ def check_quantity(full) -> None:
 
 
 def check_prices(full):
-    """D09 (and D02f, where a quoted comma sits): unit_price shapes, prices by category and
-    product. Returns the rows with the price cast to DECIMAL(12,2), for D11."""
+    """D09: unit_price shapes, prices by category and product. Returns the rows with the
+    price cast to DECIMAL(12,2), for D11."""
     price = F.col("unit_price")
     show("D09", "unit_price shapes",
          full.groupBy(F.when(price.isNull() | (F.trim(price) == ""), "blank")
@@ -403,15 +408,6 @@ def check_prices(full):
                       .otherwise("other").alias("price_shape"))
          .agg(F.count("*").alias("rows"), F.min("unit_price").alias("example"))
          .orderBy(F.desc("rows")))
-    show("D09c", "unit_price 'other' shapes (digits as 9), with an example",
-         full.filter(~price.rlike(r"^-?\d+(\.\d+)?$") & price.isNotNull() & (F.trim(price) != ""))
-         .groupBy(F.regexp_replace(price, "[0-9]", "9").alias("price_shape"))
-         .agg(F.count("*").alias("rows"), F.min("unit_price").alias("example"))
-         .orderBy(F.desc("rows")))
-    show("D02f", "Lines with a double quote: which field holds the comma",
-         full.filter(F.col("value").contains('"'))
-         .groupBy(F.col("unit_price").contains(",").alias("price_has_comma"),
-                  F.col("city").contains(",").alias("city_has_comma")).count())
     priced = full.withColumn("price", F.expr("try_cast(unit_price AS DECIMAL(12,2))"))
     show("D09a", "Price by category and currency",
          priced.filter(F.col("price") > 0).groupBy("category", "currency")
@@ -425,6 +421,11 @@ def check_prices(full):
          .agg(F.countDistinct("price").alias("prices"),
               F.min("price").alias("min"), F.max("price").alias("max"))
          .filter("prices > 1").orderBy(F.desc("max")), 20)
+    show("D09c", "unit_price 'other' shapes (digits as 9), with an example",
+         full.filter(~price.rlike(r"^-?\d+(\.\d+)?$") & price.isNotNull() & (F.trim(price) != ""))
+         .groupBy(F.regexp_replace(price, "[0-9]", "9").alias("price_shape"))
+         .agg(F.count("*").alias("rows"), F.min("unit_price").alias("example"))
+         .orderBy(F.desc("rows")))
     return priced
 
 
@@ -467,16 +468,9 @@ def check_sessions(full) -> None:
          .groupBy("viewed", "carted", "bought").count().orderBy("viewed", "carted", "bought"))
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("folder", nargs="?", default=os.environ.get("LANDING_DIR"))
-    parser.add_argument("--min-seq", type=int, default=0)
-    parser.add_argument("--max-seq", type=int, default=999999)
-    args = parser.parse_args()
-    spark = spark_session("kloudkart-diagnosis")
-    say(f"# diagnose.py on {args.folder}/{FILE_GLOB}, sequence {args.min_seq}-{args.max_seq}")
-
-    lines = read_lines(spark, args.folder, args.min_seq, args.max_seq)
+def run_checks(spark, folder, min_seq, max_seq) -> None:
+    """Every check, in the order of data_findings.md's D numbers."""
+    lines = read_lines(spark, folder, min_seq, max_seq)
     files = file_table(lines)
     check_files(lines, files)
     data = data_lines(lines, files)
@@ -493,8 +487,23 @@ def main() -> int:
     check_purchases(full, priced)
     check_sessions(full)
 
-    say("\n# diagnose.py done")
-    spark.stop()
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Read-only checks on the feed (D01-D12).")
+    parser.add_argument("folder", nargs="?", help="feed folder (default: LANDING_DIR)")
+    parser.add_argument("--min-seq", type=int, default=0, help="first file sequence number")
+    parser.add_argument("--max-seq", type=int, default=LAST_SEQ, help="last file sequence number")
+    args = parser.parse_args()
+    if args.min_seq > args.max_seq:
+        parser.error(f"--min-seq {args.min_seq} is above --max-seq {args.max_seq}")
+    folder = landing_folder(args.folder)
+    spark = spark_session("kloudkart-diagnosis")
+    try:
+        say(f"# diagnose.py on {folder}/{FILE_GLOB}, sequence {args.min_seq}-{args.max_seq}")
+        run_checks(spark, folder, args.min_seq, args.max_seq)
+        say("\n# diagnose.py done")
+    finally:
+        spark.stop()
     return 0
 
 

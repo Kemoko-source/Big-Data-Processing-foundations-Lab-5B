@@ -1,0 +1,100 @@
+# key check key_check_run1_vs_replay_r2: started 2026-12-20T15:30:59Z, --run-folder /opt/kloudkart/landing_host --run-seq 63-461 --replay-folder /opt/kloudkart/landing_host/replay_test --window-seq 233-461
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+# other containers: kk05b-mailpit-1 
+# key_check.py: run /opt/kloudkart/landing_host files 63-461; replay /opt/kloudkart/landing_host/replay_test of files 233-461
+
+## D14a Rows with something a key cannot read (NULL in a normalised field)
++-----+----------+---------+------+------+---------+-------+
+|rows |n_event_id|n_session|n_time|n_type|n_product|n_price|
++-----+----------+---------+------+------+---------+-------+
+|31460|0         |127      |89    |0     |125      |110    |
++-----+----------+---------+------+------+---------+-------+
+
+
+## D14b Rows collapsed by each key (rows - distinct keys); the rest of the collapsed rows are not identical lines
++---+-----+-------------+--------------+------------------------+----------------------+
+|key|rows |distinct_keys|rows_collapsed|of_which_identical_lines|of_which_not_identical|
++---+-----+-------------+--------------+------------------------+----------------------+
+|K1 |31460|31128        |332           |226                     |106                   |
+|K2 |31460|31230        |230           |226                     |4                     |
+|K3 |31460|30984        |476           |226                     |250                   |
++---+-----+-------------+--------------+------------------------+----------------------+
+
+
+## D14c (b) same content under different event_ids: groups each key collapses to one key; (c) one event_id on different content: ids each key merges into one key
++--------+-----------------+-----------------+-----------------+-----+--------------+--------------+--------------+
+|b_groups|b_collapsed_by_K1|b_collapsed_by_K2|b_collapsed_by_K3|c_ids|c_merged_by_K1|c_merged_by_K2|c_merged_by_K3|
++--------+-----------------+-----------------+-----------------+-----+--------------+--------------+--------------+
+|137     |0                |0                |137              |102  |102           |0             |0             |
++--------+-----------------+-----------------+-----------------+-----+--------------+--------------+--------------+
+
+
+## D14d Collapsed rows that are neither identical lines nor (b): normalisation joining rows written differently (by key)
++---------+----+------------------+
+|K3_groups|rows|with_different_ids|
++---------+----+------------------+
+|108      |217 |104               |
++---------+----+------------------+
+
+
+## D14d2 Inside those K3 groups: how many groups differ in each raw field (event_id included)
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|event_id|event_time|session_id|customer_id|product_id|category|event_type|quantity|unit_price|currency|device|city|
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+|104     |28        |0         |0          |0         |0       |93        |0       |0         |0       |0     |0   |
++--------+----------+----------+-----------+----------+--------+----------+--------+----------+--------+------+----+
+
+
+## D14d3 Examples: the first 4 such K3 groups, raw fields
++--------+---------------+-------------------+------------+----------------------+----------+--------+---------------------------------+
+|K3      |event_id       |event_time         |event_type  |category              |unit_price|quantity|file_name                        |
++--------+---------------+-------------------+------------+----------------------+----------+--------+---------------------------------+
+|0340ff08|e-0e99eccb46eca|2026-12-17 09:27:39|product_view|Groceries             |42.09     |1       |events_000260_20261217T092740.csv|
+|0340ff08|e-5ee40b139988e|2026-12-17 09:27:39|PAGE_VIEW   |Groceries             |42.09     |1       |events_000267_20261217T092801.csv|
+|07e09b7c|e-6d330b6e31b69|2026-12-17 09:29:10|PAGE_VIEW   |Fashion               |171.18    |1       |events_000291_20261217T092914.csv|
+|07e09b7c|e-8a3ddc10aa040|2026-12-17 09:29:10|view        |Fashion               |171.18    |1       |events_000295_20261217T092926.csv|
+|07e09b7c|e-8a3ddc10aa040|2026-12-17 09:29:10|view        |Fashion               |171.18    |1       |events_000295_20261217T092926.csv|
+|0cd415b6|e-f252270be613e|2026-12-17 09:25:52|view        |Appliances            |2245.47   |1       |events_000227_20261217T092601.csv|
+|0cd415b6|e-f252270be613e|2026-12-17 09:25:52|view        |Appliances            |2245.47   |1       |events_000227_20261217T092601.csv|
+|18febb58|e-6b5c1f54e5b08|2026-12-17 09:33:42|view        |Phones and Accessories|2458.68   |1       |events_000382_20261217T093348.csv|
+|18febb58|e-eeed6cb48dcb4|2026-12-17 09:33:42|PAGE_VIEW   |Phones and Accessories|2458.68   |1       |events_000381_20261217T093345.csv|
++--------+---------------+-------------------+------------+----------------------+----------+--------+---------------------------------+
+
+
+## D14d4 Those K3 groups with different event_ids (b'): by normalised type, rows, extra rows, and whether the copies are in one file
++------+--------+------+----+----------+
+|n_type|one_file|groups|rows|extra_rows|
++------+--------+------+----+----------+
+|view  |false   |88    |177 |89        |
+|view  |true    |16    |32  |16        |
++------+--------+------+----+----------+
+
+
+## D14e Replay files whose lines equal an original file's lines (sorted, hashed)
++------------+--------------------+
+|replay_files|equal_to_an_original|
++------------+--------------------+
+|229         |229                 |
++------------+--------------------+
+
+
+## D14f Re-upload: replayed rows whose key already exists among the originals, keys the replay would add, and replayed rows whose key also matches a row outside the replayed files
++---+-----------+---------------------+--------+--------------------------+----------------------------+
+|key|replay_rows|rows_key_in_originals|new_keys|original_keys_not_replayed|rows_key_also_outside_window|
++---+-----------+---------------------+--------+--------------------------+----------------------------+
+|K1 |18233      |18233                |0       |0                         |36                          |
+|K2 |18233      |18233                |0       |0                         |0                           |
+|K3 |18233      |18233                |0       |0                         |0                           |
++---+-----------+---------------------+--------+--------------------------+----------------------------+
+
+
+## D14g Rows in the replay and in the original files
++-----------+-------------+
+|replay_rows|original_rows|
++-----------+-------------+
+|18233      |18233        |
++-----------+-------------+
+
+
+# key_check.py done
+# key check key_check_run1_vs_replay_r2: ended 2026-12-20T15:32:50Z, 109 s

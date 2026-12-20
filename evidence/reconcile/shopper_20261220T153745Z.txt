@@ -1,0 +1,5 @@
+# reconcile: started 2026-12-20T15:37:45Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+usage: reconcile.py [-h] [--grace GRACE]
+                    schema STREAM=FOLDER [STREAM=FOLDER ...]
+reconcile.py: error: folder not found in the Spark container: /opt/kloudkart/landing/live (live run 1 and the dev feed are under /opt/kloudkart/landing_host; newer runs under /opt/kloudkart/landing)

@@ -24,11 +24,11 @@ files over 30 s (probe): 50
   events_000043_20261218T154735.csv probe_s=46.609 job_s=45.612
 
 by 1-minute slice of landing time (probe seconds):
-  minutes   0-  1: n=  20  median= 31.35  p95= 57.31  p99= 57.31  max= 57.31
+  minutes   0-  1: n=  20  median= 31.35  p95= 54.78  p99= 57.31  max= 57.31
   minutes   1-  2: n=  19  median= 32.81  p95= 60.80  p99= 60.80  max= 60.80
   minutes   2-  3: n=  21  median= 32.42  p95= 55.44  p99= 58.79  max= 58.79
   minutes   3-  4: n=  19  median= 25.29  p95= 58.12  p99= 58.12  max= 58.12
-  minutes   4-  5: n=  20  median= 29.23  p95= 58.26  p99= 58.26  max= 58.26
+  minutes   4-  5: n=  20  median= 29.23  p95= 55.76  p99= 58.26  max= 58.26
 
 batches with files: 6; files per batch: n=   6  median= 19.50  p95= 21.00  p99= 21.00  max= 21.00
 batch write time (s): n=   6  median=  0.22  p95=  0.83  p99=  0.83  max=  0.83

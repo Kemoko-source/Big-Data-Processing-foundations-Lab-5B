@@ -4,11 +4,11 @@ landed-to-commit, job (seconds):      n=  99  median=  4.08  p95=  8.33  p99= 17
 files over 30 s (probe): 0
 
 by 1-minute slice of landing time (probe seconds):
-  minutes   0-  1: n=  20  median=  5.31  p95= 18.15  p99= 18.15  max= 18.15
+  minutes   0-  1: n=  20  median=  5.31  p95= 14.43  p99= 18.15  max= 18.15
   minutes   1-  2: n=  19  median=  5.28  p95=  7.70  p99=  7.70  max=  7.70
   minutes   2-  3: n=  21  median=  3.84  p95=  6.19  p99=  6.83  max=  6.83
   minutes   3-  4: n=  19  median=  4.19  p95=  5.90  p99=  5.90  max=  5.90
-  minutes   4-  5: n=  20  median=  3.59  p95=  5.88  p99=  5.88  max=  5.88
+  minutes   4-  5: n=  20  median=  3.59  p95=  5.53  p99=  5.88  max=  5.88
 
 batches with files: 58; files per batch: n=  58  median=  2.00  p95=  2.00  p99=  4.00  max=  4.00
 batch write time (s): n=  58  median=  0.79  p95=  2.22  p99= 11.10  max= 11.10

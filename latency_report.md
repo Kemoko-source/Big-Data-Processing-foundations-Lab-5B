@@ -26,7 +26,7 @@ are over files. "Today's volume" is the generator's default feed: 31,538 rows in
 | Docker Desktop VM | WSL2, 8 CPU / 15.5 GiB | same |
 | Generator | run 1: on the host; run 2 on and all load steps: its own one-off container (own 2 CPU / 4 GB cgroup) | `evidence/feed/live_run_1.log`, `evidence/live2/latency_summary_live2_v1.txt`, `evidence/load/results.md` |
 | Also running | the probe (1 s polls); nothing else stated | each latency summary header |
-| Host CPU sampling | only from r1000_c, r1600_b, r2500, r5000, r10000 and x3flash_r3 (`host_load.csv`; x3flash_r3 also Defender CPU, `security_cpu.csv`); earlier steps and runs 1-4 have no host sampling | `evidence/load/<step>/host_load.csv` |
+| Host CPU sampling | Spark steps r1000_c, r1600_b, r2500, r5000, r10000 and x3flash_r3; every poller step (p5_x1, p5_x3, p5_x3flash, p5_r400, p5_r1000_b, p5_r2500, p5_r5000, p5_r5000_b, p60_x1); two invalid runs (`host_load.csv`). Defender CPU also in x3flash_r3 and p5_r5000_b (`security_cpu.csv`). The earlier Spark steps (x1, x2, x3, x3flash_r2, r400, r1000, r1600) and runs 1-4 have no host sampling | `evidence/load/<step>/host_load.csv` |
 
 ## Real runs at today's volume (20 minutes, default feed)
 
@@ -116,11 +116,11 @@ Sources: `evidence/live3/latency_summary_live3_v1.txt`, `evidence/live4/latency_
 | 0-5 | 3 | 59 | 171 / 403 | 967 / 2,657 | 129 / 259 | 177 / 454 | 1,486 / 3,682 |
 | 0-5 | 4 | 59 | 36 / 55 | 893 / 2,373 | 25 / 108 | 26 / 101 | 996 / 2,566 |
 | 5-10 | 3 | 59 | 197 / 4,077 | 1,043 / 1,496 | 146 / 321 | 190 / 627 | 1,773 / 5,513 |
-| 5-10 | 4 | 60 | 38 / 56 | 734 / 1,177 | 22 / 37 | 24 / 44 | 828 / 1,304 |
+| 5-10 | 4 | 60 | 38 / 50 | 734 / 1,070 | 22 / 34 | 24 / 39 | 828 / 1,185 |
 | 10-15 | 3 | 53 | 3,922 / 4,733 | 1,040 / 1,787 | 182 / 300 | 173 / 352 | 5,588 / 7,172 |
-| 10-15 | 4 | 60 | 41 / 59 | 732 / 1,212 | 23 / 31 | 22 / 39 | 832 / 1,346 |
+| 10-15 | 4 | 60 | 41 / 56 | 732 / 1,087 | 23 / 30 | 22 / 38 | 832 / 1,202 |
 | 15-20 | 3 | 58 | 3,351 / 4,658 | 998 / 1,582 | 173 / 310 | 182 / 290 | 4,848 / 6,007 |
-| 15-20 | 4 | 60 | 43 / 63 | 742 / 1,057 | 22 / 35 | 22 / 39 | 848 / 1,205 |
+| 15-20 | 4 | 60 | 43 / 61 | 742 / 1,016 | 22 / 30 | 22 / 38 | 848 / 1,124 |
 
 Run 3: first trigger 15:49:17Z took 215 ms; first slow trigger (batch 109) at 15:58:20Z took 3,338 ms,
 and every trigger after it was slow. The file source log `checkpoints/live3_v1/sources/0` held 112
@@ -184,7 +184,7 @@ generator stopped until every file was committed. Repeats are separate rows. Per
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | x1 | 26 | no | 26 | 99 / 7,805 | 4.3 / 18.1 / 18.1 | 6.8 | 0 | 39 | not sampled | 1 | yes | 0 files > 30 s; max 18.15 s in minute 0-1 (first trigger 13.6 s p95) |
 | x2 | 53 | no | 53 | 203 / 15,940 | 4.0 / 9.6 / 11.4 | 6.6 | 1 | 35 | not sampled | 1 | yes | 0 files > 30 s; max 11.44 s in minute 0-1 |
-| x3 | 79 | no | 79 | 300 / 23,766 | 4.2 / 11.3 / 12.6 | 6.9 | 4 | 38 | not sampled | 1 | yes | 0 files > 30 s; max 12.61 s in minute 0-1 |
+| x3 | 79 | no | 79 | 300 / 23,766 | 4.2 / 10.4 / 12.6 | 6.9 | 4 | 38 | not sampled | 1 | yes | 0 files > 30 s; max 12.61 s in minute 0-1 |
 | x3flash_r2 | 158 | yes | 158 | 272 / 47,410 | 5.7 / 19.4 / 21.8 | 10.1 | 6 | 83 | not sampled | 3 | yes | 0 files > 30 s; max 21.84 s in minute 0-1; batch write max 13.13 s |
 | x3flash_r3 (repeat, 20 Dec) | 158 | yes | 158 | 272 / 47,410 | 4.8 / 19.2 / 20.5 | 7.5 | 5 | 58 | 39 (0.4); Defender busy throughout, `evidence/load/x3flash_r3/HOST_NOTE.txt` | 1 | yes | 0 files > 30 s; max 20.50 s in minute 0-1; batch write max 13.13 s |
 | r400 | 400 | no | 400 | 1,488 / 120,080 | 6.3 / 28.1 / 30.8 | 8.2 | 6 | 100 | not sampled | 4 | yes | start-up backlog: 5 files > 30 s, all landed 11:16:55Z (minute 0-1); minutes 1-5 max 9.10 s |

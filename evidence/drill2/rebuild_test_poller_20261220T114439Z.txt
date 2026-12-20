@@ -1,0 +1,5 @@
+# scoreboard_switch.sh rebuild --schema test_poller --table scoreboard --recount-sql -  (recount from: sql/recount/scoreboard_minute.sql)
+# scoreboard_switch rebuild: started 2026-12-20T11:44:40Z
+# error: refusing to rebuild while a stream is active (runbook section 8: stop the job first): 14460: python3 -c import time; time.sleep(120) /tmp/drill_fake/stream_events.py
+# scoreboard_switch rebuild: ended 2026-12-20T11:44:40Z, exit 2
+# saved to evidence/drill2/rebuild_test_poller_20261220T114439Z.txt

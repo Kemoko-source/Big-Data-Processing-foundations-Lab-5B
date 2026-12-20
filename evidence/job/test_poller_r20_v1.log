@@ -1,0 +1,2 @@
+# 2026-12-20T15:34:43.988641Z start: folder=/opt/kloudkart/landing_host schema=test_poller_r20 stream=test_poller_r20_v1 interval=5s engine=python-poller
+# 2026-12-20T15:34:50.963311Z batch 0: files=459 lines=36704 data=36256 keyed=36051 new_events=35519 new_sources=35797 quarantined=205 scoreboard_cells=393 took=6.44s oldest_landed_to_commit=284722.06s

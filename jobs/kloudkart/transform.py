@@ -16,27 +16,18 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-from kloudkart import normalise as N
-from kloudkart.contract import FIELD_SPLIT_REGEX, HEADER, PARSE_DDL
-
-# The two headers the feed has used (D01c, D02b). Compared exactly: a different order, case,
-# spacing or extra column is not documented, so the file is quarantined (finding 6).
-DOCUMENTED_HEADERS = [",".join(HEADER), ",".join(HEADER + ["ab_variant"])]
-
-# A line is a header if two of its fields are the column names event_id and event_time, in any
-# position and any case, quoted or not. A data line never holds those words as whole fields,
-# so a reordered or re-cased header is still recognised as a header (and then quarantined).
-_FIELD = r'(^|,)\s*"?{}"?\s*(,|$)'
-HEADER_TEST = "(?i)" + _FIELD.format("event_id")
-HEADER_TEST_2 = "(?i)" + _FIELD.format("event_time")
-NULL_MARK = "<null>"
+from kloudkart import normalise
+from kloudkart.contract import DOCUMENTED_HEADERS, HEADER, PARSE_DDL
+from kloudkart.feed import field_count, is_blank_line, is_header_line
+from kloudkart.feed_contract import KEY_SEPARATOR, NULL_MARK
 
 
-def business_key(*cols):
-    """K3 (data_findings.md finding 2, decisions/): sha256 over the normalised fields;
-    NULL is written as a marker so that it still separates."""
-    return F.sha2(F.concat_ws("\u0001", *[F.coalesce(c.cast("string"), F.lit(NULL_MARK))
-                                         for c in cols]), 256)
+def business_key(*columns):
+    """A key over the given columns (data_findings.md finding 2,
+    decisions/ADR-002-duplicate-safety.md): sha256 of the values as text joined with
+    KEY_SEPARATOR; NULL is written as NULL_MARK so that it still separates."""
+    return F.sha2(F.concat_ws(KEY_SEPARATOR, *[F.coalesce(column.cast("string"), F.lit(NULL_MARK))
+                                               for column in columns]), 256)
 
 
 def ts_text(column):
@@ -45,17 +36,17 @@ def ts_text(column):
 
 
 def parse_lines(lines: DataFrame) -> DataFrame:
-    """Classify each line (blank, header, file with an undocumented header) and parse it."""
+    """Classify each line (blank, header, file with an undocumented header) and parse it.
+    Blank and header lines are decided by kloudkart.feed's rule, shared with the diagnosis."""
     per_file = Window.partitionBy("file_name")
     return (lines
-            .withColumn("is_blank", F.trim(F.coalesce(F.col("value"), F.lit(""))) == "")
-            .withColumn("is_header", ~F.col("is_blank")
-                        & F.col("value").rlike(HEADER_TEST) & F.col("value").rlike(HEADER_TEST_2))
+            .withColumn("is_blank", is_blank_line(F.col("value")))
+            .withColumn("is_header", is_header_line(F.col("value")))
             # a file is bad if any of its header lines is not documented
             .withColumn("file_bad_header", F.max(
                 (F.col("is_header") & ~F.col("value").isin(*DOCUMENTED_HEADERS)).cast("int"))
                 .over(per_file) == 1)
-            .withColumn("n_fields", F.size(F.split("value", FIELD_SPLIT_REGEX)))
+            .withColumn("n_fields", field_count(F.col("value")))
             .withColumn("f", F.from_csv(F.col("value"), PARSE_DDL, {"mode": "PERMISSIVE"}))
             .select("value", "file_name", "landed_at", "is_blank", "is_header",
                     "file_bad_header", "n_fields",
@@ -65,18 +56,18 @@ def parse_lines(lines: DataFrame) -> DataFrame:
 def normalise_fields(df: DataFrame) -> DataFrame:
     """Adds n_<field>: every raw field normalised (kloudkart.normalise), as the key uses them.
     Also used by diagnosis/key_check.py, so the key it measures is the one the job stores."""
-    return (df.withColumn("n_event_id", N.text(F.col("event_id")))
-            .withColumn("n_session", N.text(F.col("session_id")))
-            .withColumn("n_customer", N.text(F.col("customer_id")))
-            .withColumn("n_product", N.text(F.col("product_id")))
-            .withColumn("n_time", N.event_time_utc(F.col("event_time")))
-            .withColumn("n_type", N.event_type(F.col("event_type")))
-            .withColumn("n_category", N.category(F.col("category")))
+    return (df.withColumn("n_event_id", normalise.text(F.col("event_id")))
+            .withColumn("n_session", normalise.text(F.col("session_id")))
+            .withColumn("n_customer", normalise.text(F.col("customer_id")))
+            .withColumn("n_product", normalise.text(F.col("product_id")))
+            .withColumn("n_time", normalise.event_time_utc(F.col("event_time")))
+            .withColumn("n_type", normalise.event_type(F.col("event_type")))
+            .withColumn("n_category", normalise.category(F.col("category")))
             .withColumn("n_quantity", F.trim(F.col("quantity")).try_cast("int"))
-            .withColumn("n_price", N.price(F.col("unit_price")))
-            .withColumn("n_currency", N.text(F.col("currency")))
-            .withColumn("n_device", N.text(F.col("device")))
-            .withColumn("n_city", N.text(F.col("city"))))
+            .withColumn("n_price", normalise.price(F.col("unit_price")))
+            .withColumn("n_currency", normalise.text(F.col("currency")))
+            .withColumn("n_device", normalise.text(F.col("device")))
+            .withColumn("n_city", normalise.text(F.col("city"))))
 
 
 def price_in_ghs():
@@ -99,6 +90,8 @@ def quarantine_reason(price_ghs):
 
 
 def k3_key():
+    """K3, the business key the job stores (decisions/ADR-002-duplicate-safety.md): every
+    normalised field except event_id. Needs normalise_fields' n_* columns."""
     return business_key(F.col("n_session"), F.col("n_customer"), F.col("n_product"),
                         F.col("n_time"), F.col("n_type"), F.col("n_category"),
                         F.col("n_quantity"), F.col("n_price"), F.col("n_currency"),

@@ -12,22 +12,33 @@ The brief is `brief.md`.
 | # | Brief deliverable | Where |
 |---|---|---|
 | 1 | Feed problems, detection, effect, reconciliation, ranking, decoys | `data_findings.md` |
-| 2 | The streaming job and the SQL for every table it writes | `jobs/stream_events.py` (with `jobs/kloudkart/`), `sql/01_tables.sql`; reproduced from a fresh clone: `evidence/fresh_clone/` |
-| 3 | Key decisions | `decisions/ADR-001-writing-to-postgresql.md`, `decisions/ADR-002-duplicate-safety.md`, `decisions/ADR-003-late-data.md`, `decisions/ADR-004-landing-and-checkpoint-volumes.md` (a changed setting) |
+| 2 | The streaming job | `jobs/stream_events.py`, with the shared code in `jobs/kloudkart/` |
+| 2 | The SQL for every table it writes | `sql/` (numbered files, applied in order by `scripts/apply_sql.sh`) |
+| 2 | Reproduced from a fresh clone | `evidence/fresh_clone/` |
+| 3 | Key decisions | the six ADRs, listed below |
 | 3 | Landed-to-queryable time | `latency_report.md` ("Real runs at today's volume") |
 | 4 | Load test and "Is Spark justified?" | `latency_report.md` ("Load test"), `evidence/load/results.md`, `decisions/ADR-005-is-spark-justified.md` |
-| 5 | Freshness alert, shown firing and clearing | `latency_report.md` ("Freshness alert"), `runbook.md` section 4, `evidence/alert/20261219T185918Z/` (emails, log, inbox screenshot) |
+| 5 | Freshness alert: settings and why | `latency_report.md` ("Freshness alert"), `runbook.md` section 4 |
+| 5 | Freshness alert, shown firing and clearing | `evidence/alert/20261219T185918Z/` (emails, log, inbox screenshot) |
 | 6 | Runbook | `runbook.md` (drill 1 rehearsed: section 10, `evidence/drill1_rehearsal/`) |
 | 6 | Post-mortem (drill 1 rehearsal) | `postmortem.md` |
 | 7 | Memo to Nana | `client_memo.md` |
-| 8 | Improvement beyond the brief: automatic restart | `decisions/ADR-006-automatic-restart.md`, `runbook.md` section 11, `evidence/supervisor_drill/` |
+| 8 | Improvement beyond the brief: automatic restart | `decisions/ADR-006-automatic-restart.md` |
+| 8 | Operating it, and its drill | `runbook.md` section 11, `evidence/supervisor_drill/` |
 
-Each ADR answers one question: ADR-001 how a batch is written (one transaction from
-`foreachBatch`); ADR-002 what makes raw events and scoreboard counts duplicate-safe (the K3
-content key and `event_sources`); ADR-003 what happens to late rows; ADR-004 where the feed
-and checkpoints live; ADR-005 whether Spark is needed at this volume; ADR-006 why the job
-restarts itself after a crash. They share one source of
-truth: the `events` table; the scoreboard is always a recount of it (reconcile check R8).
+Every ADR, in one place. Each answers one question:
+
+| ADR | Question |
+|---|---|
+| `decisions/ADR-001-writing-to-postgresql.md` | How is a batch written? (one transaction from `foreachBatch`) |
+| `decisions/ADR-002-duplicate-safety.md` | What makes raw events and scoreboard counts duplicate-safe? (the K3 content key and `event_sources`) |
+| `decisions/ADR-003-late-data.md` | What happens to late rows? |
+| `decisions/ADR-004-landing-and-checkpoint-volumes.md` | Where do the feed and checkpoints live? (a changed setting) |
+| `decisions/ADR-005-is-spark-justified.md` | Is Spark justified at this volume? |
+| `decisions/ADR-006-automatic-restart.md` | Why does the job restart itself after a crash? |
+
+They share one source of truth: the `events` table. The scoreboard is always a recount of it
+(reconcile check R8).
 
 ## Improvement beyond the brief: the job restarts itself
 
@@ -35,32 +46,40 @@ Nana asked for a system that copes without her calling anyone. Without this, a c
 stays down until a person reads the alert and follows the runbook: the alert's minute or so,
 plus their reaction time, plus about two minutes to catch up. A supervisor on the host now
 restarts the job, and the Spark container if it was killed, after any stop nobody asked for.
-In a drill on the real stack (`evidence/supervisor_drill/`, Spark 2 CPU / 4 GB) the job was
-running again about 24 to 26 s after a kill with no person involved, after a single crash no file
-waited longer than 53.4 s (64.6 s while it restarted in the deliberate crash loop; 86.4 s after
-it gave up and the on-call restarted it; 74.4 s in the later container kill during a write, on
-battery, `evidence/drill1_container_kill_write/`), and every reconcile passed
-across six restarts. It never restarts a stop someone asked
-for, and after 3 restarts in 15 minutes it gives up so the alert brings a person, because a
-fault that keeps coming back needs one. Reasoning and alternatives: ADR-006; operating it:
-`runbook.md` section 11.
+In a drill on the real stack (`evidence/supervisor_drill/`, Spark 2 CPU / 4 GB), the job was
+running again about 24 to 26 s after a kill, with no person involved. Every reconcile passed
+across six restarts. The longest any file waited:
+
+| Situation | Longest wait | Evidence |
+|---|---|---|
+| A single crash, restarted automatically | 53.4 s | `evidence/supervisor_drill/` |
+| The deliberate crash loop, while it restarted | 64.6 s | `evidence/supervisor_drill/` |
+| After it gave up and the on-call restarted it | 86.4 s | `evidence/supervisor_drill/` |
+| The later container kill during a write (on battery) | 74.4 s | `evidence/drill1_container_kill_write/` |
+
+It never restarts a stop someone asked for. After 3 restarts in 15 minutes it gives up, so the
+alert brings a person: a fault that keeps coming back needs one. Reasoning and alternatives:
+ADR-006. Operating it: `runbook.md` section 11.
 
 Every number in the documents comes from a file under `evidence/`, stamped with the CPU and
 memory it was measured on and the UTC time.
 
 ## What you need
 
-- Docker Desktop (tested on Windows 11 with the WSL2 back end), Git Bash.
-- Python 3 on the host, standard library only (a few report scripts run there; tested with 3.15).
+- Docker Desktop with Docker Compose v2 or later (tested: Docker 29.9.2, Compose v5.6.1, Windows
+  11 with the WSL2 back end), and Git Bash.
+- Python 3.10 or later on the host, standard library only. The supervisor, the load harness's
+  summaries and one test run there. 3.10 is the lowest version tested (3.10.12, the Python in the
+  Spark container); the host was tested with 3.14 and 3.15.
 - Nothing else: Spark, PostgreSQL, the JDBC driver and psycopg are in the provided containers.
 
-Versions, as pinned by the provided bundle (`resources Module 5B/`, kept unmodified) and as
-recorded on 17 Dec 2026, Mailpit and the re-tagged Spark image on 20 Dec
-(`evidence/env/images_and_host.txt`):
+Versions are pinned by the provided bundle (`resources Module 5B/`, kept unmodified). They were
+recorded in `evidence/env/images_and_host.txt`: the Spark and PostgreSQL images on 17 Dec 2026,
+and Mailpit on 20 Dec.
 
 | Component | Version | Image digest |
 |---|---|---|
-| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | built locally: `kloudkart-spark:4.1.3`, `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09` until 20 Dec 00:20, then `sha256:6496b89c1e85d0dd93f3c53bff14323a68999b2741450f5601d4e6ea29d35db4` (the same build re-tagged by the fresh-clone check; same creation time and versions); base image index digest `sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e` |
+| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | base image `sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e`; local build `kloudkart-spark:4.1.3`, see note 1 |
 | PostgreSQL | 16.16 (`postgres:16`) | `sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811` |
 | PostgreSQL JDBC | 42.7.13 | in the Spark image |
 | psycopg | 3.3.6 | in the Spark image |
@@ -69,6 +88,14 @@ recorded on 17 Dec 2026, Mailpit and the re-tagged Spark image on 20 Dec
 The provided compose file tags images without digests and may not be edited; the digests
 above are the record of what was measured.
 
+Note 1, the local Spark build. Image id `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09`
+was used until 20 Dec 00:20 UTC. Since then the id has been
+`sha256:6496b89c1e85d0dd93f3c53bff14323a68999b2741450f5601d4e6ea29d35db4`. This is the same build,
+re-tagged when the fresh-clone check ran `./scripts/dc.sh up -d --build` from Docker's cache. It
+has the same creation time and the same versions inside. The command, times and checks are
+recorded in `evidence/env/images_and_host.txt` (section "Spark image re-tagged by the
+fresh-clone check").
+
 ## Set up from a fresh clone
 
 All commands run from the repo root in Git Bash.
@@ -76,7 +103,7 @@ All commands run from the repo root in Git Bash.
 ```bash
 ./scripts/setup_env.sh cohort_1        # creates .env: random password (never shown), cohort, volumes
 ./scripts/dc.sh up -d --build          # PostgreSQL and the Spark container (2 CPU / 4 GB)
-./scripts/run_tests.sh                 # 37 pipeline checks; must end "# ALL PASSED"
+./scripts/run_tests.sh                 # 4 test suites (39 pipeline checks); must end "4/4 suites passed"
 ```
 
 - `.env` holds the only copy of the password and is git-ignored. No command in this repo prints
@@ -104,26 +131,36 @@ when a checkpoint may be deleted.
 
 ## Reproduce the measurements
 
+Each row is the command that wrote the evidence named. A script that saves evidence refuses a
+label or file that already exists, so a re-run needs a new label (for example `_r2`). Every
+folder under `evidence/` has a `README.md` naming each file, its run and its status.
+
 | What | Command | Output |
 |---|---|---|
-| Feed diagnosis (read-only) | `./scripts/diagnose.sh <label>`, `./scripts/cross_run.sh ...`, `./scripts/key_check.sh <label>` | `evidence/diagnosis/` |
-| Raw purchases (D11) to stored purchases, step by step | `python jobs/diagnosis/purchase_bridge.py landing/live 2 400` | `evidence/diagnosis/purchase_bridge.txt` |
-| Live run 1 carries normal run 1's rows | `python jobs/diagnosis/same_lines.py landing 63 461 landing/live 2 400` | `evidence/diagnosis/live_run_1_vs_normal_run_1.txt` |
-| Per-file processing cost of two load steps | `python jobs/ops/per_file_cost.py evidence/load/<a>/job.log evidence/load/<b>/job.log` | `evidence/load/per_file_cost.txt` |
-| One load step | `./scripts/load_step.sh <label> <events/s> [--flash-sale] [--engine spark\|poller]` | `evidence/load/<label>/`, a row in `evidence/load/results.md` |
-| A ladder of steps, stopping at the first break | `./scripts/load_ladder.sh x1:26 x3:79 x3flash:158:flash ...` | same |
-| Steady-state table | `python jobs/ops/steady_state.py` | `evidence/load/results.md` |
-| Spark vs poller, row for row | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py <schema A> <stream A> <schema B> <stream B>` | `evidence/simpler/` |
-| Alert firing and clearing | `./scripts/alert_demo.sh [fresh min] [outage min] [after min]` | `evidence/alert/<UTC>/` |
-| Alert rules | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/test_freshness_alert.py` | prints 8 checks; `evidence/tests/test_freshness_alert.txt` |
-| Drill 2 tooling | `./scripts/scoreboard_switch.sh cutover\|rebuild\|verify ...` | `evidence/drill2/` |
-| Supervisor rules | `python jobs/tests/test_supervisor_rules.py` | `evidence/tests/test_supervisor_rules.txt` |
-| Supervisor drill (instructor kills: `jobs/ops/drill_kill.py` in the Spark container, `docker kill`) | `./scripts/start_supervised.sh <schema> <stream> <folder>`, then the steps in `evidence/supervisor_drill/timeline.txt` | `evidence/supervisor_drill/` |
-| Container kill during a write (instructor side) | `./scripts/drill_container_kill.sh <schema> <stream> [timeout_s]` | `evidence/drill1_container_kill_write/` |
+| Tests (four suites, each to its own UTC-stamped file) | `./scripts/run_tests.sh` | `evidence/tests/test_*_<UTC>.txt` |
+| Feed diagnosis, dev run | `./scripts/diagnose.sh dev_run_seq002-061_r2 --min-seq 2 --max-seq 61` | `evidence/diagnosis/dev_run_seq002-061_r2.txt` |
+| Feed diagnosis, normal run 1 | `./scripts/diagnose.sh normal_run_1_seq062-461_r2 --min-seq 62 --max-seq 461` | `evidence/diagnosis/normal_run_1_seq062-461_r2.txt` |
+| Dev run copied into normal run 1 (D13) | `./scripts/cross_run.sh cross_run_dev_vs_run1_r2 --runs dev:2-61,run1:63-461` | `evidence/diagnosis/cross_run_dev_vs_run1_r2.txt` |
+| K3 key against the replay (D14) | `./scripts/key_check.sh key_check_run1_vs_replay_r2` | `evidence/diagnosis/key_check_run1_vs_replay_r2.txt` |
+| Raw purchases (D11) to stored purchases, step by step | `cd jobs && python -m diagnosis.purchase_bridge ../landing/live 2 400` | `evidence/diagnosis/purchase_bridge_20261220T152757Z.txt` |
+| Live run 1 carries normal run 1's rows | `cd jobs && python -m diagnosis.same_lines ../landing 63 461 ../landing/live 2 400` | `evidence/diagnosis/live_run_1_vs_normal_run_1_20261220T152757Z.txt` |
+| Per-file processing cost of two load steps | `python jobs/ops/per_file_cost.py evidence/load/r1000/job.log evidence/load/r1000_c/job.log` | `evidence/load/per_file_cost.txt` |
+| One load step (a new label each time) | `./scripts/load_step.sh x3_r2 79` (options: `--flash-sale`, `--engine poller`, `--interval S`, `--defender`) | a new folder `evidence/load/x3_r2/` and a row in `evidence/load/results.md` |
+| A ladder of steps, stopping at the first break | `./scripts/load_ladder.sh x3flash_r4:158:flash r400_r2:400` | same, one folder per step |
+| Steady-state table | `PYTHONPATH=jobs python -m ops.steady_state` | the steady-state section of `evidence/load/results.md` |
+| Spark job against the poller, row for row | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py test_ops test_ops_v1 test_poller test_poller_v1` | `evidence/simpler/compare_engines_dev_feed.txt`; the 20 Dec re-run: `evidence/simpler/compare_engines_r20_20261220T153523Z.txt` |
+| Alert firing and clearing (new schema each time) | `./scripts/alert_demo.sh 5 33 6` (fresh, outage and after minutes) | `evidence/alert/<UTC>/` |
+| Drill 2 tooling | the commands in `evidence/drill2/tooling_test_20261219.md` (for example `./scripts/scoreboard_switch.sh verify --schema live4 --table scoreboard --recount-sql sql/recount/scoreboard_minute.sql`) | `evidence/drill2/` |
+| Supervisor drill | `./scripts/start_supervised.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill`; kill during a write: `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/ops/drill_kill.py --schema supdrill --stream supdrill_v1`; container kill: `docker kill kk05b-spark-1`. The crash loop's give-up is the `GIVE_UP` line at 00:51:54Z in `supervisor.log` (line 36). | `evidence/supervisor_drill/` (steps in `timeline.txt`) |
+| Supervisor: Docker not answering, stack removed (simulated) | `./scripts/drill_supervisor_docker.sh` | `evidence/supervisor_drill/docker/` |
+| Database outage during a supervised run | `./scripts/drill_db_outage.sh 120` | `evidence/drill_db_outage/<UTC>/` |
+| Container kill during a write (instructor side, while the job runs on schema `ckill`) | `./scripts/drill_container_kill.sh ckill ckill_v1` | `evidence/drill1_container_kill_write/` |
+| Fresh clone, end to end (real stack down first, never `-v`) | in a new clone: `KK05B_PROJECT=kk05bclone ./scripts/fresh_clone_check.sh cohort_1` (see its header) | `evidence/fresh_clone/` |
 
-Load numbers are only valid on a quiet host: each step records Windows CPU and the Docker VM's
-load (`host_load.csv`); steps disturbed by the host are kept under `evidence/load/invalid/` with
-the reason.
+Load numbers are only valid on a quiet host. Windows CPU and the Docker VM's load
+(`host_load.csv`) are recorded from step r1000_c on, and in every poller step; the earlier Spark
+steps (x1, x2, x3, x3flash_r2, r400, r1000, r1600) have no host record. Steps disturbed by the host
+are kept under `evidence/load/invalid/` with the reason.
 
 ## Layout
 
@@ -137,17 +174,20 @@ client_memo.md            one-page memo to Nana
 decisions/                ADR-001 to ADR-006
 jobs/
   stream_events.py        the streaming job (Spark Structured Streaming, foreachBatch)
-  kloudkart/              shared code: schema contract, stage columns, feed reading, normalisation,
-                          K3 key, writer
+  kloudkart/              shared code: feed contract, stage columns, feed reading, normalisation,
+                          K3 key, the per-batch write, writer, recount, UTC clock helpers
   poller.py               the simpler design: the same writer, plain Python, no Spark
   reconcile.py            files on disk vs every table (checks R1-R8)
   diagnosis/              read-only feed checks (D01-D14)
   ops/                    status check, freshness alert, latency probe and summaries, load
                           results, Drill 2 tooling, drill 1 rehearsal kill helper, supervisor rules
-  tests/                  pipeline tests, alert rule tests, Spark-vs-poller comparison
+                          (a package: tools run as modules from jobs/, e.g. python -m ops.steady_state)
+  tests/                  pipeline tests, alert and supervisor rule tests, recount sync test,
+                          Spark-vs-poller comparison (run by scripts/run_tests.sh)
 sql/01_tables.sql         every table the job writes (created by committed SQL only)
+sql/02_scoreboard_checks.sql   CHECK rules on the scoreboard (counts not negative, category not empty)
 sql/recount/              recount queries used by the Drill 2 tooling
-scripts/                  every command above (Git Bash)
+scripts/                  every command above (Git Bash); scripts/lib.sh holds their shared helpers
 docker/compose.override.yml   our compose additions: build context, read-only generator and landing/ mounts
 resources Module 5B/      the provided bundle, unmodified
 evidence/                 the saved output behind every number:
@@ -160,7 +200,8 @@ evidence/                 the saved output behind every number:
   alert/                    freshness alert demo
   drill1_rehearsal/ drill2/   drill rehearsal and Drill 2 tooling tests
   drill1_container_kill_write/   container kill during a write (postmortem action 4)
-  supervisor_drill/         the automatic-restart drill (ADR-006)
+  supervisor_drill/         the automatic-restart drill (ADR-006); docker/: Docker not answering (simulated)
+  drill_db_outage/          the database stopped during a supervised run
   fresh_clone/              fresh clone reproduced end to end; real stack unchanged after
   refactor_live/            the refactored job run live, compared row for row with the previous code
   reconcile/ tests/ runbook_test/ job/ env/   reconcile outputs, test runs, runbook tests, job logs, versions

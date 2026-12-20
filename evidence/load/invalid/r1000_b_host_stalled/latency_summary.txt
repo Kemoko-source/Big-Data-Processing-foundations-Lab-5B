@@ -27,8 +27,8 @@ by 1-minute slice of landing time (probe seconds):
   minutes   0-  1: n= 756  median= 15.35  p95= 26.53  p99= 28.88  max= 29.52
   minutes   1-  2: n= 732  median=  6.42  p95=  8.70  p99=  9.49  max=  9.66
   minutes   2-  3: n= 744  median=  6.27  p95=  8.47  p99=  8.68  max=  8.75
-  minutes   3-  4: n= 740  median=  7.48  p95= 11.90  p99= 12.95  max= 13.32
-  minutes   4-  5: n= 540  median=  6.28  p95=145.34  p99=147.13  max=147.50
+  minutes   3-  4: n= 740  median=  7.48  p95= 11.86  p99= 12.95  max= 13.32
+  minutes   4-  5: n= 540  median=  6.28  p95=145.24  p99=147.13  max=147.50
 
 batches with files: 53; files per batch: n=  53  median= 62.00  p95=131.00  p99=189.00  max=189.00
 batch write time (s): n=  53  median=  2.34  p95=  5.40  p99= 12.68  max= 12.68

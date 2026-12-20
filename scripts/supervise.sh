@@ -18,8 +18,8 @@
 #
 # No -e on purpose: a failed check must be logged and retried, not end the supervisor silently.
 set -uo pipefail
-export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
+. scripts/lib.sh
 if [ $# -lt 3 ]; then
     echo "usage: ./scripts/supervise.sh <schema> <stream> <folder> [job args...]" \
          "(start it with ./scripts/start_supervised.sh)" >&2
@@ -34,8 +34,8 @@ fi
 poll="${SUP_POLL_S:-10}" backoff="${SUP_BACKOFF_S:-10}" max_restarts="${SUP_MAX_RESTARTS:-3}"
 window="${SUP_WINDOW_S:-900}" grace="${SUP_START_GRACE_S:-20}"
 container_wait="${SUP_CONTAINER_WAIT_S:-90}" enforce="${SUP_STOP_ENFORCE_S:-75}"
-container="${KK05B_PROJECT:-kk05b}-spark-1"
-pattern="SparkSubmit.*stream_events\.py.*--stream-name ${stream}( |\$)"   # as start_job.sh
+container="$KK_SPARK_CONTAINER"
+pattern="$(job_pattern "$stream")"   # the same as start_job.sh
 mkdir -p logs
 log="logs/supervisor_${stream}.log"
 pidfile="logs/supervisor_${stream}.pid"
@@ -110,11 +110,11 @@ start_job() {         # $1: first | restart. Logs STARTED, ADOPT or START_FAILED
     local rc
     "$BASH" ./scripts/start_job.sh "$schema" "$stream" "$folder" ${job_args[@]+"${job_args[@]}"} 2>&1 | quote
     rc=${PIPESTATUS[0]}
-    [ "$rc" = 1 ] && ! job_running && rc="1, and the job is not running"   # 1 is also a plain failure
-    case "$rc" in
+    case "$rc" in        # start_job.sh exit codes: 0 started, 3 already running, 4 no container
         0) say "STARTED stream=$stream ($1): start_job.sh started it under the same stream name; it resumes from its checkpoint" ;;
-        1) say "ADOPT stream=$stream ($1): start_job.sh found it already running (someone else started it); supervising that copy, not starting another" ;;
-        *) say "START_FAILED stream=$stream ($1): start_job.sh exit $rc (4 = Spark container not running); the next check decides" ;;
+        3) say "ADOPT stream=$stream ($1): start_job.sh found it already running (someone else started it); supervising that copy, not starting another" ;;
+        4) say "START_FAILED stream=$stream ($1): start_job.sh exit 4: the Spark container is not running; the next check decides" ;;
+        *) say "START_FAILED stream=$stream ($1): start_job.sh exit $rc: it failed before starting the job (its output is above; for example the database did not answer); the next check decides" ;;
     esac
     pause "$grace"    # let the driver's process appear before the next check
 }

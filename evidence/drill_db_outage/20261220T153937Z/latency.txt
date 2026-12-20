@@ -1,0 +1,1 @@
+files 158, landed-to-stored seconds: median 4.82, max 150.51, files over 30 s 41

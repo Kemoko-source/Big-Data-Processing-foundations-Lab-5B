@@ -1,0 +1,13 @@
+2026-12-20T15:39:40Z SUPERVISING stream=dbdown_20261220t153937z_v1 schema=dbdown_20261220t153937z folder=/opt/kloudkart/landing/dbdown_20261220t153937z pid=507: check every 10 s, back-off 10 s, give up after 3 restarts within 900 s
+    | started stream dbdown_20261220t153937z_v1 (log: logs/dbdown_20261220t153937z_v1.log). Check it in 30 s: ./scripts/job_status.sh dbdown_20261220t153937z dbdown_20261220t153937z_v1 /opt/kloudkart/landing/dbdown_20261220t153937z
+2026-12-20T15:39:45Z STARTED stream=dbdown_20261220t153937z_v1 (first): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T15:41:41Z RESTART stream=dbdown_20261220t153937z_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 1 of 3 allowed in 15 min, after 10 s back-off
+    | service "db" is not running
+2026-12-20T15:41:55Z START_FAILED stream=dbdown_20261220t153937z_v1 (restart): start_job.sh exit 1 (4 = Spark container not running); the next check decides
+2026-12-20T15:42:31Z RESTART stream=dbdown_20261220t153937z_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 2 of 3 allowed in 15 min, after 10 s back-off
+    | service "db" is not running
+2026-12-20T15:42:44Z START_FAILED stream=dbdown_20261220t153937z_v1 (restart): start_job.sh exit 1 (4 = Spark container not running); the next check decides
+2026-12-20T15:43:20Z RESTART stream=dbdown_20261220t153937z_v1: (container running) unexpected stop: the job is not running, the container is, and nobody asked to stop it; restart 3 of 3 allowed in 15 min, after 10 s back-off
+    | started stream dbdown_20261220t153937z_v1 (log: logs/dbdown_20261220t153937z_v1.log). Check it in 30 s: ./scripts/job_status.sh dbdown_20261220t153937z dbdown_20261220t153937z_v1 /opt/kloudkart/landing/dbdown_20261220t153937z
+2026-12-20T15:43:35Z STARTED stream=dbdown_20261220t153937z_v1 (restart): start_job.sh started it under the same stream name; it resumes from its checkpoint
+2026-12-20T15:48:18Z STOP stream=dbdown_20261220t153937z_v1: (container running) an operator asked to stop this stream (stop request at 2026-12-20T15:48:05Z); not restarting

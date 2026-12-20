@@ -122,9 +122,9 @@ had nothing in flight: batch 87 had committed 2 s before.
 
 ## Where we were lucky
 
-- Kill 2 landed 2 s after a batch finished, so a container kill **during** a write is still
-  untested (the process kill covered a mid-write rollback). (Since tested: action 4,
-  `evidence/drill1_container_kill_write/`.)
+- Kill 2 landed 2 s after a batch finished, so this rehearsal did not cover a container kill
+  **during** a write (the process kill covered a mid-write rollback). Action 4 tested it
+  afterwards: `evidence/drill1_container_kill_write/`.
 - The person following the runbook was its author, so it has not been followed cold.
 
 ## Follow-up actions

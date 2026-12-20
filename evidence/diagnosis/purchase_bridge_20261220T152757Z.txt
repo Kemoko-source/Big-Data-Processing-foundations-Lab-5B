@@ -1,0 +1,12 @@
+# cd jobs && python -m diagnosis.purchase_bridge ../landing/live 2 400   (Python 3.15.2, host, standard library only; started 2026-12-20T15:27:58Z)
+# purchase_bridge.py ../landing/live files 2-400: 399 files
+# purchase-like lines with fewer than 12 fields (not in D11; quarantined as short_line): 0
+step                                                             rows              GHS
+D11: purchase-like rows with 12+ fields, value as D11 reads it    893     1,878,841.04
+  quarantined: bad_quantity_or_price                              -14       +28,088.46
+  quarantined: bad_event_time                                      -2        -3,099.73
+  same purchase already stored (K3): copy not counted             -10       -10,120.75
+  price unreadable to D11's plain cast, read by the job            +0          +240.00
+= purchases stored (events), quantity x price in GHS              867     1,893,949.02
+# check: steps add up: rows 867 = 867: True; value 1,893,949.02 = 1,893,949.02: True
+# exit 0

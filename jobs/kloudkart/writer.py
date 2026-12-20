@@ -19,12 +19,18 @@ import psycopg
 from psycopg import sql
 
 from kloudkart.columns import STAGE_COLUMNS
+from kloudkart.feed_contract import BLANK_CATEGORY
 
-STAGE_DDL = ("CREATE TEMP TABLE stage (" + ", ".join(f"{c} text" for c in STAGE_COLUMNS)
-             + ") ON COMMIT DROP")
+STAGE_COLUMN_LIST = sql.SQL(", ").join(map(sql.Identifier, STAGE_COLUMNS))
+STAGE_DDL = sql.SQL("CREATE TEMP TABLE stage ({}) ON COMMIT DROP").format(
+    sql.SQL(", ").join(sql.SQL("{} text").format(sql.Identifier(column))
+                       for column in STAGE_COLUMNS))
+STAGE_COPY = sql.SQL("COPY stage ({}) FROM STDIN").format(STAGE_COLUMN_LIST)
 
 INSERT_EVENTS_AND_SCOREBOARD = """
-WITH firsts AS (            -- one row per key in this batch: the first by landing, file, line
+WITH firsts AS (            -- one row per key in this batch: from the earliest-landed file
+                            -- (then file name); within that file, the row whose text sorts
+                            -- first (the stage has no line number, so not the first by position)
     SELECT DISTINCT ON (event_key) *
     FROM stage WHERE kind = 'event'
     ORDER BY event_key, landed_at, file_name, line
@@ -41,7 +47,8 @@ WITH firsts AS (            -- one row per key in this batch: the first by landi
     RETURNING category, event_time, event_type
 ), board AS (
     INSERT INTO scoreboard AS s (category, minute, views, cart_adds, purchases)
-    SELECT coalesce(category, '(blank)'), date_trunc('minute', event_time),
+    SELECT coalesce(nullif(category, ''), %(blank)s),   -- as kloudkart/recount.py
+           date_trunc('minute', event_time, 'UTC'),
            count(*) FILTER (WHERE event_type = 'view'),
            count(*) FILTER (WHERE event_type = 'cart_add'),
            count(*) FILTER (WHERE event_type = 'purchase')
@@ -104,17 +111,19 @@ RETURNING files, lines, data_lines, keyed_rows, quarantined_lines, first_landed_
 
 
 def _begin(conn, schema: str):
+    """A cursor on a new transaction with the schema and UTC set for this transaction only."""
     cur = conn.cursor()
     cur.execute(sql.SQL("SET LOCAL search_path = {}").format(sql.Identifier(schema)))
-    cur.execute("SET LOCAL TimeZone = 'UTC'")   # date_trunc('minute') on timestamptz uses it
+    cur.execute("SET LOCAL TimeZone = 'UTC'")   # timestamps to and from text in UTC
     return cur
 
 
 def is_committed(schema: str, stream: str, batch_id: int) -> bool:
+    """True if batch_ledger already has this batch of this stream (it committed before)."""
     with psycopg.connect() as conn:
         cur = _begin(conn, schema)
-        cur.execute("SELECT 1 FROM batch_ledger WHERE stream_name = %s AND batch_id = %s",
-                    (stream, batch_id))
+        cur.execute("SELECT 1 FROM batch_ledger WHERE stream_name = %(stream)s "
+                    "AND batch_id = %(batch)s", {"stream": stream, "batch": batch_id})
         return cur.fetchone() is not None
 
 
@@ -122,17 +131,18 @@ def ledger_has_stream(schema: str, stream: str) -> bool:
     """True if any batch of this stream is already committed (used at start-up)."""
     with psycopg.connect() as conn:
         cur = _begin(conn, schema)
-        cur.execute("SELECT 1 FROM batch_ledger WHERE stream_name = %s LIMIT 1", (stream,))
+        cur.execute("SELECT 1 FROM batch_ledger WHERE stream_name = %(stream)s LIMIT 1",
+                    {"stream": stream})
         return cur.fetchone() is not None
 
 
 def write_batch(schema: str, stream: str, batch_id: int, rows, started_at: dt.datetime) -> dict:
     """rows: an iterable of tuples in STAGE_COLUMNS order (all text or None)."""
-    params = {"stream": stream, "batch": batch_id}
+    params = {"stream": stream, "batch": batch_id, "blank": BLANK_CATEGORY}
     with psycopg.connect() as conn:           # one transaction; commits on a clean exit
         cur = _begin(conn, schema)
         cur.execute(STAGE_DDL)
-        with cur.copy("COPY stage (" + ", ".join(STAGE_COLUMNS) + ") FROM STDIN") as copy:
+        with cur.copy(STAGE_COPY) as copy:
             for row in rows:
                 copy.write_row(row)
         cur.execute(INSERT_EVENTS_AND_SCOREBOARD, params)

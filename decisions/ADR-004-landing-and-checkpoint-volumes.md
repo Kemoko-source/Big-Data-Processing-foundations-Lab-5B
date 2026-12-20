@@ -99,7 +99,8 @@ not in the Windows folder; the generator runs in its own container.
   line count, so Nana's numbers survive, but the raw files to prove them again do not.
 - **What would make me revisit this:** a native Linux host, where a bind mount has no 9p layer
   and may be fast enough (measure it first); a swap to a queue, which removes the landing
-  folder; a folder holding far more files than one run's, which I have not measured.
+  folder; a folder holding far more files than one run's. That size was not built, so it was
+  not measured; it would be measured before relying on this choice for it.
 
 ## What this survives
 

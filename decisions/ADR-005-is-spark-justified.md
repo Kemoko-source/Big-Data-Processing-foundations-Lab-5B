@@ -119,8 +119,10 @@ Other facts:
   4,050 files over 30 s (p5_r5000_b). Both runs had a busy host (H1, H2), so its limit on a
   quiet host is somewhere at or above 2,500 ev/s and has not been measured. It is one process
   on one machine; past that it would
-  need splitting by hand. Not yet tested: the drill 1 kill and the live re-upload, which the
-  Spark job passed; until then it is not the drilled system.
+  need splitting by hand. Out of scope for this comparison: the poller was compared with the
+  Spark job row for row and under load, but the drills (the drill 1 kill, the live re-upload)
+  were run on the Spark job only. Choosing the poller would mean running those drills on it
+  first.
 
 ### Alternative C: the poller, every 60 s
 
