@@ -70,7 +70,7 @@ Other facts:
 - Whole-step figures (start-up included) are in `evidence/load/results.md`; the Spark job's
   start-up backlog put files over 30 s at r400 and r2500 (`latency_report.md`).
 - 05A evidence (4 CPU / 6 GB, a different machine setup and a batch job): Lab 05A's
-  `decisions/ADR-001-distributed-processing.md` on when a single-machine job is enough.
+  `decisions/ADR-001-distributed-processing.md` (in the Lab 05A submission, not this repository) on when a single-machine job is enough.
 
 ## Decision
 
@@ -130,8 +130,8 @@ Other facts:
 
 - **What this buys:** an honest answer for Nana: the ordinary hardware she has is more than
   enough, with headroom of about 95 times today's volume; nothing she needs calls for Spark.
-- **What this costs:** keeping Spark for the trial costs about a gigabyte of memory and a
-  third of a core on hardware she already has, and more moving parts; no cloud money. Moving to
+- **What this costs:** keeping Spark for the trial costs about a gigabyte of memory and
+  about 40 % of a core (39 % measured, above) on hardware she already has, and more moving parts; no cloud money. Moving to
   the poller costs a re-run of both drills and a revision of the runbook.
 - **What it costs the client if I am wrong:** if volume grows far faster than expected, both
   designs have about 95 times today's volume in hand on this machine, so there is time to see

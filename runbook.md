@@ -60,6 +60,8 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
 ./scripts/start_job.sh shopper live_v1 /opt/kloudkart/landing/live
 ```
 
+- For the live stream, start it with `./scripts/start_supervised.sh` instead (same arguments):
+  it then restarts by itself after a crash (section 11).
 - Returns at once; the job keeps running after the terminal closes.
 - Refuses to start a second copy of the same stream.
 - Creates any missing table first, which is safe to repeat.
@@ -371,8 +373,11 @@ Not yet tested:
 
 ## 11. Automatic restart (supervisor)
 
-> Added 20 Dec 2026. Its rules are unit-tested and the scripts were run against a simulated
-> Docker on 20 Dec; **not yet run on the real stack** (drill below still to do).
+> Added 20 Dec 2026. Its rules are unit-tested (`jobs/tests/test_supervisor_rules.py`), and it
+> was drilled on the real stack on 20 Dec, 00:32 to 01:14Z (`evidence/supervisor_drill/`): a
+> process kill during a write, a container kill, both kinds of stop asked for, a killed
+> supervisor and a crash loop; reconciled after each kill and at the end. Why it exists:
+> `decisions/ADR-006-automatic-restart.md`.
 
 **What it does.** A supervisor runs on the host for one stream, like `start_job.sh`. It starts
 the job (or adopts it if it is already running), then checks every 10 s that the job's process
@@ -417,7 +422,27 @@ python jobs/tests/test_supervisor_rules.py                 # the rules' tests (n
 | wait for the container after `dc.sh up -d spark` | 90 s | `SUP_CONTAINER_WAIT_S` |
 | a stop asked for but the job still running after | 75 s: the supervisor stops it too | `SUP_STOP_ENFORCE_S` |
 
-[DECISION: confirm or change these defaults, and say why (owner).]
+**Decision (owner, 20 Dec): keep these defaults.** Why, from the drill:
+- *Check every 10 s, look again 3 s later:* the supervisor acted 11.2 s after the process kill
+  and 7.8 s after the container kill. Most of the roughly 25 s recovery is the back-off and
+  the job's own start, so checking more often would save little; the second look keeps a
+  single failed `docker exec` from looking like a crash.
+- *Back-off 10 s:* gives the killed job's processes and database session time to go (none were
+  left 2 s after the kill) and slows a crash loop. It costs 10 s of each recovery.
+- *Give up after 3 restarts in 15 min:* a restart cannot lose or double-count anything (six
+  restarts in the drill, every reconcile passed), so the limit is about attention, not about
+  the numbers. A fault that keeps coming back (database down, a refused checkpoint) is not
+  fixed by restarting, and restarting forever would hide it. In the crash loop the supervisor
+  gave up 3 min after the first kill and left the job down, so the alert brought a person.
+- *20 s after a start:* the job needs 10 to 15 s to start, plus the folder listing (section 2);
+  a check sooner would see a job that is still starting.
+- *90 s for the container:* it was running 13 s after `dc.sh up -d spark` in the drill; 90 s
+  leaves room on a slow host without waiting forever.
+- *75 s to enforce a stop:* `stop_job.sh` waits up to 60 s before it forces a stop; 75 s covers
+  that with a margin.
+
+Revisit them if a real crash takes longer than about a minute to recover, or if the supervisor
+gives up on a fault that one more restart would have fixed.
 
 **A stop you asked for versus a crash.**
 - `stop_job.sh` and `stop_supervised.sh` first write `logs/stop_requested_<stream>` (the UTC
@@ -438,6 +463,13 @@ twice), `RESTART`, `CONTAINER_UP`, `CONTAINER_RUNNING`, `START_FAILED`, `CONTAIN
 `SUPERVISOR_STOPPED`, `TAKEOVER`, `REFUSED`. Lines starting `    |` are the output of the
 scripts it ran.
 
+**Graded drill 1: run it with the supervisor (owner's decision, 20 Dec).** It is how the system
+would run for Nana, and the manual path is already rehearsed (`postmortem.md`). Tell the
+instructor beforehand that the job restarts itself within about 25 s, so the drill shows steps
+2, 4 and 5: what was in flight, the catch-up, and the reconcile. If the instructor wants to see
+the manual restart, run `./scripts/stop_supervised.sh live_v1 --leave-job-running` first and
+follow section 5 as rehearsed.
+
 **Drill 1 with the supervisor running.** It restarts the job itself, usually before anyone
 looks, so section 5 step 3 is done for you: the `RESTART` or `CONTAINER_UP` line and the next
 `STARTED` line give the times. Section 5 steps 2, 4 and 5 still apply. By then the job may have
@@ -451,7 +483,12 @@ already run the in-flight batch again: the log's `batch N:` line shows it.
    `start_supervised.sh` (a new supervisor starts with no restarts counted).
 4. Escalate as in section 4 if it still stops.
 
-[DECISION: whether the on-call may simply start it again after a give-up, or must find the cause first (owner).]
+**Decision (owner, 20 Dec): one restart without a cause, then the cause first.** After a first
+`GIVE_UP`, the on-call may run `start_supervised.sh` straight away, once they have saved the
+`GIVE_UP` and `DETAIL` lines and the job log (step 1): a restart is safe for the numbers, and
+stale numbers are what Nana notices. In the drill's crash loop the alert cleared 1 min 44 s
+after that restart (its late window was 4 min 30 s in all). If it gives up a **second** time,
+do not start it again: find the cause (step 2) and escalate (section 4).
 
 **If the supervisor itself is killed:** the job keeps running, without a supervisor.
 `start_supervised.sh` again takes over its lock (`TAKEOVER`) and adopts the running job

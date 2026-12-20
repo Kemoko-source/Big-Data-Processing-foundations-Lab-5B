@@ -22,16 +22,17 @@ recognised by its contents, so a file sent again under any name adds nothing. We
 files mid-run: purchases, sales value and every scoreboard figure stayed exactly the same. A
 late file is counted once, in the minute the activity happened.
 
-**Copes without you: mostly.** If the numbers fall more than 30 seconds behind, the on-call
+**Copes without you: yes.** If the numbers fall more than 30 seconds behind, the on-call
 engineer gets an email within about a minute and a half, a reminder each half hour (not each
-minute), and an all-clear when they are fresh. We crashed the system mid-save: nothing was lost
-or counted twice. A person still has to restart it, and the numbers are current again about two
-minutes after they do, so a crash costs the alert's minute or so, plus the time to react, plus
-about two minutes. Making it restart itself is our next step.
+minute), and an all-clear when they are fresh. **Beyond what you asked for, it restarts itself
+after a crash**, so a crash no longer waits for someone to notice: after each crash we tested it was running
+again within about 25 seconds, nothing was lost or counted twice, and after a single crash no
+activity reached the scoreboard more than a minute late. After three crashes in 15 minutes it stops trying and the
+alert brings a person, since a fault that keeps returning needs one.
 
 **Is it the right size? No: it is bigger than you need.** It runs on an engine built for very
 large data. A simple program applying the same rules, measured on the same ordinary computer,
-was faster at every level we tested with a tenth of the memory. Once running, both kept up with
+was faster at every level we tested with about an eighth of the memory. Once running, both kept up with
 about 95 times today's traffic, far beyond tripling plus a flash sale, with no new hardware or
 cloud spending (at that level the current system fell behind in its first minute). We recommend running the trial on the current system, the one tested for failures, and
 switching once the simple program passes the same tests. The bigger engine never beat it in our

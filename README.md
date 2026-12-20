@@ -20,12 +20,28 @@ The brief is `brief.md`.
 | 6 | Runbook | `runbook.md` (drill 1 rehearsed: section 10, `evidence/drill1_rehearsal/`) |
 | 6 | Post-mortem (drill 1 rehearsal) | `postmortem.md` |
 | 7 | Memo to Nana | `client_memo.md` |
+| 8 | Improvement beyond the brief: automatic restart | `decisions/ADR-006-automatic-restart.md`, `runbook.md` section 11, `evidence/supervisor_drill/` |
 
 Each ADR answers one question: ADR-001 how a batch is written (one transaction from
 `foreachBatch`); ADR-002 what makes raw events and scoreboard counts duplicate-safe (the K3
 content key and `event_sources`); ADR-003 what happens to late rows; ADR-004 where the feed
-and checkpoints live; ADR-005 whether Spark is needed at this volume. They share one source of
+and checkpoints live; ADR-005 whether Spark is needed at this volume; ADR-006 why the job
+restarts itself after a crash. They share one source of
 truth: the `events` table; the scoreboard is always a recount of it (reconcile check R8).
+
+## Improvement beyond the brief: the job restarts itself
+
+Nana asked for a system that copes without her calling anyone. Without this, a crashed job
+stays down until a person reads the alert and follows the runbook: the alert's minute or so,
+plus their reaction time, plus about two minutes to catch up. A supervisor on the host now
+restarts the job, and the Spark container if it was killed, after any stop nobody asked for.
+In a drill on the real stack (`evidence/supervisor_drill/`, Spark 2 CPU / 4 GB) the job was
+running again 24 to 26 s after a kill with no person involved, after a single crash no file
+waited longer than 53.4 s (64.6 s during the deliberate crash loop), and every reconcile passed
+across six restarts. It never restarts a stop someone asked
+for, and after 3 restarts in 15 minutes it gives up so the alert brings a person, because a
+fault that keeps coming back needs one. Reasoning and alternatives: ADR-006; operating it:
+`runbook.md` section 11.
 
 Every number in the documents comes from a file under `evidence/`, stamped with the CPU and
 memory it was measured on and the UTC time.
@@ -73,11 +89,11 @@ All commands run from the repo root in Git Bash.
 
 ```bash
 ./scripts/generate.sh --cohort cohort_1 --out /opt/kloudkart/landing/live   # the feed (provided generator, own container)
-./scripts/start_job.sh shopper live_v1 /opt/kloudkart/landing/live          # the streaming job
+./scripts/start_supervised.sh shopper live_v1 /opt/kloudkart/landing/live   # the streaming job, restarted after a crash (or start_job.sh: unsupervised)
 ./scripts/start_alert.sh shopper live_v1 /opt/kloudkart/landing/live        # the freshness alert; inbox http://localhost:8025
 ./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live         # running? fresh?
 ./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing/live --grace 30   # files on disk vs every table
-./scripts/stop_alert.sh live_v1; ./scripts/stop_job.sh live_v1
+./scripts/stop_alert.sh live_v1; ./scripts/stop_supervised.sh live_v1
 ```
 
 `runbook.md` is the full operating guide: healthy vs stuck vs dead, the alert, both drills,
@@ -150,5 +166,7 @@ AI use: Claude (Claude Code) built the pipeline code, tests, tooling and measure
 with me and ran the measurements; it drafted the evidence in `data_findings.md` (detection,
 scale, reconciliation) and, at my request, the conclusions and freshness-alert section of
 `latency_report.md` and ADR-001 to ADR-005 (context, alternatives, decision and reasoning) from
-the code and evidence in this repository. I checked them against the evidence; the ranking,
+the code and evidence in this repository. It also built the automatic-restart supervisor
+(scripts, rules and their tests, and the description in `runbook.md` section 11) and ran its
+drill (`evidence/supervisor_drill/`). I checked them against the evidence; the ranking,
 severities and handling in `data_findings.md`, the conclusions and the decisions are mine.

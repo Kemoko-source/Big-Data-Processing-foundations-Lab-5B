@@ -132,5 +132,5 @@ had nothing in flight: batch 87 had committed 2 s before.
 | 3 | Show the highest batch numbers in runbook step 2 | Kemoko | done during the rehearsal |
 | 4 | Rehearse a container kill **during** a write | Kemoko | open |
 | 5 | Have a teammate follow `runbook.md` cold, and fix what they trip on | Kemoko, with a teammate | open |
-| 6 | Restart the job automatically after an unexpected stop, so stale time no longer waits on a person; the alert still fires if the restart fails | Kemoko | open: not built |
+| 6 | Restart the job automatically after an unexpected stop, so stale time no longer waits on a person; the alert still fires if the restart fails | Kemoko | done 20 Dec: built and drilled on the real stack (`decisions/ADR-006-automatic-restart.md`, `evidence/supervisor_drill/`) |
 | 7 | Replace this timeline with the instructor's drill 1 when it is run | Kemoko | open |

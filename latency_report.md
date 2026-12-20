@@ -126,7 +126,7 @@ and every trigger after it was slow. The file source log `checkpoints/live3_v1/s
 entries after the run, oldest kept `119.compact` (`evidence/live3/latency_summary_live3_v1.txt`).
 Run 4's `sources/0` held 120 entries (`evidence/live4/latency_summary_live4_v1.txt`).
 
-Measured: runs 1 to 3 (checkpoints on the Windows bind mount) had 96, 64 and 69 triggers over 5 s, and their medians roughly doubled after minute 10. Run 4 (checkpoints on a Docker volume) had 1 trigger over 5 s and medians of 3.61 to 4.33 s in every 5-minute slice. In run 3, `latestOffset` went from a median of 171 ms (minutes 0-5) to 3,922 ms (minutes 10-15); in run 4 it stayed at 36 to 43 ms. Listing the checkpoint `offsets` folder took 1,899 ms on the bind mount and 6 ms on the container filesystem.
+Measured: runs 1 to 3 (checkpoints on the Windows bind mount) had 96, 64 and 69 triggers over 5 s, and their medians rose 1.5 to 2.2 times after minute 10 (run 1 about 2.2 times, runs 2 and 3 1.5 to 1.75 times). Run 4 (checkpoints on a Docker volume) had 1 trigger over 5 s and medians of 3.61 to 4.33 s in every 5-minute slice. In run 3, `latestOffset` went from a median of 171 ms (minutes 0-5) to 3,922 ms (minutes 10-15); in run 4 it stayed at 36 to 43 ms. Listing the checkpoint `offsets` folder took 1,899 ms on the bind mount and 6 ms on the container filesystem.
 
 **Conclusion:** listing folders on the Windows bind mount (9p). Each trigger lists the feed folder
 and reads and writes the checkpoint, and on 9p both cost seconds and grow with the number of
