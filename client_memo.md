@@ -18,7 +18,7 @@ different labels, so counting the common one misses about four in ten; some even
 some late. All of it is handled and every row is accounted for. On a 20-minute run, 893 rows
 looked like purchases. 867 are counted, worth GHS 1,893,949.02. 10 were repeats, and 16 are set
 aside for review. **Finance needs to confirm one thing:** whether a "checkout" is a sale; the
-evidence says yes.
+evidence says yes, and the 867 count 124 checkouts (GHS 213,902.60) as sales.
 
 **Is a re-upload a risk? No**, for the raw records and the scoreboard alike. Every event is
 recognised by its contents, so a file sent again under any name adds nothing. We re-sent 199

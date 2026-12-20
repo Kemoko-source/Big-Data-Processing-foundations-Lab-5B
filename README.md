@@ -38,7 +38,8 @@ restarts the job, and the Spark container if it was killed, after any stop nobod
 In a drill on the real stack (`evidence/supervisor_drill/`, Spark 2 CPU / 4 GB) the job was
 running again about 24 to 26 s after a kill with no person involved, after a single crash no file
 waited longer than 53.4 s (64.6 s while it restarted in the deliberate crash loop; 86.4 s after
-it gave up and the on-call restarted it), and every reconcile passed
+it gave up and the on-call restarted it; 74.4 s in the later container kill during a write, on
+battery, `evidence/drill1_container_kill_write/`), and every reconcile passed
 across six restarts. It never restarts a stop someone asked
 for, and after 3 restarts in 15 minutes it gives up so the alert brings a person, because a
 fault that keeps coming back needs one. Reasoning and alternatives: ADR-006; operating it:
@@ -58,7 +59,7 @@ recorded on 17 Dec 2026, Mailpit on 20 Dec (`evidence/env/images_and_host.txt`):
 
 | Component | Version | Image digest |
 |---|---|---|
-| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | built locally: `kloudkart-spark:4.1.3`, `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09` |
+| Spark | 4.1.3 (`apache/spark:4.1.3-scala2.13-java17-python3-ubuntu`) | built locally: `kloudkart-spark:4.1.3`, `sha256:48d7177d6ed63fee97ef2916abf33214edcbc02428714adbb90b0cf6a3c68a09`; base image index digest `sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e` |
 | PostgreSQL | 16.16 (`postgres:16`) | `sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811` |
 | PostgreSQL JDBC | 42.7.13 | in the Spark image |
 | psycopg | 3.3.6 | in the Spark image |

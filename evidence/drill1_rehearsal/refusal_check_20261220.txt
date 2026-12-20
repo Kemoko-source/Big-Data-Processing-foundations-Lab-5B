@@ -1,0 +1,13 @@
+# The three scripts with the Spark container down, 2026-12-20T02:14:41Z, commit 643da46. No job running; container stopped on purpose (docker stop), started again after.
+container: exited
+=== ./scripts/start_job.sh refusal_test refusal_v1 /opt/kloudkart/landing/refusal_test
+the Spark container kk05b-spark-1 is not running; start it first: ./scripts/dc.sh up -d spark (runbook section 5). Nothing started.
+exit 4
+=== ./scripts/job_status.sh refusal_test refusal_v1 /opt/kloudkart/landing/refusal_test
+container=DOWN process=NOT_RUNNING: the Spark container kk05b-spark-1 is not running.
+Start it with ./scripts/dc.sh up -d spark, then start the job (runbook section 5).
+exit 4
+=== ./scripts/dc.sh exec -T spark true
+dc.sh: the Spark container kk05b-spark-1 is not running. Start it: ./scripts/dc.sh up -d spark (runbook section 5)
+exit 4
+container after: running

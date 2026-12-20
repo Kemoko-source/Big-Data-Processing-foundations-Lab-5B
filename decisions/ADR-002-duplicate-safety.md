@@ -143,7 +143,7 @@ time was changed (the test run's copies) is not collapsed by any key that includ
   occurred in any evidence; the ledger check that skips it rests on the code, and the key
   would refuse its rows anyway.
 - **A genuine double click:** counted once if both clicks fall in the same second with every
-  field equal. Accepted for views, and stated to Nana.
+  field equal. Accepted for views, and stated in `data_findings.md`.
 - **A repeated purchase:** a second purchase at a different second, or with a different
   quantity or price, has a different key and counts; only a copy identical to the second
   counts once.

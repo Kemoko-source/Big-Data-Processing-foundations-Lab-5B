@@ -21,8 +21,8 @@ after batch 87 had finished, so nothing was in flight. Both times the job was re
 the runbook, the alert fired and cleared by itself, and the reconcile proved that nothing was
 lost or counted twice. Nana's numbers were never wrong; they were behind for about one minute
 after the first kill and a little over two minutes after the second. The second kill showed
-a fault in our tooling: with the Spark container down, the status check reported the job
-healthy.
+a fault in our tooling: with the Spark container down, the status check reported the numbers
+as fresh and gave no sign the container was down.
 
 ## Impact on Nana's numbers
 
@@ -61,8 +61,8 @@ count, because a batch is stored in one transaction or not at all (ADR-001).
 | 22:37:16.7 | batch 87 stored | `step_outputs_container_kill.txt` |
 | **22:37:18.7** | **kill 2:** Spark container killed (`docker kill`); ledger max 87, nothing in flight | `instructor_container_kill.txt` |
 | 22:37:31 | step 1: `job_status.sh` reports `state=FRESH`, wrongly: with the Spark container down it ran inside the alert's container | `step_outputs_container_kill.txt` |
+| 22:38:20–22:38:41 | `dc.sh` and `job_status.sh` fixed to refuse when the Spark container is down (`start_job.sh` still printed "started": its own check was added after the rehearsal); container started (`dc.sh up -d spark`) | `step_outputs_container_kill.txt` |
 | **22:38:36** | **alert `[FIRING]`**, 78 s after the kill, from its own container | `alert.log` |
-| 22:38:20–22:38:41 | `dc.sh`, `job_status.sh`, `start_job.sh` fixed to refuse when the Spark container is down; container started (`dc.sh up -d spark`) | `step_outputs_container_kill.txt` |
 | 22:38:46 | step 1 again: `state=STALE`, 31 files waiting, oldest 91.2 s | `step_outputs_container_kill.txt` |
 | 22:38:57 | step 3: job restarted | `step_outputs_container_kill.txt` |
 | 22:40:36 | alert `[CLEARED]` after 2 min 30 s | `alert.log` |
@@ -98,7 +98,9 @@ had nothing in flight: batch 87 had committed 2 s before.
 - **The status tooling assumed the Spark container was up.** `dc.sh exec spark` ran in another
   running container (the alert's) when the Spark container was down, so `job_status.sh`
   reported from the wrong place and `start_job.sh` printed "started" without starting
-  anything. Fixed during the rehearsal: all three now refuse and say to start the container.
+  anything. Fixed: `dc.sh` and `job_status.sh` during the rehearsal, `start_job.sh` just after it
+  (its first test still printed "started"). All three refuse now, with exit 4
+  (`evidence/drill1_rehearsal/refusal_check_20261220.txt`).
 - **The reconcile's R1b check raced the running job.** Files stored after the reconcile had
   listed the folder were reported as "committed files no longer on disk" (7 files). Fixed: they
   are now counted as landed after the listing, not as missing.
@@ -129,7 +131,7 @@ had nothing in flight: batch 87 had committed 2 s before.
 
 | # | Action | Owner | Status |
 |---|---|---|---|
-| 1 | Make `dc.sh`, `job_status.sh` and `start_job.sh` refuse when the Spark container is down | Kemoko (pipeline owner) | done during the rehearsal |
+| 1 | Make `dc.sh`, `job_status.sh` and `start_job.sh` refuse when the Spark container is down | Kemoko (pipeline owner) | done: the first two during the rehearsal, `start_job.sh` just after (`evidence/drill1_rehearsal/refusal_check_20261220.txt`) |
 | 2 | Stop R1b reporting files stored during the reconcile as missing | Kemoko | done during the rehearsal |
 | 3 | Show the highest batch numbers in runbook step 2 | Kemoko | done during the rehearsal |
 | 4 | Rehearse a container kill **during** a write | Kemoko | done 20 Dec: in-flight batch rolled back, ran again once, reconciled (`evidence/drill1_container_kill_write/`) |

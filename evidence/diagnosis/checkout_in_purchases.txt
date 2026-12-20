@@ -1,0 +1,8 @@
+# Stored purchases in schema shopper (live run 1, stream live_v1) by how the feed spelled the event type, read-only query, 2026-12-20T02:14:29Z.
+# event_sources.line keeps each copy's raw line; field 7 is event_type. all_co: every copy spelled checkout.
+# Query: WITH s AS (SELECT event_key, bool_and(lower(trim(split_part(line, ',', 7))) = 'checkout') AS all_co, bool_or(lower(trim(split_part(line, ',', 7))) = 'checkout') AS any_co FROM shopper.event_sources WHERE stream_name = 'live_v1' GROUP BY event_key) SELECT count(*) FILTER (WHERE s.all_co) AS events_only_checkout, round(sum(e.quantity * e.price_ghs) FILTER (WHERE s.all_co), 2) AS ghs_only_checkout, count(*) FILTER (WHERE s.any_co AND NOT s.all_co) AS events_checkout_and_other_spelling, count(*) AS purchases, round(sum(e.quantity * e.price_ghs), 2) AS ghs FROM shopper.events e JOIN s USING (event_key) WHERE e.event_type = 'purchase' AND e.stream_name = 'live_v1'
+ events_only_checkout | ghs_only_checkout | events_checkout_and_other_spelling | purchases |    ghs     
+----------------------+-------------------+------------------------------------+-----------+------------
+                  124 |         213902.60 |                                  0 |       867 | 1893949.02
+(1 row)
+

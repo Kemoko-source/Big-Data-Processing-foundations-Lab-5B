@@ -26,7 +26,7 @@ are over files. "Today's volume" is the generator's default feed: 31,538 rows in
 | Docker Desktop VM | WSL2, 8 CPU / 15.5 GiB | same |
 | Generator | run 1: on the host; run 2 on and all load steps: its own one-off container (own 2 CPU / 4 GB cgroup) | `evidence/feed/live_run_1.log`, `evidence/live2/latency_summary_live2_v1.txt`, `evidence/load/results.md` |
 | Also running | the probe (1 s polls); nothing else stated | each latency summary header |
-| Host CPU sampling | only from r1000_c, r1600_b, r2500, r5000, r10000 (`host_load.csv`); earlier steps and runs 1-4 have no host sampling | `evidence/load/<step>/host_load.csv` |
+| Host CPU sampling | only from r1000_c, r1600_b, r2500, r5000, r10000 and x3flash_r3 (`host_load.csv`; x3flash_r3 also Defender CPU, `security_cpu.csv`); earlier steps and runs 1-4 have no host sampling | `evidence/load/<step>/host_load.csv` |
 
 ## Real runs at today's volume (20 minutes, default feed)
 
@@ -102,7 +102,8 @@ Checkpoint folder, live2_v1 job running but idle, Spark 2 CPU / 4 GB
 
 Run 1 Spark folder-listing warnings (a listing over 2 s): 61 in total; minutes 10-15: 6, max 11.99 s;
 minutes 15-20: 36, max 3.13 s; minutes 20-25: 19, max 6.08 s. Runs 2, 3, 4: 0
-(`evidence/live/latency_summary_live_v1.txt`, `evidence/live2/…`, `evidence/live3/…`, `evidence/live4/…`).
+(`evidence/live/latency_summary_live_v1.txt`, `evidence/live2/latency_summary_live2_v1.txt`, `evidence/live3/latency_summary_live3_v1.txt`,
+`evidence/live4/latency_summary_live4_v1.txt`).
 
 ### Trigger time by part: run 3 (checkpoints on 9p) vs run 4 (checkpoints on a volume)
 
@@ -266,7 +267,7 @@ from `jobs/ops/per_file_cost.py` over each step's `job.log`).
   against 60 (median 62). The likely cause is a busier host: r1000's host was not sampled, two
   other runs that day were thrown out for whole-machine stalls, and r1000_c's host was measured
   (Windows CPU mean 31 %). It cannot be proved for r1000.
-- **r1600 against r1600_b: not slower per file** (0.8 to 1.1 times, depending on the measure).
+- **r1600 against r1600_b: not slower per file** (0.8 to 1.4 times, depending on the measure).
   r1600 lost its first minutes: its first two triggers took 32.5 s and 49.4 s, and the backlog
   they built took until about minute 4 to clear (minute medians 72.8 / 52.2 / 12.2 / 12.0 /
   5.9 s), which is where its 63 steady-state files over 30 s come from.
@@ -354,7 +355,7 @@ next to the whole-step figures, not instead of them.
 
 ### Do the steps without host sampling (x1 to r1600) need repeating?
 
-Measured: host CPU was sampled only for r1000_c, r1600_b, r2500, r5000 and r10000 (mean 31 to 46 % of 8 threads). Two runs were excluded for whole-machine stalls (x3flash and r1000_b) and re-run.
+Measured: host CPU was sampled only for r1000_c, r1600_b, r2500, r5000, r10000 and x3flash_r3 (mean 31 to 46 % of 8 threads). Two runs were excluded for whole-machine stalls (x3flash and r1000_b) and re-run.
 
 **Conclusion:** yes, at least x3flash_r2, and it has been: x3flash_r3 (20 Dec, host sampled)
 held with steady-state p99 7.5 s and whole-step max 20.5 s, against 10.1 s and 21.8 s, on a host
@@ -371,6 +372,5 @@ Measured: at today's volume (run 4), median 3.99 s, p99 7.64 s, max 15.66 s. At 
 
 **Conclusion:** promise "under 30 seconds, usually under 10". At today's volume, 99 files in 100
 were queryable within 7.64 s (median 3.99 s, worst 15.66 s, run 4). At tripled volume with a
-flash sale on top, 99 in 100 within 10.1 s once running, worst 21.84 s at start-up, measured on
-a host that was not sampled (see the previous conclusion: a repeat with host sampling is still
-to run). The exceptions are a restart or an outage, which the freshness alert reports.
+flash sale on top, 99 in 100 within 10.1 s once running, worst 21.84 s at start-up (x3flash_r2, host not
+sampled); the repeat with host load recorded, x3flash_r3, held at 7.5 s and 20.50 s. The exceptions are a restart or an outage, which the freshness alert reports.

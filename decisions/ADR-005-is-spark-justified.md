@@ -1,7 +1,7 @@
 # ADR-005: Is Spark justified at this volume? No: a plain poller meets the targets as far as Spark does on the same 2 CPUs
 
 - **Status:** Accepted
-- **Date:** 2026-12-19
+- **Date:** 2026-12-19 (updated 2026-12-20: x3flash_r3)
 - **Decision owner:** Kemoko
 
 ## Context
@@ -66,7 +66,9 @@ Other facts:
     (`evidence/load/p5_r5000_b/HOST_NOTE.txt`, `security_cpu.csv`). Its batches started growing in the same 20 s as a Defender spike; a
     coincidence in time, not a measured cause.
   - Spark's r2500, r5000 and r10000 had Windows CPU means of 40 % to 46 %, and its repeats
-    r1000_c and r1600_b 31 % and 40 %; Spark's x1 to r1600 have no host sampling. The poller's
+    r1000_c and r1600_b 31 % and 40 %, and x3flash_r3 39 % (Defender busy throughout,
+    `evidence/load/x3flash_r3/HOST_NOTE.txt`); Spark's other steps from x1 to r1600 have no
+    host sampling. The poller's
     p5_x1 to p5_r400 had means of 19 % to 21 % (`evidence/load/results.md`).
 - p5_r1000 is excluded (host standby, `evidence/load/invalid/p5_r1000_host_standby/`).
 - Whole-step figures (start-up included) are in `evidence/load/results.md`; the Spark job's

@@ -2,7 +2,7 @@
 # psql.sh [psql args...]: psql inside the db container, as the database's own user. The
 # password never passes through this shell: psql connects over the container's local socket.
 #   ./scripts/psql.sh                                  # interactive
-#   ./scripts/psql.sh -c "SELECT count(*) FROM raw_events"
+#   ./scripts/psql.sh -c "SELECT count(*) FROM shopper.events"
 #   ./scripts/psql.sh -f /dev/stdin < sql/01_tables.sql
 set -euo pipefail
 export MSYS_NO_PATHCONV=1

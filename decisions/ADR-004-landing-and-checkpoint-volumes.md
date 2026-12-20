@@ -117,7 +117,8 @@ not in the Windows folder; the generator runs in its own container.
   on `up`. With `.env.example`'s defaults the job still runs, on the bind mount, at run 1's
   figures.
 - **The folder growing over weeks:** on a volume, listing stayed at tens of milliseconds over a
-  20-minute run (598 files took 16 ms to list). One folder per run or per day, as the runs use
+  20-minute run (run 4's `latestOffset`, which lists the folder, 36 to 43 ms; 598 files took
+  16 ms to list on the container's own filesystem, `evidence/listing/listing_bench.txt`). One folder per run or per day, as the runs use
   now, keeps each listing small. Growth over weeks has not been measured.
 
 ## Sources

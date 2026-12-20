@@ -1,7 +1,7 @@
 # ADR-001: Write each micro-batch to PostgreSQL in one idempotent transaction from `foreachBatch`
 
 - **Status:** Accepted
-- **Date:** 2026-12-19
+- **Date:** 2026-12-19 (updated 2026-12-20: restarts by the supervisor, ADR-006)
 - **Decision owner:** Kemoko
 
 ## Context

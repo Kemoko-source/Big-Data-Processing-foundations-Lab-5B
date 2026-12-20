@@ -205,6 +205,11 @@ the 16 quarantined purchase-like rows are the list to show Finance alongside it.
 - **What to do:** map the 11 spellings to `view`, `cart_add`, `purchase`; map `checkout` to
   `purchase` if Finance confirms it; quarantine any new spelling as `unknown_event_type` rather
   than guess.
+- **What the pipeline does:** maps `checkout` to `purchase` now, on D11b's evidence, pending
+  Finance (`jobs/kloudkart/normalise.py`). Each copy's raw line, spelling included, is kept in
+  `event_sources`, so the mapping can be reversed and the tables recounted. In live run 1, 124 of
+  the 867 stored purchases, GHS 213,902.60 of GHS 1,893,949.02, came from `checkout` rows; without
+  them the day has 743 purchases and GHS 1,680,046.42 (`evidence/diagnosis/checkout_in_purchases.txt`).
 - **Residual risk:** `checkout` as a purchase rests on D11b's pattern, not on a definition.
 
 ### 4. Events arriving late — Severity: High
@@ -257,9 +262,10 @@ the 16 quarantined purchase-like rows are the list to show Finance alongside it.
 - **What to do:** read lines as text and parse with a fixed schema by position, as the checks
   do: header lines are recognised by their content, `ab_variant` is kept in its own column,
   short lines go to quarantine as `short_line`.
-- **Residual risk:** a future header that reorders columns would be read in the wrong order;
-  the job should check every header against the documented one and quarantine the file's rows
-  if it differs.
+- **Residual risk:** a future header that reorders columns would be read in the wrong order.
+  Handled: the job checks every header against the documented one and quarantines a file whose
+  header differs, with all its rows, as `bad_header` (`jobs/kloudkart/transform.py`; tested in
+  `jobs/tests/test_pipeline.py`).
 
 ### 7. Categories written several ways, often wrongly — Severity: Medium
 
@@ -276,6 +282,9 @@ the 16 quarantined purchase-like rows are the list to show Finance alongside it.
 - **What to do:** normalise spelling (trim, case, `&` → `and`); decide whether to take the
   category from the product's usual category instead. That is a judgement for the
   scoreboard: the evidence says the product is right and the label is wrong.
+- **What the pipeline does:** cleans the spelling only and keeps the label as written
+  (`jobs/kloudkart/normalise.py`), so about 111 events (0.4%) count under their label's category,
+  not their product's usual one.
 - **Residual risk:** "usual category" is learned from the feed itself.
 
 ### 8. Prices and quantities that cannot be used as written — Severity: Low

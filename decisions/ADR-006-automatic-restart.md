@@ -49,7 +49,8 @@ container; alert running.
 - What it is worth to Nana: a crash no longer waits for someone to notice and act. In the drill
   the job was running again about 24 to 26 s after a kill, with no person involved, and after a
   single crash no file waited longer than 53.4 s (64.6 s while it restarted in the deliberate crash loop, (d); 86.4 s after it gave up and the
-  on-call restarted it). Without it, the same crash costs her a minute or more of alert,
+  on-call restarted it; 74.4 s in the later container kill during a write, on battery,
+  `evidence/drill1_container_kill_write/`). Without it, the same crash costs her a minute or more of alert,
   plus a person's reaction time, plus about two minutes.
 
 ## Alternatives considered
