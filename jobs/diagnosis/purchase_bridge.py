@@ -18,6 +18,7 @@ import os
 import re
 import sys
 from decimal import ROUND_HALF_UP, Decimal
+from typing import NamedTuple
 
 from kloudkart import plain_rules as rules
 from kloudkart.feed_contract import FILE_NAME_PATTERN, HEADER, LAST_SEQ
@@ -28,20 +29,32 @@ PLAIN_NUMBER = re.compile(r"^-?\d+(\.\d+)?$", re.ASCII)   # D11's plain cast rea
 STEP_WIDTH = 62
 
 
+class Bridge(NamedTuple):
+    """What bridge() returns: D11's total, the steps by name (in the order first met), and the
+    purchases the job stores with their value."""
+    d11_total: Decimal
+    steps: dict
+    stored_count: int
+    stored_value: Decimal
+
+
 class Step:
     """One step of the bridge: rows it affects and the GHS it adds or removes."""
 
     def __init__(self, removes_rows: bool):
+        """A step with no rows yet; removes_rows: True if its rows leave the count."""
         self.removes_rows = removes_rows
         self.rows = 0
         self.value = Decimal(0)
 
     def add(self, value) -> None:
+        """Count one row and its GHS (None counts as zero)."""
         self.rows += 1
         self.value += value or Decimal(0)
 
     @property
     def row_change(self) -> int:
+        """Rows this step removes from the running count (negative), or 0."""
         return -self.rows if self.removes_rows else 0
 
 
@@ -57,8 +70,9 @@ def files_in_landing_order(folder, first_seq, last_seq):
 
 
 def letters_lower(value):
-    """event_type as D11 groups it: letters only, lower case."""
-    return re.sub(r"[^A-Za-z]", "", value or "").lower()
+    """event_type as D11 groups it: letters only, lower case (the job's key before it is
+    mapped through EVENT_TYPES; plain_rules.NOT_A_LETTER is the job's own pattern)."""
+    return rules.NOT_A_LETTER.sub("", value or "").lower()
 
 
 def purchase_like_rows(folder, names):
@@ -93,12 +107,12 @@ def d11_value(row):
     return rules.in_ghs(price * quantity, rules.text(row["currency"]))
 
 
-def bridge(rows):
-    """Apply the job's rules row by row. Returns (D11 total, steps by name, purchases stored,
-    their value)."""
+def bridge(rows) -> Bridge:
+    """Apply the job's rules row by row and record every step between D11 and the store."""
     steps = {}
 
     def add(name, removes_rows, value):
+        """Count one row under the named step (created the first time it is met)."""
         steps.setdefault(name, Step(removes_rows)).add(value)
 
     d11_total = Decimal(0)
@@ -130,11 +144,12 @@ def bridge(rows):
         seen_keys.add(key)
         stored_count += 1
         stored_value += job_value
-    return d11_total, steps, stored_count, stored_value
+    return Bridge(d11_total, steps, stored_count, stored_value)
 
 
-def print_bridge(rows, d11_total, steps, stored_count, stored_value) -> bool:
+def print_bridge(rows, result: Bridge) -> bool:
     """Print the bridge; True if the steps add up to the stored rows and value."""
+    d11_total, steps, stored_count, stored_value = result
     print(f"{'step':<{STEP_WIDTH}} {'rows':>6} {'GHS':>16}")
     print(f"{'D11: purchase-like rows with 12+ fields, value as D11 reads it':<{STEP_WIDTH}} "
           f"{len(rows):>6} {d11_total:>16,.2f}")
@@ -153,9 +168,10 @@ def print_bridge(rows, d11_total, steps, stored_count, stored_value) -> bool:
 
 
 def main() -> int:
+    """Parse the arguments, read the folder, print the bridge."""
     parser = argparse.ArgumentParser(
         description="Bridge from D11's purchase-like rows to stored purchases")
-    parser.add_argument("folder")
+    parser.add_argument("folder", help="feed folder of the run")
     parser.add_argument("min_seq", type=int, nargs="?", default=0,
                         help="first file sequence number")
     parser.add_argument("max_seq", type=int, nargs="?", default=LAST_SEQ,
@@ -171,7 +187,7 @@ def main() -> int:
           f"{len(names)} files")
     print("# purchase-like lines with fewer than 12 fields (not in D11; quarantined as "
           f"short_line): {short_purchase_like}")
-    adds_up = print_bridge(rows, *bridge(rows))
+    adds_up = print_bridge(rows, bridge(rows))
     return 0 if adds_up else 1
 
 

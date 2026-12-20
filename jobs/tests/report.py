@@ -1,5 +1,6 @@
-"""report.py: the PASS / FAIL lines and the summary shared by the three test suites, so every
-suite prints the same way and scripts/run_tests.sh can read each one's result.
+"""report.py: the PASS / FAIL lines and the summary shared by the four test suites run by
+scripts/run_tests.sh (pipeline, freshness alert, supervisor rules and recount in sync), so every
+suite prints the same way and run_tests.sh can read each one's result.
 """
 
 
@@ -7,6 +8,7 @@ class Results:
     """Prints one PASS or FAIL line per check and remembers which failed."""
 
     def __init__(self):
+        """No checks yet."""
         self.total = 0
         self.failed = []
 

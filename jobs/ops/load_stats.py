@@ -51,6 +51,7 @@ def mib(size: str) -> float:
 
 
 def read_csv(path) -> list:
+    """Every row of a CSV with a header line, as dicts."""
     with open(path, encoding="utf-8", newline="") as source:
         return list(csv.DictReader(source))
 

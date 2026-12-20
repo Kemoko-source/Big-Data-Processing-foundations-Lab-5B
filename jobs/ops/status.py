@@ -14,7 +14,8 @@ the same time the job records as landed_at) to its rows being committed in Postg
 Prints one key=value line. Exit code 0 = FRESH, 1 = STALE, 2 = could not check.
 Read-only: lists the folder and SELECTs from the tables. check() is the same measure as a
 function; the freshness alert (jobs/ops/freshness_alert.py) calls it.
-Needs PYTHONPATH=/opt/kloudkart/jobs (the callers set it) for kloudkart.feed_contract.
+Needs PYTHONPATH=/opt/kloudkart/jobs (the callers set it) for kloudkart.feed_contract and
+kloudkart.clock.
 """
 import argparse
 import datetime as dt
@@ -24,6 +25,7 @@ import sys
 import psycopg
 from psycopg import sql
 
+from kloudkart.clock import UTC, utc_now, utc_stamp
 from kloudkart.feed_contract import FILE_PREFIX, FILE_SUFFIX
 
 DEFAULT_THRESHOLD_S = 30.0     # the brief's freshness target
@@ -39,14 +41,13 @@ def check(schema: str, stream: str, folder: str, threshold: float = DEFAULT_THRE
     previous check's db_now minus a few seconds (committed_at is stamped just before COMMIT, so
     a batch can commit slightly after a check started with an earlier stamp) and the files that
     check already counted: every committed file is counted by exactly one check."""
-    now = dt.datetime.now(dt.timezone.utc)
+    now = utc_now()
     on_disk = {}
     with os.scandir(folder) as entries:
         for entry in entries:
             if (entry.is_file() and entry.name.startswith(FILE_PREFIX)
                     and entry.name.endswith(FILE_SUFFIX)):
-                on_disk[entry.name] = dt.datetime.fromtimestamp(entry.stat().st_mtime,
-                                                                dt.timezone.utc)
+                on_disk[entry.name] = dt.datetime.fromtimestamp(entry.stat().st_mtime, UTC)
 
     with psycopg.connect(connect_timeout=10) as conn:
         cur = conn.cursor()
@@ -86,6 +87,7 @@ def check(schema: str, stream: str, folder: str, threshold: float = DEFAULT_THRE
 
 
 def seconds_or_na(value) -> str:
+    """Seconds to one decimal, or n/a for None."""
     return "n/a" if value is None else f"{value:.1f}"
 
 
@@ -105,10 +107,11 @@ def line(result: dict) -> str:
 
 
 def main() -> int:
+    """Run one check and print it; exit 0 FRESH, 1 STALE."""
     parser = argparse.ArgumentParser(description="Is the job keeping up? One key=value line.")
-    parser.add_argument("--schema", required=True)
-    parser.add_argument("--stream", required=True)
-    parser.add_argument("--folder", required=True)
+    parser.add_argument("--schema", required=True, help="schema the job writes to")
+    parser.add_argument("--stream", required=True, help="the job's stream name")
+    parser.add_argument("--folder", required=True, help="the folder the job reads")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD_S,
                         help="seconds (the brief's 30)")
     parser.add_argument("--window", type=float, default=DEFAULT_WINDOW_S,
@@ -123,7 +126,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception as exc:          # the check itself failed: say so, never claim FRESH
-        print(f"checked_at={dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ} state=UNKNOWN "
+        print(f"checked_at={utc_stamp()} state=UNKNOWN "
               f"error={type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}",
               flush=True)
         sys.exit(2)

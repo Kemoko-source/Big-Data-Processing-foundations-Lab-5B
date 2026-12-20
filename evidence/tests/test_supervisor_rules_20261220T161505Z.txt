@@ -1,0 +1,24 @@
+# test_supervisor_rules: started 2026-12-20T16:15:32Z, schema test_unit
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+PASS  process kill: restart after the 10 s back-off: got ('RESTART', 10)
+PASS  container killed: bring it up, then restart: got ('CONTAINER_UP', 10)
+PASS  stop_job.sh after the supervisor started: never restarted: got ('STOP', 0)
+PASS  stop request in the same second the supervisor started still counts: got ('STOP', 0)
+PASS  an old stop request (before this supervisor) is ignored: restart: got ('RESTART', 10)
+PASS  operator stop wins even with the container down: got ('STOP', 0)
+PASS  operator stop wins even in a crash loop: got ('STOP', 0)
+PASS  container removed (dc.sh down): stand down, do not bring it back: got ('STAND_DOWN', 0)
+PASS  Docker not answering: wait, nothing counted: got ('WAIT', 0)
+PASS  4th stop within 15 min: 3 restarts, then give up: got ['RESTART', 'RESTART', 'RESTART', 'GIVE_UP']
+PASS  container crash loop gives up the same way: got ['CONTAINER_UP', 'CONTAINER_UP', 'CONTAINER_UP', 'GIVE_UP']
+PASS  stops 20 min apart never give up (window slides): got ['RESTART', 'RESTART', 'RESTART', 'RESTART', 'RESTART']
+PASS  a restart exactly 15 min old has left the window: got ('RESTART', 10)
+PASS  restarts older than the window are forgotten: got ('RESTART', 10)
+PASS  give-up reason names the count, the window and the runbook: got True
+PASS  restart reason says which restart it is: got True
+PASS  settings change the rules (back-off 30 s, give up after 1 restart in 5 min): got [('RESTART', 30), ('GIVE_UP', 0)]
+PASS  command line prints ACTION, wait, reason on one tab-separated line: got ('RESTART', '10', 3, True)
+PASS  an unknown container state is refused: got True
+# 19/19 passed
+# ALL PASSED
+# test_supervisor_rules: ended 2026-12-20T16:15:35Z

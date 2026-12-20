@@ -55,11 +55,13 @@ def file_hash(lines):
 
 
 def main() -> int:
+    """Parse the arguments and measure the keys (D14). Exit code 0."""
     parser = argparse.ArgumentParser(description="Measure the candidate business keys (D14).")
-    parser.add_argument("--run-folder", required=True)
+    parser.add_argument("--run-folder", required=True, help="folder holding the run's files")
     parser.add_argument("--run-seq", required=True, type=seq_range,
                         help="min-max: the run's files")
-    parser.add_argument("--replay-folder", required=True)
+    parser.add_argument("--replay-folder", required=True,
+                        help="folder holding the re-uploaded (replay) files")
     parser.add_argument("--window-seq", required=True, type=seq_range,
                         help="min-max: the run's files the replay copied (from the replay log)")
     args = parser.parse_args()

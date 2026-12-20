@@ -8,8 +8,8 @@ All times and capacities below were measured on one ordinary laptop, with the sy
 to 2 processors and 4 GB of memory.
 
 **Fresh within 30 seconds: yes.** In four real 20-minute runs at today's traffic, new activity
-was queryable in about 4 seconds; on the setup we kept, 99 times in 100 within 8 and never later
-than 16. One file in the first run, on an earlier setup, took 30.03 seconds. At three times
+was typically queryable in 4 to 7 seconds; on the setup we kept, typically in about 4, 99 times
+in 100 within 8 and never later than 16. One file in the first run, on an earlier setup, took 30.03 seconds. At three times
 today's traffic plus a flash sale, within about 10 seconds once running, and never later than
 22 seconds, even at start-up. The scoreboard updates every few seconds, not once a minute.
 
@@ -29,9 +29,11 @@ late file is counted once, in the minute the activity happened.
 **Copes without you: yes.** If the numbers fall more than 30 seconds behind, the on-call
 engineer gets an email within about a minute and a half, a reminder each half hour, and an
 all-clear when they are fresh. **Beyond what you asked for, it restarts itself after a crash:**
-in every crash we tested it was running again within about half a minute, with nothing lost or
-counted twice, and after a single crash no activity was more than about a minute and a quarter
-late. A fourth crash within 15 minutes means a fault that needs a person, so it stops trying and
+in every crash of the program we tested it was running again within about half a minute, with
+nothing lost or counted twice, and after a single crash no activity was more than about a minute
+and a quarter late. When we switched the database off for two minutes, it was running again a
+second after the database came back, again with nothing lost or counted twice; activity was then
+up to about two and a half minutes late, and the alert told the on-call engineer meanwhile. A fourth crash within 15 minutes means a fault that needs a person, so it stops trying and
 the alert calls one.
 
 **Is it the right size? No: it is bigger than you need.** A simple program applying the same

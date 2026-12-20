@@ -136,6 +136,22 @@ def ledger_has_stream(schema: str, stream: str) -> bool:
         return cur.fetchone() is not None
 
 
+def batch_log_message(batch_id: int, result: dict, took_s: float) -> str:
+    """The 'batch N: files=... took=...s oldest_landed_to_commit=...' log message for one
+    write_batch result; the Spark job and the poller both log it (via clock.log_line), and the
+    load harness, latency summary and per-file cost tools parse it: do not change the format.
+    oldest_landed_to_commit is n/a when every new file was empty (first_landed_at is NULL)."""
+    oldest = ((result["committed_at"] - result["first_landed_at"]).total_seconds()
+              if result["first_landed_at"] else None)
+    return (f"batch {batch_id}: files={result['files']} lines={result['lines']} "
+            f"data={result['data_lines']} keyed={result['keyed_rows']} "
+            f"new_events={result['new_events']} new_sources={result['new_sources']} "
+            f"quarantined={result['quarantined_lines']} "
+            f"scoreboard_cells={result['scoreboard_cells']} "
+            f"took={took_s:.2f}s oldest_landed_to_commit="
+            f"{'n/a' if oldest is None else f'{oldest:.2f}s'}")
+
+
 def write_batch(schema: str, stream: str, batch_id: int, rows, started_at: dt.datetime) -> dict:
     """rows: an iterable of tuples in STAGE_COLUMNS order (all text or None)."""
     params = {"stream": stream, "batch": batch_id, "blank": BLANK_CATEGORY}

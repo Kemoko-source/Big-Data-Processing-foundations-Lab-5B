@@ -26,10 +26,12 @@ import time
 import psycopg
 from psycopg import sql
 
-from kloudkart.clock import UTC, log_line
+from kloudkart.clock import UTC, log_line, utc_now
 from kloudkart.feed_contract import FILE_PREFIX, FILE_SUFFIX
 from kloudkart.plain_rules import prepare_file
-from kloudkart.writer import write_batch
+from kloudkart.writer import batch_log_message, write_batch
+
+DEFAULT_INTERVAL_S = 5.0   # the same as the Spark job's trigger
 
 
 def stored_files(schema: str, stream: str):
@@ -60,12 +62,17 @@ def new_files(folder: str, done: set) -> list:
 
 
 def main() -> int:
+    """Store new files every --interval-seconds until stopped (or once)."""
     parser = argparse.ArgumentParser(description="The plain-Python poller (no Spark).")
     parser.add_argument("--folder", default=os.environ.get("LANDING_DIR"),
                         help="the folder to watch (default: LANDING_DIR)")
-    parser.add_argument("--schema", default="shopper")
-    parser.add_argument("--stream-name", required=True)
-    parser.add_argument("--interval-seconds", type=float, default=5.0)
+    parser.add_argument("--schema", default="shopper",
+                        help="schema to write to (default shopper; its tables must exist)")
+    parser.add_argument("--stream-name", required=True,
+                        help="stream name: which files are already stored, in batch_files")
+    parser.add_argument("--interval-seconds", type=float, default=DEFAULT_INTERVAL_S,
+                        help="seconds between folder listings "
+                             f"(default {DEFAULT_INTERVAL_S:g}, the Spark job's trigger)")
     parser.add_argument("--once", action="store_true", help="one pass, then exit (tests)")
     args = parser.parse_args()
     if not args.folder:
@@ -79,22 +86,13 @@ def main() -> int:
         tick = time.monotonic()
         batch_files = new_files(folder, done)
         if batch_files:
-            started = dt.datetime.now(UTC)
+            started = utc_now()
             batch_started = time.monotonic()
             rows = (row for name, path, landed_at in batch_files
                     for row in prepare_file(path, name, landed_at))
             result = write_batch(args.schema, args.stream_name, batch_id, rows, started)
             done.update(name for name, _, _ in batch_files)
-            # first_landed_at is NULL when every new file was empty (caught mid-copy)
-            oldest = ((result["committed_at"] - result["first_landed_at"]).total_seconds()
-                      if result["first_landed_at"] else None)
-            log_line(f"batch {batch_id}: files={result['files']} lines={result['lines']} "
-                     f"data={result['data_lines']} keyed={result['keyed_rows']} "
-                     f"new_events={result['new_events']} new_sources={result['new_sources']} "
-                     f"quarantined={result['quarantined_lines']} "
-                     f"scoreboard_cells={result['scoreboard_cells']} "
-                     f"took={time.monotonic() - batch_started:.2f}s oldest_landed_to_commit="
-                     f"{'n/a' if oldest is None else f'{oldest:.2f}s'}")
+            log_line(batch_log_message(batch_id, result, time.monotonic() - batch_started))
             batch_id += 1
         if args.once:
             return 0

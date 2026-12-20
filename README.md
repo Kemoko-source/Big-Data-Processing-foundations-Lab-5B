@@ -142,20 +142,29 @@ folder under `evidence/` has a `README.md` naming each file, its run and its sta
 | Feed diagnosis, normal run 1 | `./scripts/diagnose.sh normal_run_1_seq062-461_r2 --min-seq 62 --max-seq 461` | `evidence/diagnosis/normal_run_1_seq062-461_r2.txt` |
 | Dev run copied into normal run 1 (D13) | `./scripts/cross_run.sh cross_run_dev_vs_run1_r2 --runs dev:2-61,run1:63-461` | `evidence/diagnosis/cross_run_dev_vs_run1_r2.txt` |
 | K3 key against the replay (D14) | `./scripts/key_check.sh key_check_run1_vs_replay_r2` | `evidence/diagnosis/key_check_run1_vs_replay_r2.txt` |
-| Raw purchases (D11) to stored purchases, step by step | `cd jobs && python -m diagnosis.purchase_bridge ../landing/live 2 400` | `evidence/diagnosis/purchase_bridge_20261220T152757Z.txt` |
-| Live run 1 carries normal run 1's rows | `cd jobs && python -m diagnosis.same_lines ../landing 63 461 ../landing/live 2 400` | `evidence/diagnosis/live_run_1_vs_normal_run_1_20261220T152757Z.txt` |
-| Per-file processing cost of two load steps | `python jobs/ops/per_file_cost.py evidence/load/r1000/job.log evidence/load/r1000_c/job.log` | `evidence/load/per_file_cost.txt` |
+| Raw purchases (D11) to stored purchases, step by step | `cd jobs && python -m diagnosis.purchase_bridge ../landing/live 2 400 > ../evidence/diagnosis/purchase_bridge_<UTC>.txt` | `evidence/diagnosis/purchase_bridge_20261220T152757Z.txt` |
+| Live run 1 carries normal run 1's rows | `cd jobs && python -m diagnosis.same_lines ../landing 63 461 ../landing/live 2 400 > ../evidence/diagnosis/live_run_1_vs_normal_run_1_<UTC>.txt` | `evidence/diagnosis/live_run_1_vs_normal_run_1_20261220T152757Z.txt` |
+| Per-file processing cost of two load steps | `PYTHONPATH=jobs python -m ops.per_file_cost evidence/load/r1000/job.log evidence/load/r1000_c/job.log > evidence/load/per_file_cost_<UTC>.txt` | `evidence/load/per_file_cost.txt` (19 Dec, run by path: `python3 jobs/ops/per_file_cost.py …`, same code) |
 | One load step (a new label each time) | `./scripts/load_step.sh x3_r2 79` (options: `--flash-sale`, `--engine poller`, `--interval S`, `--defender`) | a new folder `evidence/load/x3_r2/` and a row in `evidence/load/results.md` |
 | A ladder of steps, stopping at the first break | `./scripts/load_ladder.sh x3flash_r4:158:flash r400_r2:400` | same, one folder per step |
 | Steady-state table | `PYTHONPATH=jobs python -m ops.steady_state` | the steady-state section of `evidence/load/results.md` |
-| Spark job against the poller, row for row | `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py test_ops test_ops_v1 test_poller test_poller_v1` | `evidence/simpler/compare_engines_dev_feed.txt`; the 20 Dec re-run: `evidence/simpler/compare_engines_r20_20261220T153523Z.txt` |
+| Spark job against the poller, row for row | `./scripts/dc.sh exec -T -w /opt/kloudkart/jobs spark python3 -m tests.compare_engines test_job_r20 test_job_r20_v1 test_poller_r20 test_poller_r20_v1 > evidence/simpler/compare_engines_<UTC>.txt` | `evidence/simpler/compare_engines_r20_20261220T153523Z.txt`; first run (17/18 Dec code, by path): `evidence/simpler/compare_engines_dev_feed.txt` |
 | Alert firing and clearing (new schema each time) | `./scripts/alert_demo.sh 5 33 6` (fresh, outage and after minutes) | `evidence/alert/<UTC>/` |
 | Drill 2 tooling | the commands in `evidence/drill2/tooling_test_20261219.md` (for example `./scripts/scoreboard_switch.sh verify --schema live4 --table scoreboard --recount-sql sql/recount/scoreboard_minute.sql`) | `evidence/drill2/` |
-| Supervisor drill | `./scripts/start_supervised.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill`; kill during a write: `./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/ops/drill_kill.py --schema supdrill --stream supdrill_v1`; container kill: `docker kill kk05b-spark-1`. The crash loop's give-up is the `GIVE_UP` line at 00:51:54Z in `supervisor.log` (line 36). | `evidence/supervisor_drill/` (steps in `timeline.txt`) |
+| Supervisor drill | `./scripts/start_supervised.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill`, then the kills listed in `evidence/supervisor_drill/README.md` ("Commands") | `evidence/supervisor_drill/` (steps in `timeline.txt`) |
 | Supervisor: Docker not answering, stack removed (simulated) | `./scripts/drill_supervisor_docker.sh` | `evidence/supervisor_drill/docker/` |
 | Database outage during a supervised run | `./scripts/drill_db_outage.sh 120` | `evidence/drill_db_outage/<UTC>/` |
-| Container kill during a write (instructor side, while the job runs on schema `ckill`) | `./scripts/drill_container_kill.sh ckill ckill_v1` | `evidence/drill1_container_kill_write/` |
+| Container kill during a write, attempt 1 (instructor side, job running on schema `ckill`) | `./scripts/drill_container_kill.sh ckill ckill_v1 120 > evidence/drill1_container_kill_write/instructor_container_kill.txt` | `evidence/drill1_container_kill_write/` |
+| Container kill during a write, attempt 2 (lock held so the kill lands inside the write) | `sql/drills/hold_events_lock.sql` in the background, then `./scripts/drill_container_kill.sh ckill ckill_v1 60`; both full commands, with their redirects, in the folder's `README.md` | `evidence/drill1_container_kill_write/` |
 | Fresh clone, end to end (real stack down first, never `-v`) | in a new clone: `KK05B_PROJECT=kk05bclone ./scripts/fresh_clone_check.sh cohort_1` (see its header) | `evidence/fresh_clone/` |
+
+Script settings that are not arguments: `load_step.sh` reads `CATCHUP_MAX_S` (600),
+`PROBE_EXTRA_MINUTES` (15) and `JOB_UP_MAX_S` (60) from the environment, and `alert_demo.sh`
+reads `FIRING_WAIT_S` (600) and `CLEARED_WAIT_S` (900); the defaults in brackets are the values
+every recorded run used. `./scripts/clock_skew.sh [samples]` takes the number of readings
+(default 3, as in `evidence/live/clock_skew.txt`). `alert_demo.sh` and `drill_db_outage.sh` clean
+up if stopped early (Ctrl-C or an error): they stop the alert, the job and the generator they
+started, and the drill starts the database again if it is down. Nothing is deleted.
 
 Load numbers are only valid on a quiet host. Windows CPU and the Docker VM's load
 (`host_load.csv`) are recorded from step r1000_c on, and in every poller step; the earlier Spark

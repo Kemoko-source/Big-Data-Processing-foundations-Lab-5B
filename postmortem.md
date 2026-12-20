@@ -61,7 +61,7 @@ count, because a batch is stored in one transaction or not at all (ADR-001).
 | 22:37:16.7 | batch 87 stored | `step_outputs_container_kill.txt` |
 | **22:37:18.7** | **kill 2:** Spark container killed (`docker kill`); ledger max 87, nothing in flight | `instructor_container_kill.txt` |
 | 22:37:31 | step 1: `job_status.sh` reports `state=FRESH`, wrongly: with the Spark container down it ran inside the alert's container | `step_outputs_container_kill.txt` |
-| 22:38:20–22:38:41 | `dc.sh` and `job_status.sh` fixed to refuse when the Spark container is down (`start_job.sh` still printed "started": its own check was added after the rehearsal); container started (`dc.sh up -d spark`) | `step_outputs_container_kill.txt` |
+| 22:38:20–22:38:41 | `dc.sh` and `job_status.sh` fixed to refuse when Spark is down (`start_job.sh`'s check came after the rehearsal); container started | `step_outputs_container_kill.txt` |
 | **22:38:36** | **alert `[FIRING]`**, 78 s after the kill, from its own container | `alert.log` |
 | 22:38:46 | step 1 again: `state=STALE`, 31 files waiting, oldest 91.2 s | `step_outputs_container_kill.txt` |
 | 22:38:57 | step 3: job restarted | `step_outputs_container_kill.txt` |
@@ -135,6 +135,6 @@ had nothing in flight: batch 87 had committed 2 s before.
 | 2 | Stop R1b reporting files stored during the reconcile as missing | Kemoko | done during the rehearsal |
 | 3 | Show the highest batch numbers in runbook step 2 | Kemoko | done during the rehearsal |
 | 4 | Rehearse a container kill **during** a write | Kemoko | done 20 Dec: in-flight batch rolled back, ran again once, reconciled (`evidence/drill1_container_kill_write/`) |
-| 5 | Have a teammate follow `runbook.md` cold, and fix what they trip on | Kemoko, with a teammate | open |
+| 5 | Have a teammate follow `runbook.md` cold, and fix what they trip on | Kemoko, with a teammate | open: after submission, at the first session a teammate who has not seen the code is free (not run by 20 Dec) |
 | 6 | Restart the job automatically after an unexpected stop, so stale time no longer waits on a person; the alert still fires if the restart fails | Kemoko | done 20 Dec: built and drilled on the real stack (`decisions/ADR-006-automatic-restart.md`, `evidence/supervisor_drill/`) |
-| 7 | Replace this timeline with the instructor's drill 1 when it is run | Kemoko | open |
+| 7 | Replace this timeline with the instructor's drill 1 when it is run | Kemoko | open: the instructor's drills may come after submission; within a day of drill 1 being run |

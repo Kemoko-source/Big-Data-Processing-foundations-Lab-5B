@@ -5,7 +5,8 @@ read; it never fills in a plausible default. The rules follow data_findings.md.
 The one rule that waits on the client, 'checkout' counted as a purchase, is bounded in
 data_findings.md finding 3 ("What the pipeline does") and in feed_contract.EVENT_TYPES: if
 Finance says no, that one entry is deleted and the tables recounted from event_sources.
-A plain-Python copy of every function is in plain_rules.py (for the poller).
+plain_rules.py has a plain-Python port of each function here, under the same name, for the
+poller; jobs/tests/compare_engines.py checks that both engines give the same rows.
 """
 from pyspark.sql import Column
 from pyspark.sql import functions as F

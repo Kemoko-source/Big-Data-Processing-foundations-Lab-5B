@@ -40,9 +40,10 @@ class TriggerTimes(StreamingQueryListener):
     "Reporting Metrics programmatically using Asynchronous APIs". Observes only."""
 
     def onQueryStarted(self, event):
-        pass
+        """Nothing to log: the job logs its own start line."""
 
     def onQueryProgress(self, event):
+        """Log the trigger's time breakdown when it read rows."""
         progress = event.progress
         if progress.numInputRows:
             durations = json.dumps(dict(sorted(progress.durationMs.items())),
@@ -51,13 +52,14 @@ class TriggerTimes(StreamingQueryListener):
                      f"durationMs={durations}")
 
     def onQueryIdle(self, event):
-        pass
+        """Nothing to log: an idle trigger read no file."""
 
     def onQueryTerminated(self, event):
-        pass
+        """Nothing to log: main's awaitTermination returns, or raises the query's error."""
 
 
 def main() -> int:
+    """Start the streaming query on the folder and run until it stops."""
     parser = argparse.ArgumentParser(description="The Kloud Kart live shopper-event job.")
     parser.add_argument("--folder", default=os.environ.get("LANDING_DIR"),
                         help="the folder to watch (default: LANDING_DIR)")
@@ -66,7 +68,9 @@ def main() -> int:
                         help="names the checkpoint and the ledger rows (default: <folder>_v1)")
     parser.add_argument("--checkpoint-root", default=os.environ.get("CHECKPOINT_DIR"),
                         help="folder holding one checkpoint per stream (default: CHECKPOINT_DIR)")
-    parser.add_argument("--trigger-seconds", type=float, default=TRIGGER_SECONDS)
+    parser.add_argument("--trigger-seconds", type=float, default=TRIGGER_SECONDS,
+                        help="seconds between micro-batch triggers: how often the folder is "
+                             f"listed (default {TRIGGER_SECONDS:g})")
     args = parser.parse_args()
     if not args.folder:
         parser.error("no folder: give --folder or set LANDING_DIR (the compose file sets it)")

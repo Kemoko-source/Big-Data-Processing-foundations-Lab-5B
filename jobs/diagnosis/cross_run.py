@@ -20,7 +20,7 @@ import sys
 
 from pyspark.sql import functions as F
 
-from diagnosis.report import landing_folder, say, seq_range, show
+from diagnosis.report import event_type_key, landing_folder, say, seq_range, show
 from kloudkart import normalise
 from kloudkart.contract import FILE_GLOB, FILE_NAME_PATTERN, HEADER, LINE_SCHEMA, PARSE_DDL
 from kloudkart.feed import is_blank_line, is_header_line
@@ -61,12 +61,12 @@ def read_rows(spark, folder, runs):
             .filter(F.col("run").isNotNull())
             .withColumn("f", F.from_csv(F.col("value"), PARSE_DDL, {"mode": "PERMISSIVE"}))
             .select("run", "run_order", "seq", "value", "f.*")
-            .withColumn("type_key",
-                        F.lower(F.regexp_replace(F.col("event_type"), "[^A-Za-z]", "")))
+            .withColumn("type_key", event_type_key(F.col("event_type")))
             .cache())
 
 
 def check_run_sizes(rows) -> None:
+    """D13a: data lines, lines with an event_id and distinct event_ids, per run."""
     show("D13a", "Data lines per run (all lines, and lines with an event_id)",
          rows.groupBy("run_order", "run")
          .agg(F.count("*").alias("data_lines"),
@@ -148,6 +148,7 @@ def check_shared_events(rows) -> None:
 
 
 def main() -> int:
+    """Parse the arguments, run D13a-D13e. Exit code 0."""
     parser = argparse.ArgumentParser(description="Events shared between generator runs (D13).")
     parser.add_argument("folder", nargs="?", help="feed folder (default: LANDING_DIR)")
     parser.add_argument("--runs", required=True, type=parse_runs,

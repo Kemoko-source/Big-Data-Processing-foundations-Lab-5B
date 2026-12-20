@@ -32,7 +32,7 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
 
 | measure | value | evidence |
 |---|---|---|
-| Tests of every quarantine reason, the re-upload, a committed batch run again, and reconciliation | 39 PASS, `# ALL PASSED` (37 on 17 Dec; two checks added on 20 Dec) | `evidence/tests/test_pipeline_20261220T155145Z.txt` |
+| Tests of every quarantine reason, the re-upload, a committed batch run again, and reconciliation | 39 PASS, `# ALL PASSED` (37 on 17 Dec; two checks added on 20 Dec) | `evidence/tests/test_pipeline_20261220T161505Z.txt` |
 | Run 4, today's volume (both folders on Docker volumes): `addBatch` (read, clean and write) median / p95 per 5-minute slice | 893 / 2,373 ms (0-5 min) to 742 / 1,016 ms (15-20 min) | `evidence/live4/latency_summary_live4_v1.txt` |
 | Load test: PostgreSQL CPU mean, x1 to r2500 | 2 % to 21 % of one core | `evidence/load/results.md` |
 | Load test: PostgreSQL CPU p95, all valid steps | 10 % (x1) to 101 % (r5000) | same |
@@ -135,7 +135,7 @@ limit set; host i7-10510U 4C/8T, 31.8 GiB; WSL2 VM 8 CPU / 15.5 GiB):
   did not is tested (20 Dec): the test runs batch 0 again, after its commit, through the same
   function the job's `foreachBatch` calls (`handle_batch` in `jobs/kloudkart/batch.py`). It is
   skipped and the skip is logged, and events, sources, ledger and scoreboard are unchanged
-  (`evidence/tests/test_pipeline_20261220T155145Z.txt`, the two "re-run of committed batch 0"
+  (`evidence/tests/test_pipeline_20261220T161505Z.txt`, the two "re-run of committed batch 0"
   checks). It has not happened in a live run. Even if the ledger check failed,
   `ON CONFLICT DO NOTHING` [S3] and a scoreboard raised only from the rows `RETURNING` gives back
   as inserted [S3] would still add nothing.

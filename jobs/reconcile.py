@@ -27,6 +27,8 @@ Checks, top to bottom:
   R8  scoreboard -> events  every (category, minute) count equals a recount from events
                             (kloudkart/recount.py, the same query as sql/recount/)
 Exit code 0 only if every check passed.
+SQL style: every query is a fixed text with named parameters (%(name)s); an identifier (the
+schema, a table) is composed with psycopg.sql, never formatted into the text.
 """
 import argparse
 import glob
@@ -56,6 +58,7 @@ class DiskFile(NamedTuple):
 
 
 def say(msg: str) -> None:
+    """Print one line of the report at once (the shell script tees it to a file)."""
     print(msg, flush=True)
 
 
@@ -63,9 +66,11 @@ class Checks:
     """Prints one PASS or FAIL line per check and remembers the names of the failed ones."""
 
     def __init__(self):
+        """No check run yet."""
         self.failed = []
 
     def check(self, name: str, bad: int, detail_rows=None, ok_note: str = "") -> None:
+        """PASS when bad is 0, else FAIL with up to DETAIL_ROWS of detail_rows."""
         say(f"{'PASS' if bad == 0 else 'FAIL'}  {name}: {bad}"
             + (f"  ({ok_note})" if ok_note else ""))
         if bad:
@@ -74,7 +79,8 @@ class Checks:
                 say(f"      {row}")
 
 
-def fetch(cur, query: str, params=None) -> list:
+def fetch(cur, query, params=None) -> list:
+    """Run one query (text or psycopg.sql) with named parameters; all its rows."""
     cur.execute(query, params)
     return cur.fetchall()
 
@@ -104,29 +110,29 @@ def load_temp_tables(cur, schema: str, disk: list, streams: list) -> None:
             copy.write_row(row)
     cur.execute("CREATE TEMP TABLE bf AS SELECT *, (extract(epoch FROM landed_at)"
                 " * 1000000)::bigint AS landed_us FROM batch_files"
-                " WHERE stream_name = ANY(%s)", (streams,))
+                " WHERE stream_name = ANY(%(streams)s)", {"streams": streams})
 
 
 def check_files(cur, checks: Checks, listed_us: int, grace_us: int) -> None:
     """R1 disk <-> batch_files, R2 partial reads."""
     missing = fetch(cur, """SELECT d.stream_name, d.file_name, d.lines FROM disk d
                             LEFT JOIN bf b USING (stream_name, file_name)
-                            WHERE b.file_name IS NULL AND d.landed_us <= %s
-                            ORDER BY 1, 2""", (listed_us - grace_us,))
+                            WHERE b.file_name IS NULL AND d.landed_us <= %(cutoff)s
+                            ORDER BY 1, 2""", {"cutoff": listed_us - grace_us})
     pending = fetch(cur, """SELECT count(*)
                             FROM disk d LEFT JOIN bf b USING (stream_name, file_name)
-                            WHERE b.file_name IS NULL AND d.landed_us > %s""",
-                    (listed_us - grace_us,))[0][0]
+                            WHERE b.file_name IS NULL AND d.landed_us > %(cutoff)s""",
+                    {"cutoff": listed_us - grace_us})[0][0]
     checks.check("R1a files on disk never committed", len(missing), missing,
                  f"{pending} landed within the grace period, pending")
     gone = fetch(cur, """SELECT b.stream_name, b.file_name FROM bf b
                          LEFT JOIN disk d USING (stream_name, file_name)
-                         WHERE d.file_name IS NULL AND b.landed_us <= %s ORDER BY 1, 2""",
-                 (listed_us,))
+                         WHERE d.file_name IS NULL AND b.landed_us <= %(listed)s
+                         ORDER BY 1, 2""", {"listed": listed_us})
     after = fetch(cur, """SELECT count(*)
                           FROM bf b LEFT JOIN disk d USING (stream_name, file_name)
-                          WHERE d.file_name IS NULL AND b.landed_us > %s""",
-                  (listed_us,))[0][0]
+                          WHERE d.file_name IS NULL AND b.landed_us > %(listed)s""",
+                  {"listed": listed_us})[0][0]
     checks.check("R1b committed files no longer on disk", len(gone), gone,
                  f"{after} landed after the folder was listed")
 
@@ -167,30 +173,37 @@ def check_lines(cur, checks: Checks) -> None:
                  len(per_file), per_file)
 
 
+# Copies a table holds of the files a stream read, and the rows a stream stored in a table.
+COPIES_OF_STREAM_FILES = sql.SQL("""SELECT coalesce(sum(copies), 0) FROM {}
+                                    WHERE file_name IN (SELECT file_name FROM bf
+                                                        WHERE stream_name = %(stream)s)""")
+ROWS_OF_STREAM = sql.SQL("SELECT count(*) FROM {} WHERE stream_name = %(stream)s")
+
+
 def check_stream(cur, checks: Checks, stream: str) -> None:
     """R4 batch_files -> ledger, R5 tables -> ledger, R6 no gap in batch ids, for one stream."""
     ledger = fetch(cur, """SELECT count(*), coalesce(sum(files), 0), coalesce(sum(lines), 0),
                                   coalesce(sum(data_lines), 0), coalesce(sum(keyed_rows), 0),
                                   coalesce(sum(new_sources), 0), coalesce(sum(new_events), 0),
                                   coalesce(sum(quarantined_lines), 0), coalesce(max(batch_id), -1)
-                           FROM batch_ledger WHERE stream_name = %s""", (stream,))[0]
+                           FROM batch_ledger WHERE stream_name = %(stream)s""",
+                   {"stream": stream})[0]
     (batches, ledger_files, ledger_lines, ledger_data, ledger_keyed, ledger_sources,
      ledger_events, ledger_quarantined, max_id) = ledger
     files_read, lines_read, data_read = fetch(
         cur, """SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(data_lines), 0)
-                FROM bf WHERE stream_name = %s""", (stream,))[0]
+                FROM bf WHERE stream_name = %(stream)s""", {"stream": stream})[0]
     # Rows are stored once per file, by whichever stream read the file first; a
     # stream that re-reads a folder (a new checkpoint) adds no rows, so keyed and
     # quarantined lines are matched by the stream's files, new rows by its name.
-    of_its_files = "WHERE file_name IN (SELECT file_name FROM bf WHERE stream_name = %s)"
-    keyed_in_tables = fetch(cur, "SELECT coalesce(sum(copies), 0) FROM event_sources "
-                            + of_its_files, (stream,))[0][0]
-    quarantined_in_tables = fetch(cur, "SELECT coalesce(sum(copies), 0) FROM quarantine "
-                                  + of_its_files, (stream,))[0][0]
-    sources_stored = fetch(cur, "SELECT count(*) FROM event_sources WHERE stream_name = %s",
-                           (stream,))[0][0]
-    events_stored = fetch(cur, "SELECT count(*) FROM events WHERE stream_name = %s",
-                          (stream,))[0][0]
+    keyed_in_tables = fetch(cur, COPIES_OF_STREAM_FILES.format(sql.Identifier("event_sources")),
+                            {"stream": stream})[0][0]
+    quarantined_in_tables = fetch(cur, COPIES_OF_STREAM_FILES.format(sql.Identifier("quarantine")),
+                                  {"stream": stream})[0][0]
+    sources_stored = fetch(cur, ROWS_OF_STREAM.format(sql.Identifier("event_sources")),
+                           {"stream": stream})[0][0]
+    events_stored = fetch(cur, ROWS_OF_STREAM.format(sql.Identifier("events")),
+                          {"stream": stream})[0][0]
     say(f"# {stream}: {batches} batches; ledger files {ledger_files}, lines {ledger_lines}, "
         f"data {ledger_data}, keyed {ledger_keyed}, new sources {ledger_sources}, "
         f"new events {ledger_events}, quarantined {ledger_quarantined}")
@@ -215,28 +228,29 @@ def check_stream(cur, checks: Checks, stream: str) -> None:
                  [(stream, "batches", batches, "max id", max_id)])
 
 
+EVENTS_WITHOUT_SOURCE = """
+    SELECT e.event_key, e.file_name FROM events e
+    WHERE NOT EXISTS (SELECT 1 FROM event_sources s
+                      WHERE s.event_key = e.event_key AND s.file_name = e.file_name)"""
+
+
 def check_sources(cur, checks: Checks) -> None:
     """R7 every event has the source row of the file it first arrived in."""
-    without_source = """FROM events e
-                         WHERE NOT EXISTS (SELECT 1 FROM event_sources s
-                                           WHERE s.event_key = e.event_key
-                                             AND s.file_name = e.file_name)"""
-    orphans = fetch(cur, f"SELECT e.event_key, e.file_name {without_source} "
-                         f"ORDER BY 1 LIMIT {DETAIL_ROWS}")
-    orphan_count = fetch(cur, f"SELECT count(*) {without_source}")[0][0]
+    orphans = fetch(cur, sql.SQL("{} ORDER BY 1 LIMIT %(limit)s").format(
+        sql.SQL(EVENTS_WITHOUT_SOURCE)), {"limit": DETAIL_ROWS})
+    orphan_count = fetch(cur, sql.SQL("SELECT count(*) FROM ({}) AS orphans").format(
+        sql.SQL(EVENTS_WITHOUT_SOURCE)))[0][0]
     checks.check("R7 events without the source row of their first file", orphan_count, orphans)
 
 
-SCOREBOARD_DIFFERENCES = """
-    WITH r AS (
-""" + SCOREBOARD_RECOUNT + """
-    )
+SCOREBOARD_DIFFERENCES = sql.SQL("""
+    WITH r AS ({recount})
     SELECT coalesce(r.category, s.category), coalesce(r.minute, s.minute),
            r.views, s.views, r.cart_adds, s.cart_adds, r.purchases, s.purchases
     FROM r FULL JOIN scoreboard s USING (category, minute)
     WHERE r.views IS DISTINCT FROM s.views OR r.cart_adds IS DISTINCT FROM s.cart_adds
        OR r.purchases IS DISTINCT FROM s.purchases
-    ORDER BY 1, 2"""
+    ORDER BY 1, 2""").format(recount=sql.SQL(SCOREBOARD_RECOUNT))
 
 
 def check_scoreboard(cur, checks: Checks) -> None:
@@ -254,9 +268,13 @@ def check_scoreboard(cur, checks: Checks) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("schema")
-    parser.add_argument("streams", nargs="+", metavar="STREAM=FOLDER")
+    """List the folders, run checks R1-R8, print one line per check."""
+    parser = argparse.ArgumentParser(
+        description="Prove every feed line is stored exactly once and the scoreboard equals "
+                    "the raw events (checks R1-R8, see the module docstring).")
+    parser.add_argument("schema", help="schema the streams wrote to")
+    parser.add_argument("streams", nargs="+", metavar="STREAM=FOLDER",
+                        help="each stream and the folder it read (container path)")
     parser.add_argument("--grace", type=float, default=0.0,
                         help="seconds: files newer than this and not yet committed are pending")
     args = parser.parse_args()

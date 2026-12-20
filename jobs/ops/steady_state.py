@@ -18,6 +18,7 @@ from ops.load_stats import (LATENCY_TARGET_S, STEADY_STATE_MARK, pct, read_csv, 
                             utc_time)
 
 STEADY_AFTER = dt.timedelta(minutes=2)
+STEADY_AFTER_MIN = STEADY_AFTER.total_seconds() / 60   # for the text: "2 minutes", "minute 2"
 TABLE_HEADER = ("| step | rate asked (ev/s) | files | median s | p95 s | p99 s | max s | "
                 f"files > {LATENCY_TARGET_S:g} s |")
 
@@ -32,9 +33,11 @@ def steady_latencies(step_dir: pathlib.Path):
 
 
 def table_row(rate: float, name: str, latencies: list) -> str:
-    if not latencies:                   # nothing that landed after minute 2 was stored
+    """The step's row of the steady-state table."""
+    if not latencies:                   # nothing that landed after STEADY_AFTER was stored
         return (f"| {name} | {rate:g} | 0 | n/a | n/a | n/a | n/a | n/a (none of the files "
-                f"that landed after minute 2 was stored before the job was stopped) |")
+                f"that landed after minute {STEADY_AFTER_MIN:g} was stored before the job "
+                "was stopped) |")
     over = sum(seconds > LATENCY_TARGET_S for seconds in latencies)
     return (f"| {name} | {rate:g} | {len(latencies)} | {statistics.median(latencies):.1f} | "
             f"{pct(latencies, 95):.1f} | {pct(latencies, 99):.1f} | {max(latencies):.1f} | "
@@ -42,6 +45,7 @@ def table_row(rate: float, name: str, latencies: list) -> str:
 
 
 def main() -> int:
+    """Rewrite results.md's steady-state section and print it."""
     parser = argparse.ArgumentParser(description="Steady-state section of results.md")
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("evidence/load"),
                         help="folder holding results.md and the step folders")
@@ -54,8 +58,8 @@ def main() -> int:
                  if (step_dir / "meta.txt").exists()]
     except (OSError, KeyError, ValueError) as error:
         parser.error(f"{type(error).__name__}: {error}")
-    out = [f"{STEADY_STATE_MARK}: files that landed 2 minutes or more after the generator "
-           "started", "",
+    out = [f"{STEADY_STATE_MARK}: files that landed {STEADY_AFTER_MIN:g} minutes or more after "
+           "the generator started", "",
            "The first minutes of each step include the job's first trigger (warm-up) and the "
            "backlog it builds; this table leaves them out. Same probe data.", "",
            TABLE_HEADER, "|---|---|---|---|---|---|---|---|"]

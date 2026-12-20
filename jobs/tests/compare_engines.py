@@ -1,8 +1,10 @@
 """compare_engines.py <spark_schema> <spark_stream> <poller_schema> <poller_stream>: do the Spark
 job and the plain-Python poller store exactly the same rows from the same files?
 
-    ./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py \
+    ./scripts/dc.sh exec -T -w /opt/kloudkart/jobs spark python3 -m tests.compare_engines \
         test_root test_root_v1 test_poller test_poller_v1
+
+Run as a module from jobs/ (as every test suite is), so it can import the kloudkart package.
 
 Compared, restricted to the files both streams read (by file name):
   batch_files    lines, blank, header and data lines per file
@@ -10,9 +12,12 @@ Compared, restricted to the files both streams read (by file name):
   event_sources  (file, key, event_id, copies)
   quarantine     (file, line hash, reason, copies)
   scoreboard     every (category, minute) cell, recounted from each engine's events of those files
-                 (each stored scoreboard also counts files outside the common set, so the two
-                 stored tables are not comparable; both sides are recounted the same way)
-Both sides run the same query text with only the schema and stream changed, so every value is
+                 with the job's own recount (kloudkart.recount, as reconcile.py's R8); each
+                 stored scoreboard also counts files outside the common set, so the two stored
+                 tables are not comparable; both sides are recounted the same way
+Both sides run the same query text with only the schema and stream changed (each written into
+the query as a quoted identifier and a quoted literal, sql.Identifier / sql.Literal, the one
+style used throughout, because each side's query is nested in others), so every value is
 normalised identically on each side. EXCEPT ALL compares NULLs as equal (a blank category
 matches a blank category), so no coalesce is needed. Before comparing, each check's key must be
 unique on both sides (KEYS below); a check whose key repeats is reported and refused, never
@@ -25,6 +30,8 @@ import sys
 
 import psycopg
 from psycopg import sql
+
+from kloudkart.recount import SCOREBOARD_RECOUNT
 
 CHECKS = {
     "batch_files": """
@@ -42,15 +49,14 @@ CHECKS = {
     "quarantine": """
         SELECT file_name, line_sha256, reason, copies FROM {s}.quarantine
         WHERE file_name IN (SELECT file_name FROM common)""",
+    # The job's recount (it reads a table called events), over this side's events of the
+    # common files. Braces in the recount are doubled so .format leaves them alone.
     "scoreboard_recount": """
-        SELECT category, date_trunc('minute', event_time) AS minute,
-               count(*) FILTER (WHERE event_type = 'view'),
-               count(*) FILTER (WHERE event_type = 'cart_add'),
-               count(*) FILTER (WHERE event_type = 'purchase')
-        FROM {s}.events WHERE event_key IN (
-            SELECT event_key FROM {s}.event_sources
-            WHERE file_name IN (SELECT file_name FROM common))
-        GROUP BY 1, 2""",
+        WITH events AS (
+            SELECT * FROM {s}.events WHERE event_key IN (
+                SELECT event_key FROM {s}.event_sources
+                WHERE file_name IN (SELECT file_name FROM common)))
+        """ + SCOREBOARD_RECOUNT.replace("{", "{{").replace("}", "}}"),
 }
 # The columns that identify one row in each check: must be unique on each side. For the stored
 # tables these are their primary keys in sql/01_tables.sql (batch_files' stream_name is fixed
@@ -78,11 +84,12 @@ def repeated_keys(cur, check: str, query: sql.Composed) -> int:
 
 
 def main() -> int:
+    """Compare every check's rows between the two sides. Exit code 0 only if all match."""
     parser = argparse.ArgumentParser(
         description="Do the Spark job and the poller store the same rows?")
     for side in ("a", "b"):
-        parser.add_argument(f"{side}_schema")
-        parser.add_argument(f"{side}_stream")
+        parser.add_argument(f"{side}_schema", help=f"schema of side {side}")
+        parser.add_argument(f"{side}_stream", help=f"stream name of side {side} in that schema")
     args = parser.parse_args()
     a_schema, a_stream = args.a_schema, args.a_stream
     b_schema, b_stream = args.b_schema, args.b_stream
@@ -91,11 +98,11 @@ def main() -> int:
         cur = conn.cursor()
         cur.execute("SET TimeZone = 'UTC'")
         cur.execute(sql.SQL("""CREATE TEMP TABLE common AS
-            SELECT file_name FROM {a}.batch_files WHERE stream_name = %(a_stream)s
+            SELECT file_name FROM {a}.batch_files WHERE stream_name = {a_stream}
             INTERSECT
-            SELECT file_name FROM {b}.batch_files WHERE stream_name = %(b_stream)s""")
-                    .format(a=sql.Identifier(a_schema), b=sql.Identifier(b_schema)),
-                    {"a_stream": a_stream, "b_stream": b_stream})
+            SELECT file_name FROM {b}.batch_files WHERE stream_name = {b_stream}""")
+                    .format(a=sql.Identifier(a_schema), a_stream=sql.Literal(a_stream),
+                            b=sql.Identifier(b_schema), b_stream=sql.Literal(b_stream)))
         cur.execute("SELECT count(*) FROM common")
         print(f"# files read by both: {cur.fetchone()[0]}")
         for check in CHECKS:
@@ -117,7 +124,8 @@ def main() -> int:
             cur.execute(sql.SQL("({b}) EXCEPT ALL ({a})").format(a=query_a, b=query_b))
             only_b = cur.fetchall()
             differing = len(only_a) + len(only_b)
-            failed_checks += differing > 0
+            if differing:
+                failed_checks += 1
             print(f"{'PASS' if differing == 0 else 'FAIL'}  {check}: {a_schema} {rows_a} rows, "
                   f"{b_schema} {rows_b} rows; only in {a_schema} {len(only_a)}, "
                   f"only in {b_schema} {len(only_b)}")

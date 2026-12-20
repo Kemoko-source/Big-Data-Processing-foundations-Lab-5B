@@ -55,6 +55,7 @@ re-run supersedes which.
 | file | run | result |
 |---|---|---|
 | `test_job_r20_20261220T153536Z.txt` | the refactored Spark job over the frozen dev feed (459 files, `/opt/kloudkart/landing_host`) | `# RECONCILED` |
+| `test_job_r20_20261220T161701Z.txt` (+ `.stderr.log`) | the same schema again, after the final sloppiness fixes to `reconcile.py` and `reconcile.sh`; every line except the start and end times is the same as 153536Z | `# RECONCILED` |
 | `test_poller_r20_20261220T153605Z.txt` | the refactored poller over the same files | `# RECONCILED` |
 | `shopper_20261220T153700Z.txt` | live run 1's tables, re-checked read-only with the refactored reconcile (`./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing_host/live`) | `# RECONCILED`, including the new check R2c |
 | `shopper_20261220T153745Z.txt` | a deliberate refusal test: the same command with the wrong folder `/opt/kloudkart/landing/live` | refused with a clear message, exit 2; it used to end in a Spark traceback |

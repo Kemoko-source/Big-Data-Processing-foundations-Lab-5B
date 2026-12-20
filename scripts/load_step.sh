@@ -35,21 +35,34 @@ if [ $# -lt 2 ]; then
 fi
 label="$1" rate="$2"; shift 2
 flash="" minutes=5 engine=spark interval=5 defender=no
+needs_value() {   # needs_value <option> <arguments left>: the option must be followed by a value
+    [ "$2" -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }
+}
 while [ $# -gt 0 ]; do
     case "$1" in
         --flash-sale) flash="--flash-sale"; shift ;;
-        --minutes) minutes="$2"; shift 2 ;;
-        --engine) engine="$2"; shift 2 ;;
-        --interval) interval="$2"; shift 2 ;;
+        --minutes) needs_value "$1" $#; minutes="$2"; shift 2 ;;
+        --engine) needs_value "$1" $#; engine="$2"; shift 2 ;;
+        --interval) needs_value "$1" $#; interval="$2"; shift 2 ;;
         --defender) defender=yes; shift ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
 valid_name label "$label"
+whole_number() {  # whole_number <name> <value>: a whole number > 0, else usage error
+    case "$2" in ''|*[!0-9]*|0) echo "$1 must be a whole number > 0, got '$2'" >&2; exit 2 ;; esac
+}
+whole_number rate "$rate"
+whole_number --minutes "$minutes"
+whole_number --interval "$interval"
 case "$engine" in spark|poller) ;; *) echo "--engine must be spark or poller" >&2; exit 2 ;; esac
-CATCHUP_MAX_S=600          # catch-up longer than this is "did not catch up" in results.md
-PROBE_EXTRA_MINUTES=15     # the probe runs this long after the generator, to see the catch-up
-JOB_UP_MAX_S=60            # the job must log "start:" within this
+# Limits, overridable from the environment (defaults as used for every recorded step):
+CATCHUP_MAX_S="${CATCHUP_MAX_S:-600}"             # longer catch-up = "did not catch up"
+PROBE_EXTRA_MINUTES="${PROBE_EXTRA_MINUTES:-15}"  # the probe runs this long after the generator
+JOB_UP_MAX_S="${JOB_UP_MAX_S:-60}"                # the job must log "start:" within this
+for setting in CATCHUP_MAX_S PROBE_EXTRA_MINUTES JOB_UP_MAX_S; do
+    whole_number "$setting" "${!setting}"
+done
 
 schema="load_${label}" stream="load_${label}_v1" folder="/opt/kloudkart/landing/load_${label}"
 out="evidence/load/${label}"

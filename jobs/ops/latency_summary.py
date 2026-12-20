@@ -23,8 +23,9 @@ import json
 import re
 import statistics
 import sys
+from typing import NamedTuple
 
-from ops.load_stats import pct, read_csv, utc_time
+from ops.load_stats import LATENCY_TARGET_S, pct, read_csv, utc_time
 
 BATCH_LINE = re.compile(r"^# (\S+Z) batch (\d+): files=(\d+) .* took=([\d.]+)s")
 UTC_LINE = re.compile(r"^# (\S+Z) ")
@@ -38,9 +39,25 @@ SHOWN_OVER = 20            # files over the threshold listed by name
 SPARK_SLOW_LISTING_S = 2   # Spark logs a listing warning only when a listing takes longer
 SPARK_TIME_ROUNDING = dt.timedelta(seconds=1)   # Spark's log times are whole seconds
 RUN_LEAD_IN = dt.timedelta(minutes=1)   # log lines this long before the first file still count
+DEFAULT_SLICE_MINUTES = 5
+
+
+class BatchLine(NamedTuple):
+    """One batch line of the job's log."""
+    at: dt.datetime     # when the job logged it (UTC)
+    files: int          # files in the batch
+    took_s: float       # the job's read, clean and write time
+
+
+class Listing(NamedTuple):
+    """One Spark slow-listing warning."""
+    at: dt.datetime     # Spark's log time, read as UTC
+    files_listed: int   # files in the folder listing
+    listing_s: float    # how long the listing took
 
 
 def stats(values) -> str:
+    """Count, median, p95, p99 and max of values on one line (n=0 when empty)."""
     if not values:
         return "n=0"
     return (f"n={len(values):4d}  median={statistics.median(values):6.2f}  "
@@ -48,10 +65,12 @@ def stats(values) -> str:
 
 
 def slice_of(at: dt.datetime, start: dt.datetime, slice_minutes: int) -> int:
+    """Index of the slice <at> falls in, counting slices of slice_minutes from <start>."""
     return int((at - start).total_seconds() // (slice_minutes * 60))
 
 
 def slice_label(index: int, slice_minutes: int) -> str:
+    """'  5- 10': the minutes the slice covers."""
     return f"{index * slice_minutes:3d}-{(index + 1) * slice_minutes:3d}"
 
 
@@ -103,7 +122,8 @@ def spark_lines_out_of_order(log_lines: list) -> int:
         if not is_spark:
             previous_utc = at
             continue
-        next_utc = next((t for spark, t in entries[index + 1:] if not spark), None)
+        next_utc = next((later for later_is_spark, later in entries[index + 1:]
+                         if not later_is_spark), None)
         if previous_utc is not None and at < previous_utc - SPARK_TIME_ROUNDING:
             out_of_order += 1
         elif next_utc is not None and at > next_utc + SPARK_TIME_ROUNDING:
@@ -118,30 +138,30 @@ def summarise_batches(log_lines: list, since: dt.datetime, first_landed: dt.date
     for line in log_lines:
         match = BATCH_LINE.match(line)
         if match:
-            batches.append((utc_time(match[1]), int(match[3]), float(match[4])))
+            batches.append(BatchLine(utc_time(match[1]), int(match[3]), float(match[4])))
         match = LISTING_LINE.match(line)
         if match:
-            listings.append((spark_time(match[1]), int(match[2]), int(match[3]) / 1000))
-    batches = [batch for batch in batches if batch[0] >= since]
-    listings = [listing for listing in listings if listing[0] >= since]
+            listings.append(Listing(spark_time(match[1]), int(match[2]), int(match[3]) / 1000))
+    batches = [batch for batch in batches if batch.at >= since]
+    listings = [listing for listing in listings if listing.at >= since]
     out_of_order = spark_lines_out_of_order(log_lines)
     if out_of_order:
         print(f"\nWARNING: {out_of_order} Spark log line(s) fall outside the job's UTC lines "
               "around them: the container may not run in UTC; listing slices are unreliable")
     print(f"\nbatches with files: {len(batches)}; files per batch: "
-          f"{stats([files for _, files, _ in batches])}")
-    print(f"batch write time (s): {stats([took for _, _, took in batches])}")
+          f"{stats([batch.files for batch in batches])}")
+    print(f"batch write time (s): {stats([batch.took_s for batch in batches])}")
     print(f"Spark folder-listing warnings: {len(listings)} (Spark logs one when a listing takes "
           f"over {SPARK_SLOW_LISTING_S} s)")
     by_slice = {}
-    for at, files_listed, listing_s in listings:
-        by_slice.setdefault(slice_of(at, first_landed, slice_minutes), []).append(
-            (files_listed, listing_s))
+    for listing in listings:
+        by_slice.setdefault(slice_of(listing.at, first_landed, slice_minutes), []).append(listing)
     for index in sorted(by_slice):
         found = by_slice[index]
+        files_listed = [listing.files_listed for listing in found]
         print(f"  minutes {slice_label(index, slice_minutes)}: "
-              f"{len(found)} slow listings, files listed {min(n for n, _ in found)}-"
-              f"{max(n for n, _ in found)}, listing s {stats([s for _, s in found])}")
+              f"{len(found)} slow listings, files listed {min(files_listed)}-"
+              f"{max(files_listed)}, listing s {stats([listing.listing_s for listing in found])}")
 
 
 def summarise_triggers(log_lines: list, since: dt.datetime, first_landed: dt.datetime,
@@ -170,11 +190,14 @@ def summarise_triggers(log_lines: list, since: dt.datetime, first_landed: dt.dat
 
 
 def main() -> int:
+    """Print the probe, batch and trigger summaries of one run."""
     parser = argparse.ArgumentParser(description="Landed-to-queryable summary of one run")
-    parser.add_argument("probe_csv")
-    parser.add_argument("job_log")
-    parser.add_argument("--threshold", type=float, default=30.0)
-    parser.add_argument("--slice-minutes", type=int, default=5)
+    parser.add_argument("probe_csv", help="the run's probe CSV (jobs/ops/probe.py)")
+    parser.add_argument("job_log", help="the job's log of the same run")
+    parser.add_argument("--threshold", type=float, default=LATENCY_TARGET_S,
+                        help=f"seconds; files over it are listed (default {LATENCY_TARGET_S:g})")
+    parser.add_argument("--slice-minutes", type=int, default=DEFAULT_SLICE_MINUTES,
+                        help=f"slice length in minutes (default {DEFAULT_SLICE_MINUTES})")
     args = parser.parse_args()
     if args.slice_minutes < 1:
         parser.error("--slice-minutes must be 1 or more")

@@ -8,7 +8,7 @@ import time
 from kloudkart.clock import log_line, utc_now
 from kloudkart.columns import STAGE_COLUMNS
 from kloudkart.transform import prepare
-from kloudkart.writer import is_committed, write_batch
+from kloudkart.writer import batch_log_message, is_committed, write_batch
 
 
 def handle_batch(batch_df, batch_id: int, schema: str, stream: str):
@@ -22,13 +22,5 @@ def handle_batch(batch_df, batch_id: int, schema: str, stream: str):
     clock_start = time.monotonic()
     rows = (tuple(row) for row in prepare(batch_df).select(*STAGE_COLUMNS).toLocalIterator())
     result = write_batch(schema, stream, batch_id, rows, started)
-    oldest = ((result["committed_at"] - result["first_landed_at"]).total_seconds()
-              if result["first_landed_at"] else None)
-    log_line(f"batch {batch_id}: files={result['files']} lines={result['lines']} "
-             f"data={result['data_lines']} keyed={result['keyed_rows']} "
-             f"new_events={result['new_events']} new_sources={result['new_sources']} "
-             f"quarantined={result['quarantined_lines']} "
-             f"scoreboard_cells={result['scoreboard_cells']} "
-             f"took={time.monotonic() - clock_start:.2f}s oldest_landed_to_commit="
-             f"{'n/a' if oldest is None else f'{oldest:.2f}s'}")
+    log_line(batch_log_message(batch_id, result, time.monotonic() - clock_start))
     return result

@@ -25,6 +25,24 @@ is not part of the pipeline. What it shows beyond the 19 Dec process kill: when 
 container dies mid-transaction, the database ends the dead session and rolls back, and nothing
 partial is stored; a session blocked on a lock lingers until the lock is released.
 
+Commands (instructor side, from the repo root, with the job already running on `ckill`):
+
+```
+# attempt 1
+./scripts/drill_container_kill.sh ckill ckill_v1 120 \
+    > evidence/drill1_container_kill_write/instructor_container_kill.txt
+# attempt 2: hold the lock in the background, then wait for the job's next write and kill
+./scripts/psql.sh -v schema=ckill -v seconds=15 -f - < sql/drills/hold_events_lock.sql \
+    > evidence/drill1_container_kill_write/instructor_lock.txt &
+./scripts/drill_container_kill.sh ckill ckill_v1 60 \
+    > evidence/drill1_container_kill_write/instructor_container_kill_2.txt
+```
+
+On the night, the lock's statements were typed into psql by hand. They were written down
+afterwards, unchanged, as `sql/drills/hold_events_lock.sql` (20 Dec), so attempt 2 can be
+repeated; `instructor_lock.txt` is the output of the hand-typed statements, and the committed
+file prints the same three results (checked on a scratch schema, 20 Dec 16:05Z).
+
 Files: `timeline.txt`, `instructor_container_kill.txt` (attempt 1),
 `instructor_container_kill_2.txt` and `instructor_lock.txt` (attempt 2), `postgres_log.txt`,
 `supervisor.log`, `alert.log`, `job.log`, `generator.log`, `final_reconcile.txt`.

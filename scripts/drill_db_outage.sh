@@ -17,6 +17,8 @@
 # Evidence: evidence/drill_db_outage/<stamp>/ (timeline.txt, supervisor.log, job.log, alert.log,
 # generator.log, latency.txt, reconcile.txt). Exit code 0 only if the run reconciled.
 # No -e: a failing step must be logged in the timeline and the drill must still clean up.
+# Whatever way it ends (Ctrl-C, an error, the end), a trap starts the database again if it is
+# stopped, and stops the generator, the alert and the supervised job it started.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
@@ -34,6 +36,21 @@ timeline="$out/timeline.txt"
 mark() { echo "$(utc_now) $*" | tee -a "$timeline"; }
 db_health() { docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$KK_DB_CONTAINER" 2>/dev/null; }
 sup_log="logs/supervisor_${stream}.log"
+gen_pid="" finished=no
+cleanup() {
+    [ "$finished" = yes ] && return
+    mark "drill ended early: cleanup (database started, generator, alert and job stopped)"
+    [ "$(db_health)" = running/healthy ] || ./scripts/dc.sh start db 2>&1 | sed 's/^/    | /' | tee -a "$timeline"
+    [ -n "$gen_pid" ] && kill "$gen_pid" 2>/dev/null
+    local generator
+    for generator in $(docker ps -q --filter "name=${KK_PROJECT}-spark-run"); do
+        docker stop "$generator" > /dev/null 2>&1
+    done
+    ./scripts/stop_alert.sh "$stream" 2>&1 | sed 's/^/    | /' | tee -a "$timeline"
+    ./scripts/stop_supervised.sh "$stream" 2>&1 | sed 's/^/    | /' | tee -a "$timeline"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 {
     echo "# database outage drill: schema $schema, stream $stream, folder $folder, outage ${outage} s"
@@ -93,6 +110,7 @@ cp "logs/alert_${stream}.log" "$out/alert.log" 2>/dev/null
     FROM \"$schema\".batch_files WHERE stream_name = '$stream'" > "$out/latency.txt"
 ./scripts/reconcile.sh "$schema" "$stream=$folder" > "$out/reconcile.txt" 2>&1
 rc=$?
-mark "4. reconcile exit $rc ($(grep -E '^# (RECONCILED|[0-9]+ CHECK)' "$out/reconcile.txt"))"
+mark "4. reconcile exit $rc ($(grep -E '^# (RECONCILED|[0-9]+ FAILED)' "$out/reconcile.txt"))"
 mark "latency (job's own clock, from batch_files): $(cat "$out/latency.txt")"
+finished=yes
 exit "$rc"

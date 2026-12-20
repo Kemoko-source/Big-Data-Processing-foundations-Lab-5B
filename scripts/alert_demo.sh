@@ -20,8 +20,15 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib.sh
 fresh="${1:-5}" outage="${2:-33}" after="${3:-6}"
-FIRING_WAIT_S=600    # FIRING must be sent within this after the stop (2 checks of 30 s + slack)
-CLEARED_WAIT_S=900   # CLEARED within this after the restart (catch-up of the backlog + 2 checks)
+for value in "$fresh" "$outage" "$after"; do
+    case "$value" in ''|*[!0-9]*)
+        echo "usage: ./scripts/alert_demo.sh [fresh_minutes] [outage_minutes] [after_minutes] (whole numbers)" >&2
+        exit 2 ;;
+    esac
+done
+# Waits, overridable from the environment:
+FIRING_WAIT_S="${FIRING_WAIT_S:-600}"     # FIRING within this after the stop (2 checks of 30 s + slack)
+CLEARED_WAIT_S="${CLEARED_WAIT_S:-900}"   # CLEARED within this after the restart (catch-up + 2 checks)
 start=$(utc_stamp)
 schema="alert_${start,,}"
 stream="${schema}_v1" folder="/opt/kloudkart/landing/${schema}"
@@ -43,6 +50,20 @@ docker ps --format '{{.Names}}' | sed 's/^/running container: /' >> "$meta"
 ./scripts/dc.sh exec -T spark mkdir -p "$folder"
 curl -s -X DELETE "$mailpit/api/v1/messages" > /dev/null && note "Mailpit inbox emptied"
 
+# If the demo is interrupted or fails from here on, stop what it started (nothing is deleted).
+finished=no
+cleanup() {
+    [ "$finished" = yes ] && return
+    note "demo ended early: stopping the alert, the job and the generator (cleanup)"
+    ./scripts/stop_alert.sh "$stream" >> "$meta" 2>&1
+    ./scripts/stop_job.sh "$stream" >> "$meta" 2>&1
+    local generator
+    for generator in $(docker ps -q --filter "name=${KK_PROJECT}-spark-run"); do
+        docker stop "$generator" >> "$meta" 2>&1
+    done
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 ./scripts/start_job.sh "$schema" "$stream" "$folder" || exit 1
 note "job started"
 ./scripts/start_alert.sh "$schema" "$stream" "$folder" > /dev/null || exit 1
@@ -114,5 +135,6 @@ with open(f"{evidence_dir}/emails.txt", "w", encoding="utf-8", newline="\n") as 
 print(f"{len(messages)} email(s) saved to {evidence_dir}/emails.txt")
 PY
 ./scripts/reconcile.sh "$schema" "$stream=$folder" > "$ev/reconcile.txt" 2>&1; echo "reconcile_exit=$?" >> "$meta"
+finished=yes
 note "done"
 grep -E "SENT|SEND FAILED" "$ev/alert.log"

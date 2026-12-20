@@ -24,35 +24,40 @@ import psycopg
 from psycopg import sql
 
 
+AFTER_KILL_S = 2       # let PostgreSQL notice the dropped connection before looking
+POLL_S = 0.05          # how often pg_stat_activity is read while waiting for a write
+
+
 # Run as a script inside the Spark container, so it keeps this one helper instead of
 # importing kloudkart.clock.
-AFTER_KILL_S = 2    # let PostgreSQL notice the dropped connection before looking
-
-
 def utc_stamp_micro() -> str:
     """Now, as 2026-12-20T12:00:00.123456Z."""
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def job_pids(stream: str) -> list:
+    """Pids of the streaming job of exactly this stream in this container: the command line's
+    argument after --stream-name must equal the stream (live_v1 never matches live_v1_x)."""
     pids = []
     for entry in os.listdir("/proc"):
         if not entry.isdigit() or int(entry) == os.getpid():
             continue
         try:
             with open(f"/proc/{entry}/cmdline", "rb") as source:
-                command = source.read().replace(b"\0", b" ").decode()
+                argv = source.read().decode(errors="replace").split("\0")
         except OSError:
             continue
-        if "stream_events.py" in command and f"--stream-name {stream}" in command + " ":
+        is_job = any(arg.endswith("stream_events.py") for arg in argv)
+        names = [argv[i + 1] for i, arg in enumerate(argv[:-1]) if arg == "--stream-name"]
+        if is_job and stream in names:
             pids.append(int(entry))
     return pids
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Kill the job mid-write (drill 1).")
-    parser.add_argument("--schema", required=True)
-    parser.add_argument("--stream", required=True)
+    parser.add_argument("--schema", required=True, help="schema the job writes to")
+    parser.add_argument("--stream", required=True, help="the job's stream name (exact match)")
     parser.add_argument("--timeout", type=float, default=300,
                         help="seconds to wait for a write transaction")
     args = parser.parse_args()
@@ -73,14 +78,16 @@ def main() -> int:
                              AND backend_xid IS NOT NULL""", (my_ip,))
             row = cur.fetchone()
             if row:
+                killed = []
                 for job_pid in job_pids(args.stream):
                     try:
                         os.kill(job_pid, signal.SIGKILL)
+                        killed.append(job_pid)
                     except ProcessLookupError:
                         pass
                 killed_at = utc_stamp_micro()
                 pid, xact_start, state, query = row
-                print(f"# {killed_at} KILLED (SIGKILL) job pids {pids} while backend {pid} was "
+                print(f"# {killed_at} KILLED (SIGKILL) job pids {killed} while backend {pid} was "
                       f"in a write transaction started {xact_start:%Y-%m-%dT%H:%M:%S.%fZ} "
                       f"(state {state}); last statement: {query!r}", flush=True)
                 time.sleep(AFTER_KILL_S)
@@ -98,7 +105,7 @@ def main() -> int:
                 print(f"# {utc_stamp_micro()} job processes left: {job_pids(args.stream)}",
                       flush=True)
                 return 0
-            time.sleep(0.05)
+            time.sleep(POLL_S)
     print(f"# {utc_stamp_micro()} no write transaction seen in {args.timeout:g} s; "
           "nothing killed", flush=True)
     return 1

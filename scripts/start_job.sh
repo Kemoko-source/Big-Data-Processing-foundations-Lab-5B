@@ -27,7 +27,12 @@ if ./scripts/dc.sh exec -T spark pgrep -f "$pattern" > /dev/null; then
     echo "stream $stream is already running; not starting a second copy." >&2
     exit 3
 fi
-./scripts/apply_sql.sh "$schema" > /dev/null          # tables exist (IF NOT EXISTS: no change)
+# Tables exist (IF NOT EXISTS: no change). A failure here exits 1, never psql's own code: psql
+# exits 3 on a SQL error, which here would mean "already running" and make the supervisor adopt
+# a job that does not exist.
+./scripts/apply_sql.sh "$schema" > /dev/null ||
+    { echo "start_job.sh: the tables of schema $schema could not be created or checked" \
+           "(is the database up? ./scripts/dc.sh ps)" >&2; exit 1; }
 mkdir -p logs
 log="logs/${stream}.log"
 echo "# start_job: $(date -u +%Y-%m-%dT%H:%M:%SZ) schema=$schema stream=$stream folder=$folder $*" >> "$log"

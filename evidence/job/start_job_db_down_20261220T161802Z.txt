@@ -1,0 +1,12 @@
+# start_job.sh with the database container stopped, 2026-12-20T16:18:02Z; limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+ Container kloudkart_analytics Stopping 
+ Container kloudkart_analytics Stopped 
+# ./scripts/start_job.sh dbdown_check dbdown_check_v1 /opt/kloudkart/landing_host
+service "db" is not running
+start_job.sh: the tables of schema dbdown_check could not be created or checked (is the database up? ./scripts/dc.sh ps)
+# start_job exit 1
+ Container kloudkart_analytics Starting 
+ Container kloudkart_analytics Started 
+ Container kloudkart_analytics Waiting 
+ Container kloudkart_analytics Healthy 
+# database back: 2026-12-20T16:18:12Z

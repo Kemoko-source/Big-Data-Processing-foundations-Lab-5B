@@ -26,7 +26,7 @@ are over files. "Today's volume" is the generator's default feed: 31,538 rows in
 | Docker Desktop VM | WSL2, 8 CPU / 15.5 GiB | same |
 | Generator | run 1: on the host; run 2 on and all load steps: its own one-off container (own 2 CPU / 4 GB cgroup) | `evidence/feed/live_run_1.log`, `evidence/live2/latency_summary_live2_v1.txt`, `evidence/load/results.md` |
 | Also running | the probe (1 s polls); nothing else stated | each latency summary header |
-| Host CPU sampling | Spark steps r1000_c, r1600_b, r2500, r5000, r10000 and x3flash_r3; every poller step (p5_x1, p5_x3, p5_x3flash, p5_r400, p5_r1000_b, p5_r2500, p5_r5000, p5_r5000_b, p60_x1); two invalid runs (`host_load.csv`). Defender CPU also in x3flash_r3 and p5_r5000_b (`security_cpu.csv`). The earlier Spark steps (x1, x2, x3, x3flash_r2, r400, r1000, r1600) and runs 1-4 have no host sampling | `evidence/load/<step>/host_load.csv` |
+| Host CPU sampling | Spark steps from r1000_c on, every poller step, two invalid runs (`host_load.csv`); Defender CPU in x3flash_r3 and p5_r5000_b. None in the earlier Spark steps or runs 1-4 | `evidence/load/README.md` lists the steps |
 
 ## Real runs at today's volume (20 minutes, default feed)
 
@@ -193,7 +193,7 @@ generator stopped until every file was committed. Repeats are separate rows. Per
 | r1600 | 1,600 | no | 1,600 | 5,928 / 480,062 | 19.2 / 90.9 / 93.7 | 31.3 | 8 | 116 | not sampled | 9 | yes | 2,386 files > 30 s; first two triggers 32.5 s and 49.4 s; minute medians 72.8 / 52.2 / 12.2 / 12.0 / 5.9 s; 63 files > 30 s after minute 2; minute 4-5 max 9.33 s |
 | r1600_b | 1,600 | no | 1,600 | 5,928 / 480,062 | 7.3 / 25.0 / 26.5 | 9.6 | 5 | 106 | 40 (1.2) | 8 | yes | 0 files > 30 s; max 26.53 s in minute 0-1; minutes 1-5 max 12.05 s |
 | r2500 | 2,500 | no | 2,500 | 9,266 / 750,044 | 9.0 / 33.2 / 35.0 | 10.7 | 10 | 135 | 40 (2.1) | 26 | yes | start-up backlog: 295 files > 30 s, all in minute 0-1 (minute 0-1 max 35.05 s; minute 1-2 max 20.06 s); minutes 2-5 max 11.34 s |
-| r5000 | 5,000 | no | 5,000 | 18,547 / 1,500,012 | 186.4 / 323.5 / 326.5 | 324.8 | 243 | 146 | 44 (1.9) | 6 | yes | 18,282 files > 30 s; latency grew by minute (medians 66.7 / 124.5 / 222.3 / 188.2 / 272.5 s); 6 batches of up to 5,795 files; trigger durations 20.9 / 36.1 / 60.5 / 94.1 / 158.0 / 167.7 s; generator achieved target |
+| r5000 | 5,000 | no | 5,000 | 18,547 / 1,500,012 | 186.4 / 323.5 / 326.5 | 324.8 | 243 | 146 | 44 (1.9) | 6 | yes | 18,282 files > 30 s; minute medians 66.7 / 124.5 / 222.3 / 188.2 / 272.5 s; triggers 20.9 to 167.7 s (see the files-per-trigger question) |
 | r10000 | 10,000 | no | 10,000 | 37,163 / 3,000,072 | 265.1 / 310.9 / 311.9 (11,573 committed files only) | n/a: no file landed after minute 2 was committed | did not drain in 600 s (603) | 141 | 46 (2.2) | 3 | NO (R1a: 25,590 files never committed) | 11,573 of 37,163 files committed in 3 batches (up to 8,828 files) when the harness stopped the job; oldest pending file waited 807.8 s; a trigger took 239.5 s; generator achieved target |
 
 Other per-step facts:

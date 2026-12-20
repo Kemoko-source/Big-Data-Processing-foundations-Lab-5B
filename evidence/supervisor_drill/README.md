@@ -17,6 +17,32 @@ running: Mailpit and the alert container. No 05A containers.
 
 A second `start_supervised.sh` for a running stream was refused (exit 1).
 
+## Commands
+
+From the repo root, generator running into `/opt/kloudkart/landing/supdrill` (steps and times
+in `timeline.txt`):
+
+```
+./scripts/start_supervised.sh supdrill supdrill_v1 /opt/kloudkart/landing/supdrill
+# (a) process kill during a write; output saved as instructor_kill_process.txt
+./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/ops/drill_kill.py \
+    --schema supdrill --stream supdrill_v1 > evidence/supervisor_drill/instructor_kill_process.txt
+# (b) container kill
+docker kill kk05b-spark-1
+# (c1) and (c2) stops asked for
+./scripts/stop_job.sh supdrill_v1
+./scripts/stop_supervised.sh supdrill_v1
+# (e) supervisor killed: kill -9 <the supervisor's pid> (4330 on the night)
+# (d) crash loop: 4 times, about a minute apart, pkill -9 of the job's processes in the Spark
+#     container (the exact pattern typed was not recorded; this one does the same):
+./scripts/dc.sh exec -T spark pkill -9 -f 'stream_events.py.*--stream-name supdrill_v1'
+```
+
+`drill_kill.py` is now also runnable as a module (`-w /opt/kloudkart/jobs ... python3 -m
+ops.drill_kill`); on 20 Dec it ran by path, as above. Since 20 Dec 16:00Z it matches the stream
+name exactly (before, `supdrill_v1` would also have matched a stream named `supdrill_v1_x`; no
+such stream ran in this drill).
+
 Reconciled after (a) (events 10,408), after (b) (17,114) and at the end: 799 files,
 63,317 data lines, 62,050 events = scoreboard total, 1,753 purchases = scoreboard purchases,
 355 quarantined, R1 to R8 all pass (`final_reconcile.txt`). No event was lost or counted
@@ -35,8 +61,9 @@ stopped again after 3 restarts within 15 min (crash loop); staying down`.
 Desktop for the whole machine. WAIT: Docker not answering. STAND_DOWN: Docker back, Spark
 container removed. `./scripts/drill_supervisor_docker.sh` runs the real `scripts/supervise.sh` with
 only the `docker` command replaced by a stub, so this is a **simulated** drill: no real container
-was stopped. All three runs passed: `drill_20261220T114204Z.txt`, `drill_20261220T115358Z.txt` and
-`drill_20261220T155001Z.txt` (after the START_FAILED message was corrected). In each, WAIT was logged twice, nothing was restarted, then STAND_DOWN, and the supervisor exited by
+was stopped. All four runs passed: `drill_20261220T114204Z.txt`, `drill_20261220T115358Z.txt`,
+`drill_20261220T155001Z.txt` (after the START_FAILED message was corrected) and
+`drill_20261220T161731Z.txt` (after the final sloppiness fixes). In each, WAIT was logged twice, nothing was restarted, then STAND_DOWN, and the supervisor exited by
 itself. The second run is the same drill after the scripts moved their shared checks into
 `scripts/lib.sh`.
 

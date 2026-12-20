@@ -19,5 +19,11 @@ exactly what the previous code (commit 9eb947e) stored.
    verify_old_v1`: batch_files, events, event_sources, quarantine and the scoreboard recount
    all have 0 differing rows (SAME ROWS).
 
+`reconcile_new.stderr.log` and `reconcile_old.stderr.log`: Spark's stderr from the two reconciles
+(`scripts/reconcile.sh` keeps it beside each output). Start-up INFO lines only, plus one WARN that
+Spark prints for every glob path: it looks for a metadata folder named
+`/opt/kloudkart/landing/verify_refactor/events_*.csv`, finds none ("FileNotFoundException") and
+reads the files normally. No error affected either result.
+
 Spark container 2 CPU / 4 GB, local[2], trigger 5 s. The generator's folder
-`landing/verify_refactor` and the schemas `verify_new` and `verify_old` were left in place.
+`/opt/kloudkart/landing/verify_refactor` (landing volume) and the schemas `verify_new` and `verify_old` were left in place.

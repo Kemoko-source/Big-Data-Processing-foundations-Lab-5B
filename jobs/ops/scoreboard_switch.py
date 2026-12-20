@@ -75,20 +75,22 @@ class UsageError(Exception):
 
 
 def say(msg: str = "") -> None:
+    """Print one report line at once."""
     print(msg, flush=True)
 
 
 def utc_stamp() -> str:
+    """Now, as 2026-12-20T12:00:00Z."""
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def plain(v):
+def plain(value):
     """JSON-friendly value: timestamps as ISO 8601 UTC, decimals as int or str."""
-    if isinstance(v, dt.datetime):
-        return v.astimezone(dt.timezone.utc).isoformat()
-    if isinstance(v, decimal.Decimal):
-        return int(v) if v == v.to_integral_value() else str(v)
-    return v
+    if isinstance(value, dt.datetime):
+        return value.astimezone(dt.timezone.utc).isoformat()
+    if isinstance(value, decimal.Decimal):
+        return int(value) if value == value.to_integral_value() else str(value)
+    return value
 
 
 def read_recount(path: str) -> str:
@@ -141,31 +143,33 @@ def require_table(cur, schema: str, table: str) -> None:
 
 
 def numeric_columns(cur, schema: str, table: str) -> list:
+    """Names of the table's numeric columns, in table order."""
     cur.execute("""SELECT column_name FROM information_schema.columns
                    WHERE table_schema = %s AND table_name = %s
                      AND data_type IN ('smallint', 'integer', 'bigint', 'numeric', 'real',
                                        'double precision')
                    ORDER BY ordinal_position""", (schema, table))
-    return [r[0] for r in cur.fetchall()]
+    return [row[0] for row in cur.fetchall()]
 
 
 def recount_shape(cur, recount: str, keys_arg):
     """(key columns, value columns) of the recount query, read from its result description
     without running it (LIMIT 0)."""
     cur.execute(sql.SQL("SELECT * FROM (\n{}\n) q LIMIT 0").format(sql.SQL(recount)))
-    cols = [(d.name, d.type_code) for d in cur.description]
-    names = [c for c, _ in cols]
+    columns = [(column.name, column.type_code) for column in cur.description]
+    names = [name for name, _ in columns]
     if len(set(names)) != len(names):
         raise UsageError(f"recount query has duplicate column names: {names}")
     if keys_arg:
-        keys = [k.strip() for k in keys_arg.split(",") if k.strip()]
-        missing = [k for k in keys if k not in names]
+        keys = [key.strip() for key in keys_arg.split(",") if key.strip()]
+        missing = [key for key in keys if key not in names]
         if missing:
             raise UsageError(f"--keys {missing} are not columns of the recount query {names}")
     else:
-        keys = [c for c, oid in cols if oid not in NUMERIC_OIDS]
-    values = [c for c, oid in cols if c not in keys and oid in NUMERIC_OIDS]
-    other = [c for c in names if c not in keys and c not in values]
+        keys = [name for name, type_oid in columns if type_oid not in NUMERIC_OIDS]
+    values = [name for name, type_oid in columns
+              if name not in keys and type_oid in NUMERIC_OIDS]
+    other = [name for name in names if name not in keys and name not in values]
     if not keys:
         raise UsageError("recount query has no key (non-numeric) column; give --keys")
     if not values:
@@ -189,10 +193,11 @@ t AS (SELECT {keys}, {values}, true AS in_table__ FROM {table})
             table=sql.Identifier(table))
     differs = sql.SQL(" OR ").join(
         [sql.SQL("r.in_recount__ IS NULL"), sql.SQL("t.in_table__ IS NULL")]
-        + [sql.SQL("r.{v} IS DISTINCT FROM t.{v}").format(v=sql.Identifier(value))
+        + [sql.SQL("r.{column} IS DISTINCT FROM t.{column}").format(column=sql.Identifier(value))
            for value in values])
     side_by_side = sql.SQL(", ").join(
-        sql.SQL("r.{v}, t.{v}").format(v=sql.Identifier(value)) for value in values)
+        sql.SQL("r.{column}, t.{column}").format(column=sql.Identifier(value))
+        for value in values)
     any_key_null = sql.SQL(" OR ").join(
         sql.SQL("{} IS NULL").format(sql.Identifier(key)) for key in keys)
 
@@ -225,8 +230,8 @@ t AS (SELECT {keys}, {values}, true AS in_table__ FROM {table})
     cur.execute(ctes + sql.SQL("""SELECT {keys}, r.in_recount__ IS NOT NULL,
                                          t.in_table__ IS NOT NULL, {side_by_side}
                                   FROM r FULL JOIN t USING ({keys}) WHERE {differs}
-                                  ORDER BY {keys} LIMIT {n}""").format(
-        keys=key_list, side_by_side=side_by_side, differs=differs, n=sql.Literal(SHOW)))
+                                  ORDER BY {keys} LIMIT {limit}""").format(
+        keys=key_list, side_by_side=side_by_side, differs=differs, limit=sql.Literal(SHOW)))
     out["sample"] = cur.fetchall()
     return out
 
@@ -266,6 +271,7 @@ def ledger(cur) -> list:
 
 
 def cmd_cutover(args) -> int:
+    """cutover: print (and with --out save) the JSON record of the cut-over point."""
     tables = args.table or ["scoreboard"]
     with connect(args.schema, read_only=True) as conn, conn.cursor() as cur:
         # One snapshot: every number below describes the same moment.
@@ -278,16 +284,16 @@ def cmd_cutover(args) -> int:
         totals = {}
         for table_name in tables:
             require_table(cur, args.schema, table_name)
-            cols = numeric_columns(cur, args.schema, table_name)
+            numeric = numeric_columns(cur, args.schema, table_name)
             totals_query = sql.SQL("SELECT count(*){} FROM {}").format(
                 sql.SQL("").join(sql.SQL(", coalesce(sum({}), 0)").format(sql.Identifier(column))
-                                 for column in cols),
+                                 for column in numeric),
                 sql.Identifier(table_name))
             cur.execute(totals_query)
             row = cur.fetchone()
             totals[table_name] = {"rows": row[0],
                                   **{column: plain(total)
-                                     for column, total in zip(cols, row[1:])}}
+                                     for column, total in zip(numeric, row[1:])}}
         all_streams = ledger(cur)
         conn.rollback()                 # read-only: nothing to keep
 
@@ -340,6 +346,8 @@ def recent_batches(cur) -> list:
 
 
 def cmd_rebuild(args) -> int:
+    """rebuild: refill the table from the recount with writes locked; keep it only if it then
+    equals the recount, else roll back (exit 1)."""
     if args.table in PROTECTED:
         raise UsageError(f"refusing to rebuild {args.table}: it is one of the job's own tables")
     recount = read_recount(args.recount_sql)
@@ -357,10 +365,12 @@ def cmd_rebuild(args) -> int:
         cur.execute("LOCK TABLE events, batch_ledger IN SHARE MODE")
         say(f"# {utc_stamp()} events and batch_ledger locked against writes")
         keys, values = recount_shape(cur, recount, args.keys)
-        cols = sql.SQL(", ").join(map(sql.Identifier, keys + values))
+        columns = sql.SQL(", ").join(map(sql.Identifier, keys + values))
         cur.execute(sql.SQL("TRUNCATE {}").format(sql.Identifier(args.table)))
-        cur.execute(sql.SQL("INSERT INTO {t} ({c}) SELECT {c} FROM (\n{q}\n) q").format(
-            t=sql.Identifier(args.table), c=cols, q=sql.SQL(recount)))
+        cur.execute(sql.SQL("INSERT INTO {table} ({columns}) "
+                            "SELECT {columns} FROM (\n{recount}\n) q")
+                    .format(table=sql.Identifier(args.table), columns=columns,
+                            recount=sql.SQL(recount)))
         inserted = cur.rowcount
         say(f"# rows inserted into {args.table}: {inserted}")
         comparison = compare(cur, args.table, recount, keys, values)
@@ -379,6 +389,7 @@ def cmd_rebuild(args) -> int:
 
 
 def cmd_verify(args) -> int:
+    """verify: compare the table with the recount, read-only (exit 1 if they differ)."""
     recount = read_recount(args.recount_sql)
     with connect(args.schema, read_only=True) as conn, conn.cursor() as cur:
         require_table(cur, args.schema, args.table)
@@ -395,12 +406,14 @@ def cmd_verify(args) -> int:
 
 
 def main() -> int:
+    """Run the chosen sub-command; a usage problem is exit 2."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     cutover_parser = sub.add_parser("cutover", help="record the cut-over point (read-only)")
-    cutover_parser.add_argument("--schema", required=True)
-    cutover_parser.add_argument("--stream", required=True)
+    cutover_parser.add_argument("--schema", required=True, help="schema the job writes to")
+    cutover_parser.add_argument("--stream", required=True,
+                                help="the stream whose last batch marks the cut-over")
     cutover_parser.add_argument("--table", action="append",
                                 help="table whose numeric columns to total "
                                      "(repeatable; default scoreboard)")
@@ -410,8 +423,9 @@ def main() -> int:
     for name, helptext in (("rebuild", "refill a table from the recount, in one transaction"),
                            ("verify", "compare a table with the recount (read-only)")):
         command_parser = sub.add_parser(name, help=helptext)
-        command_parser.add_argument("--schema", required=True)
-        command_parser.add_argument("--table", required=True)
+        command_parser.add_argument("--schema", required=True, help="schema of the table")
+        command_parser.add_argument("--table", required=True,
+                                    help="the table to compare (and, for rebuild, refill)")
         command_parser.add_argument("--recount-sql", required=True,
                                     help="file with the recount; - = stdin")
         command_parser.add_argument("--keys", help="key columns, comma-separated "

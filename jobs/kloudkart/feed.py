@@ -1,9 +1,11 @@
 """Reading the feed with Spark: text lines first, then fields by position with Spark's CSV
 parser.
 
-Used by the streaming job (file_columns, and is_blank_line / is_header_line through
-transform.parse_lines) and by the diagnosis tools (read_lines, parse_fields, full_rows), so
-every reader decides what a blank line and a header line are by the same rule.
+Used by the streaming job (file_columns, and field_count / is_blank_line / is_header_line
+through transform.parse_lines), by reconcile.py (file_columns), and by the diagnosis tools:
+diagnose.py and key_check.py call read_lines, key_check.py also full_rows (which parses with
+parse_fields), and cross_run.py is_blank_line / is_header_line. So every reader decides what a
+blank line and a header line are by the same rule.
 """
 from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F

@@ -113,14 +113,15 @@ not in the Windows folder; the generator runs in its own container.
   it. The runs before run 2 are in the repo's `landing/`, mounted read-only at
   `/opt/kloudkart/landing_host`; a volume's runs have to be copied out of the container before
   any clean-up.
-- **A grader reproducing from a fresh clone with only the feed and `.env`:** yes. The two
-  settings are lines in `.env`, the compose file is unchanged, and Docker creates the volumes
-  on `up`. With `.env.example`'s defaults the job still runs, on the bind mount, at run 1's
-  figures.
+- **A grader reproducing from a fresh clone with only the feed and `.env`:** yes, as tested on
+  20 Dec (`evidence/fresh_clone/`). The two settings are lines in `.env`, the compose file is
+  unchanged, and Docker creates the volumes on `up`. With `.env.example`'s defaults the job
+  still runs, on the bind mount, at run 1's figures.
 - **The folder growing over weeks:** on a volume, listing stayed at tens of milliseconds over a
   20-minute run (run 4's `latestOffset`, which lists the folder, 36 to 43 ms; 598 files took
-  16 ms to list on the container's own filesystem, `evidence/listing/listing_bench.txt`). One folder per run or per day, as the runs use
-  now, keeps each listing small. Growth over weeks has not been measured.
+  16 ms to list on the container's own filesystem, `evidence/listing/listing_bench.txt`). One
+  folder per run or per day, as the runs use now, keeps each listing near those sizes (up to
+  598 files measured). Growth over weeks has not been measured.
 
 ## Sources
 

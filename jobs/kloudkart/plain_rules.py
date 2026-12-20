@@ -206,6 +206,7 @@ def has_bad_header(lines):
 
 # ---- transform.prepare -----------------------------------------------------------------------
 def as_text(value):
+    """A value as the stage table's text, NULL kept as None."""
     return None if value is None else str(value)
 
 

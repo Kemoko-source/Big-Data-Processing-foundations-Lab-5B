@@ -1,0 +1,46 @@
+# test_pipeline: started 2026-12-20T16:13:24Z, schema test_unit
+# limits: memory.max=4294967296 cpu.max=200000 100000, driver 2g, master local[2], Python 3.10.12
+# step 0: emptied test_unit's 6 tables; test feed in /tmp/kloudkart_test_test_unit (inside the container)
+PASS  F1 line 0: header
+PASS  F1 line 1: event view
+PASS  F1 line 2: event view
+PASS  F1 line 3: event view
+PASS  F1 line 4: event purchase
+PASS  F1 line 5: event purchase
+PASS  F1 line 6: event cart_add
+PASS  F1 line 7: event view
+PASS  F1 line 8: quarantine bad_quantity_or_price
+PASS  F1 line 9: quarantine bad_quantity_or_price
+PASS  F1 line 10: quarantine bad_quantity_or_price
+PASS  F1 line 11: quarantine bad_event_time
+PASS  F1 line 12: quarantine bad_event_time
+PASS  F1 line 13: quarantine bad_event_time
+PASS  F1 line 14: quarantine unknown_event_type
+PASS  F1 line 15: quarantine short_line
+PASS  F1 line 16: event view
+PASS  F1 line 17: blank
+PASS  K3: same event, new id, other spelling and time format -> same key (b')
+PASS  K3: same id, different event -> different key (c)
+PASS  K3: different events -> different keys
+PASS  ab_variant header: row is an event
+PASS  ab_variant header: header line counted as header
+PASS  no header: row read by position
+PASS  reordered header: header line quarantined as bad_header
+PASS  reordered header: data line quarantined as bad_header
+PASS  other-case header: header line quarantined as bad_header
+PASS  other-case header: data line quarantined as bad_header
+PASS  every line read exactly once
+PASS  batch 0: new events = distinct keys (9)
+PASS  batch 0: quarantined lines = F1's quarantined lines + every line of the bad-header files (12)
+PASS  batch 0: is_committed
+PASS  scoreboard = events by type (4, 3, 2)
+PASS  re-upload: no new event
+PASS  re-upload: no scoreboard change
+PASS  re-upload: every copy recorded in event_sources
+PASS  reconciliation: batch_files data lines = ledger data lines = keyed + quarantined - 2 bad headers
+      (job log: # 2026-12-20T16:13:44.456989Z batch 0: already in batch_ledger, skipped (re-run after a restart))
+PASS  re-run of committed batch 0 (commit landed, checkpoint did not): skipped and the skip logged
+PASS  re-run of committed batch 0: events, event_sources, batch_ledger and scoreboard unchanged
+# 39/39 passed
+# ALL PASSED
+# test_pipeline: ended 2026-12-20T16:13:45Z

@@ -22,7 +22,7 @@ import sys
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-from diagnosis.report import landing_folder, say, show
+from diagnosis.report import event_type_key, landing_folder, say, show
 from kloudkart import feed, normalise
 from kloudkart.contract import FILE_GLOB, FILE_NAME_PATTERN, HEADER, LAST_SEQ, PARSE_DDL
 from kloudkart.feed_contract import KEY_SEPARATOR, NULL_MARK
@@ -31,6 +31,8 @@ from kloudkart.session import spark_session
 MONTHS = 12      # a first or second number above this cannot be a month (D05b2)
 DAY_S = 86_400
 HOUR_S = 3_600
+LAG_BAND_SHORT_S = 30      # D05e bands: up to the 30 s freshness target ...
+LAG_BAND_MEDIUM_S = 300    # ... and up to 5 minutes
 
 
 # Written shapes of event_time (D05a).
@@ -51,11 +53,6 @@ def content_key(columns):
 def shape(col):
     """A value's shape: digits -> 9, letters -> a, so formats can be counted."""
     return F.regexp_replace(F.regexp_replace(col, "[0-9]", "9"), "[A-Za-z]", "a")
-
-
-def event_type_key(column):
-    """event_type with everything but letters removed, lower case (Add-To-Cart -> addtocart)."""
-    return F.lower(F.regexp_replace(column, "[^A-Za-z]", ""))
 
 
 def read_lines(spark, folder, min_seq, max_seq):
@@ -106,9 +103,9 @@ def check_files(lines, files) -> None:
                    F.max("data_lines").alias("max"),
                    F.sum("data_lines").alias("total")))
 
-    seqs = sorted(r.seq for r in files.select("seq").collect() if r.seq is not None)
+    seqs = sorted(row.seq for row in files.select("seq").collect() if row.seq is not None)
     missing = sorted(set(range(seqs[0], seqs[-1] + 1)) - set(seqs)) if seqs else []
-    repeated = sorted({s for s in seqs if seqs.count(s) > 1})
+    repeated = sorted({seq for seq in seqs if seqs.count(seq) > 1})
     say(f"\n## D01g Sequence numbers\nrange {seqs[0] if seqs else None}-"
         f"{seqs[-1] if seqs else None}, files {len(seqs)}, "
         f"missing {len(missing)}: {missing[:50]}, repeated {len(repeated)}: {repeated[:50]}")
@@ -300,8 +297,8 @@ def check_event_times(full) -> None:
               F.max("lag_s").alias("max")).orderBy("time_shape"))
     show("D05e", "Rows by lag band",
          lagged.groupBy(F.when(F.col("lag_s") < 0, "a) after landing")
-                        .when(F.col("lag_s") <= 30, "b) 0-30 s")
-                        .when(F.col("lag_s") <= 300, "c) 30 s-5 min")
+                        .when(F.col("lag_s") <= LAG_BAND_SHORT_S, "b) 0-30 s")
+                        .when(F.col("lag_s") <= LAG_BAND_MEDIUM_S, "c) 30 s-5 min")
                         .when(F.col("lag_s") <= HOUR_S, "d) 5 min-1 h")
                         .when(F.col("lag_s") <= DAY_S, "e) 1 h-1 day")
                         .otherwise("f) over 1 day").alias("band"))
@@ -489,6 +486,7 @@ def run_checks(spark, folder, min_seq, max_seq) -> None:
 
 
 def main() -> int:
+    """Parse the arguments and run every check. Exit code 0."""
     parser = argparse.ArgumentParser(description="Read-only checks on the feed (D01-D12).")
     parser.add_argument("folder", nargs="?", help="feed folder (default: LANDING_DIR)")
     parser.add_argument("--min-seq", type=int, default=0, help="first file sequence number")

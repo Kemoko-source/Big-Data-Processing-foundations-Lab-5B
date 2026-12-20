@@ -38,17 +38,23 @@ TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
 
 def from_epoch(seconds: float) -> dt.datetime:
+    """Epoch seconds (a file's modification time) as an aware UTC datetime."""
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc)
 
 
 def main() -> int:
+    """Poll until --minutes pass or --stop-file appears, writing one CSV row per new file."""
     parser = argparse.ArgumentParser(description="Landed-to-queryable, measured from outside")
-    parser.add_argument("--schema", required=True)
-    parser.add_argument("--stream", required=True)
-    parser.add_argument("--folder", required=True)
-    parser.add_argument("--interval", type=float, default=1.0)
-    parser.add_argument("--minutes", type=float, default=60.0)
-    parser.add_argument("--stop-file", default=None)
+    parser.add_argument("--schema", required=True, help="schema the job writes to")
+    parser.add_argument("--stream", required=True, help="the job's stream name")
+    parser.add_argument("--folder", required=True,
+                        help="the folder the job reads (container path); landing times from it")
+    parser.add_argument("--interval", type=float, default=1.0,
+                        help="seconds between polls (default 1)")
+    parser.add_argument("--minutes", type=float, default=60.0,
+                        help="stop after this many minutes at most (default 60)")
+    parser.add_argument("--stop-file", default=None,
+                        help="stop at the next poll once this file exists (load_step.sh)")
     args = parser.parse_args()
     if args.interval <= 0 or args.minutes <= 0:
         parser.error("--interval and --minutes must be more than 0")

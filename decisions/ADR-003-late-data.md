@@ -97,9 +97,11 @@ already stored (a re-upload) raises nothing, because the scoreboard is raised on
 
 ## What this survives
 
-- **A file that lands a day late:** its rows are stored and counted in their own day and
-  minute. The day's total changes, which is why a day is compared with Finance only after 2
-  days.
+- **A file that lands a day late:** by design its rows are stored and counted in their own
+  day and minute (no watermark, nothing expires). Tested only up to about half an hour late:
+  files held back by a 33-minute outage (`evidence/alert/20261219T185918Z/`, reconciled) and
+  the re-upload below. A day-late file has not been run. The day's total changes, which is why
+  a day is compared with Finance only after 2 days.
 - **A whole-afternoon re-upload hours later:** proven for a re-upload 22 to 31 minutes late,
   not for one hours late. The live re-upload, run through the job, landed 22 to 31 minutes after
   its originals (14:35:26 to 15:06:34Z for the first file) and changed nothing (ADR-002). The
@@ -110,10 +112,11 @@ already stored (a re-upload) raises nothing, because the scoreboard is raised on
   (minutes are cut in UTC, which is Ghana time). Purchase-like rows left in quarantine
   (undatable, bad quantity or price) are listed separately for Finance (`data_findings.md`,
   findings 5 and 8).
-- **An outage longer than 30 hours:** the files wait in the folder. On restart the job reads
-  them all, and every row still counts in its own minute. The catch-up is one large first
-  batch, like the load test's start-up backlog, so the alert stays on until it is through;
-  the time it takes after a very long outage has not been measured.
+- **An outage longer than 30 hours:** not tested; the longest outage run was 33 minutes
+  (above). By design the files wait in the folder, the job reads them all on restart, and
+  every row counts in its own minute. The catch-up is one large first batch, like the load
+  test's start-up backlog, so the alert stays on until it is through; its length after a long
+  outage has not been measured.
 
 ## Sources
 

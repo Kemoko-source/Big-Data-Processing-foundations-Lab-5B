@@ -10,13 +10,14 @@ recorded limits and points to evidence/env/ for the machine.
 
 Columns: rate asked; rate the generator achieved (its own closing line); files and rows
 written; landed-to-queryable from the outside probe (median, p95, p99, max, nearest rank) and
-files over 30 s, and the max for files that landed after the first minute (WARMUP: the first
-trigger starts the job, so files of the first minute wait for it); catch-up after the generator
-stopped; mean, p95 and max CPU of the Spark container and of PostgreSQL while the generator ran
-(docker stats, % of one core: the Spark limit is 200 %); Spark memory max; triggers that ran
-over 5 s; reconcile result; flags for what was hit.
-The steady-state section (steady_state.py) leaves out two minutes, not one: it also drops the
-backlog the warm-up builds, which takes about another minute to clear at the higher rates.
+files over the target (LATENCY_TARGET_S, 30 s), and the max for files that landed after the
+first minute (WARMUP: the first trigger starts the job, so files of the first minute wait for
+it); catch-up after the generator stopped; mean, p95 and max CPU of the Spark container and of
+PostgreSQL while the generator ran (docker stats, % of one core: the Spark limit is 200 %);
+Spark memory max; triggers that ran over 5 s; reconcile result; flags for what was hit.
+The steady-state section (steady_state.py) leaves out STEADY_AFTER (two minutes), not one: it
+also drops the backlog the warm-up builds, which takes about another minute to clear at the
+higher rates.
 Exit code 0 when the row was written; 2 on bad input.
 """
 import argparse
@@ -25,12 +26,14 @@ import pathlib
 import re
 import statistics
 import sys
+from typing import NamedTuple, Optional
 
 from ops.load_stats import (LATENCY_TARGET_S, STEADY_STATE_MARK, limits_line, mib, pct,
                             read_csv, read_meta, utc_time)
 
 HEADER = ("| step | rate asked (ev/s) | flash | achieved (ev/s) | files | rows | median s | "
-          "p95 s | p99 s | max s | max s after 1st min | files > 30 s | catch-up s | "
+          f"p95 s | p99 s | max s | max s after 1st min | files > {LATENCY_TARGET_S:g} s | "
+          "catch-up s | "
           "Spark CPU % mean / p95 / max | PostgreSQL CPU % mean / p95 / max | Spark mem max | "
           "triggers > 5 s | reconciled | flags |")
 SEPARATOR = "|" + "---|" * (HEADER.count("|") - 1)
@@ -49,7 +52,15 @@ GENERATOR_RATE = re.compile(r"achieved ([\d,.]+) events/s against a target of ([
 GENERATOR_WRITTEN = re.compile(r"([\d,]+) file\(s\), ([\d,]+) row\(s\) written")
 
 
+class GeneratorTotals(NamedTuple):
+    """The generator's closing lines; None for each one its log does not hold."""
+    achieved: Optional[float]   # events/s it achieved
+    files: Optional[int]        # files written
+    rows: Optional[int]         # rows written
+
+
 def results_intro(step_dir: pathlib.Path) -> str:
+    """The paragraph under results.md's title: the limits and how every column was measured."""
     return (f"Recorded limits of the first step ({step_dir.name}): {limits_line(step_dir)}. "
             "Generator in its own one-off container. PostgreSQL 16 container (no limit set). "
             "Host and Docker VM: evidence/env/ (the machine these steps were recorded on). "
@@ -60,17 +71,16 @@ def results_intro(step_dir: pathlib.Path) -> str:
             "trigger (warm-up): see 'max s after 1st min'. Each step: evidence/load/<step>/.")
 
 
-def generator_totals(step_dir: pathlib.Path):
-    """(achieved events/s, files written, rows written) from the generator's closing lines;
-    None for each one the log does not hold."""
+def generator_totals(step_dir: pathlib.Path) -> GeneratorTotals:
+    """Achieved events/s, files written and rows written, from the generator's closing lines."""
     text = (step_dir / "generator.log").read_text(encoding="utf-8", errors="replace")
     rate_match = GENERATOR_RATE.search(text)
     achieved = float(rate_match[1].replace(",", "")) if rate_match else None
     written_match = GENERATOR_WRITTEN.search(text)
     if written_match:
-        return (achieved, int(written_match[1].replace(",", "")),
-                int(written_match[2].replace(",", "")))
-    return achieved, None, None
+        return GeneratorTotals(achieved, int(written_match[1].replace(",", "")),
+                               int(written_match[2].replace(",", "")))
+    return GeneratorTotals(achieved, None, None)
 
 
 def container_load(step_dir: pathlib.Path, containers: dict, gen_start, gen_end):
@@ -115,6 +125,7 @@ def host_load_flag(step_dir: pathlib.Path, gen_start, gen_end, host_threads: int
 
 
 def flags_for(meta: dict, achieved, probe_s: list, spark_cpu: list, gen_start, gen_end) -> list:
+    """What the step hit or what makes it doubtful, for the row's flags column."""
     rate = float(meta["rate"])
     minutes = float(meta.get("minutes", DEFAULT_MINUTES))
     flags = []
@@ -143,10 +154,12 @@ def mean_p95_max(values: list) -> str:
 
 
 def thousands(number) -> str:
+    """A whole number with thousands separators, or n/a for None."""
     return "n/a" if number is None else f"{number:,.0f}"
 
 
 def result_row(step_dir: pathlib.Path, containers: dict, host_threads: int):
+    """(label, results.md row) of one step folder, every figure recomputed from its files."""
     meta = read_meta(step_dir)
     achieved, files, rows = generator_totals(step_dir)
     gen_start, gen_end = utc_time(meta["gen_start"]), utc_time(meta["gen_end"])
@@ -170,12 +183,12 @@ def result_row(step_dir: pathlib.Path, containers: dict, host_threads: int):
     if host_flag:
         flags.append(host_flag)
     files_over = sum(1 for seconds in probe_s if seconds > LATENCY_TARGET_S)
-    settled_max = max(settled) if settled else float("nan")
+    settled_max = f"{max(settled):.1f}" if settled else "n/a"   # n/a: none after the 1st min
     return meta["label"], (
         f"| {meta['label']} | {float(meta['rate']):g} | {meta.get('flash') or 'no'} | "
         f"{thousands(achieved)} | {thousands(files)} | {thousands(rows)} | "
         f"{statistics.median(probe_s):.1f} | {pct(probe_s, 95):.1f} | {pct(probe_s, 99):.1f} | "
-        f"{max(probe_s):.1f} | {settled_max:.1f} | {files_over} | "
+        f"{max(probe_s):.1f} | {settled_max} | {files_over} | "
         f"{meta.get('catchup_s', 'n/a')} | {mean_p95_max(cpu['spark'])} | "
         f"{mean_p95_max(cpu['db'])} | {mem_max} | {overruns} | {reconciled} | "
         f"{'; '.join(flags) or 'none'} |")
@@ -196,10 +209,15 @@ def write_row(results_path: pathlib.Path, step_dir: pathlib.Path, label: str, ro
 
 
 def main() -> int:
+    """Write the step's row into results.md and print it."""
     parser = argparse.ArgumentParser(description="One load step's row of evidence/load/results.md")
     parser.add_argument("step_dir", type=pathlib.Path, help="evidence/load/<label>")
-    parser.add_argument("--spark-container", default=SPARK_CONTAINER)
-    parser.add_argument("--db-container", default=DB_CONTAINER)
+    parser.add_argument("--spark-container", default=SPARK_CONTAINER,
+                        help="Spark container name in docker_stats.csv "
+                             f"(default {SPARK_CONTAINER})")
+    parser.add_argument("--db-container", default=DB_CONTAINER,
+                        help="database container name in docker_stats.csv "
+                             f"(default {DB_CONTAINER})")
     parser.add_argument("--host-threads", type=int, default=HOST_THREADS,
                         help="logical CPUs of the host that recorded host_load.csv")
     args = parser.parse_args()

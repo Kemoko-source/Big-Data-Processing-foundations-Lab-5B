@@ -4,6 +4,9 @@ import argparse
 import os
 import sys
 
+from pyspark.sql import Column
+from pyspark.sql import functions as F
+
 SHOW_ROWS = 60   # table rows shown per check unless the check asks for fewer or more
 
 
@@ -17,6 +20,13 @@ def show(code: str, title: str, df, rows: int = SHOW_ROWS) -> None:
     say(f"\n## {code} {title}")
     df.show(rows, truncate=False)
     sys.stdout.flush()
+
+
+def event_type_key(column: Column) -> Column:
+    """event_type as the checks group it: letters only, lower case (Add-To-Cart -> addtocart).
+    The same key the job maps through EVENT_TYPES (kloudkart.normalise.event_type), kept
+    unmapped here so every spelling is counted, not only the ones the job knows."""
+    return F.lower(F.regexp_replace(column, "[^A-Za-z]", ""))
 
 
 def seq_range(text: str):

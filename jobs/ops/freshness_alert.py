@@ -40,6 +40,45 @@ from kloudkart.clock import utc_now, utc_stamp
 from ops import status   # jobs/ops/status.py, the same check as job_status.sh
 
 OVERLAP_S = 5.0   # windows overlap by this much; files already counted are excluded
+# Defaults: the settings the pipeline owner chose (module docstring)
+DEFAULT_THRESHOLD_S = 30.0
+DEFAULT_INTERVAL_S = 30.0
+DEFAULT_FIRE_AFTER = 2
+DEFAULT_CLEAR_AFTER = 2
+DEFAULT_REMIND_MINUTES = 30.0
+
+
+def positive_float(text: str) -> float:
+    """argparse type: a number > 0 (a bad value is a usage error, exit 2, no traceback)."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not value > 0:      # also refuses nan
+        raise argparse.ArgumentTypeError(f"must be > 0, got {text}")
+    return value
+
+
+def positive_int(text: str) -> int:
+    """argparse type: a whole number >= 1."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be 1 or more, got {text}")
+    return value
+
+
+def non_negative_int(text: str) -> int:
+    """argparse type: a whole number >= 0 (--checks: 0 = run on)."""
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or more, got {text}")
+    return value
 
 
 class CheckResult(NamedTuple):
@@ -53,6 +92,7 @@ class CheckResult(NamedTuple):
 
 
 def minutes(seconds: float) -> str:
+    """A duration for an e-mail: '3 min 05 s', or '42 s' under a minute."""
     whole_minutes, rest = divmod(int(round(seconds)), 60)
     return f"{whole_minutes} min {rest:02d} s" if whole_minutes else f"{rest} s"
 
@@ -63,6 +103,7 @@ class Alerter:
     fake clock (jobs/tests/test_freshness_alert.py)."""
 
     def __init__(self, fire_after: int, clear_after: int, remind_s: float):
+        """fire_after / clear_after: checks in a row; remind_s: seconds between reminders."""
         self.fire_after, self.clear_after, self.remind_s = fire_after, clear_after, remind_s
         self.firing = False
         self.bad_streak = self.good_streak = 0
@@ -72,6 +113,7 @@ class Alerter:
         self.worst_s = 0.0           # worst landed-to-stored or waiting time in the incident
 
     def step(self, now: dt.datetime, bad: bool, worst_s: float) -> list:
+        """Take one check's outcome; return the messages to send now, as (kind, facts)."""
         out = []
         if bad:
             self.good_streak = 0
@@ -100,6 +142,9 @@ class Alerter:
 
 
 def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
+    """The FIRING, REMINDER or CLEARED e-mail: subject, how late and for how long, what it
+    means for the scoreboard; FIRING and REMINDER also name the first responder and the first
+    action (runbook.md section 4)."""
     since, now, worst = facts["since"], facts["now"], facts["worst_s"]
     late = (now - since).total_seconds()
     subject = {
@@ -150,6 +195,7 @@ def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
 
 
 def send(msg: EmailMessage, host: str, port: int) -> None:
+    """Hand one message to the SMTP server (Mailpit); raises on a network or SMTP error."""
     with smtplib.SMTP(host, port, timeout=10) as smtp:
         smtp.send_message(msg)
 
@@ -204,16 +250,26 @@ def send_outbox(outbox: list, host: str, port: int, mail_to: str) -> None:
 
 
 def main() -> int:
+    """Check every --interval seconds, send what the Alerter decides; runs until stopped."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--schema", required=True)
-    parser.add_argument("--stream", required=True)
-    parser.add_argument("--folder", required=True)
-    parser.add_argument("--threshold", type=float, default=30.0)
-    parser.add_argument("--interval", type=float, default=30.0)
-    parser.add_argument("--fire-after", type=int, default=2)
-    parser.add_argument("--clear-after", type=int, default=2)
-    parser.add_argument("--remind-minutes", type=float, default=30.0)
-    parser.add_argument("--checks", type=int, default=0, help="stop after N checks (0 = run on)")
+    parser.add_argument("--schema", required=True, help="schema the job writes to")
+    parser.add_argument("--stream", required=True, help="the job's stream name")
+    parser.add_argument("--folder", required=True, help="the folder the job reads (container path)")
+    parser.add_argument("--threshold", type=positive_float, default=DEFAULT_THRESHOLD_S,
+                        help="seconds from landing to stored before a file counts as late "
+                             f"(default {DEFAULT_THRESHOLD_S:g})")
+    parser.add_argument("--interval", type=positive_float, default=DEFAULT_INTERVAL_S,
+                        help=f"seconds between checks (default {DEFAULT_INTERVAL_S:g})")
+    parser.add_argument("--fire-after", type=positive_int, default=DEFAULT_FIRE_AFTER,
+                        help=f"BAD checks in a row before FIRING (default {DEFAULT_FIRE_AFTER})")
+    parser.add_argument("--clear-after", type=positive_int, default=DEFAULT_CLEAR_AFTER,
+                        help="good checks in a row before CLEARED "
+                             f"(default {DEFAULT_CLEAR_AFTER})")
+    parser.add_argument("--remind-minutes", type=positive_float, default=DEFAULT_REMIND_MINUTES,
+                        help="minutes between REMINDER emails while firing "
+                             f"(default {DEFAULT_REMIND_MINUTES:g})")
+    parser.add_argument("--checks", type=non_negative_int, default=0,
+                        help="stop after N checks (0 = run on)")
     args = parser.parse_args()
     args.mail_from = os.environ.get("ALERT_FROM", "freshness-alert@kloudkart.example")
     args.mail_to = os.environ.get("ALERT_TO", "oncall-data@kloudkart.example")

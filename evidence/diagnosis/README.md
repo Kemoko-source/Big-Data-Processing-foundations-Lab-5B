@@ -20,7 +20,7 @@ its header says `/opt/kloudkart/landing`.
 | `key_check_run1_vs_replay.txt` | `./scripts/key_check.sh key_check_run1_vs_replay`: `--run-folder /opt/kloudkart/landing --run-seq 63-461 --replay-folder /opt/kloudkart/landing/replay_test --window-seq 233-461` (11:08Z) | ADR-002 |
 | `purchase_bridge.txt` | `python3 jobs/diagnosis/purchase_bridge.py landing/live 2 400` (19 Dec 23:10Z; Python standard library, no Spark, no database) | `data_findings.md`, README |
 | `live_run_1_vs_normal_run_1.txt` | `python3 jobs/diagnosis/same_lines.py landing 63 461 landing/live 2 400` (19 Dec 23:10Z; standard library) | `data_findings.md`, README |
-| `checkout_in_purchases.txt` | a read-only SQL query on schema `shopper` (20 Dec 02:14Z); the query's full text is line 3 of the file, committed as `sql/checks/checkout_in_purchases.sql` (run: `./scripts/psql.sh -f - < sql/checks/checkout_in_purchases.sql`) | `data_findings.md` |
+| `checkout_in_purchases.txt` | a read-only SQL query on schema `shopper` (20 Dec 02:14Z); the query's full text is line 3 of the file, now `sql/checks/checkout_in_purchases.sql` with schema and stream as variables and the job's spelling rule (run: `./scripts/psql.sh -v schema=shopper -v stream=live_v1 -f - < sql/checks/checkout_in_purchases.sql`; same row) | `data_findings.md` |
 
 The `.stderr.log` files belong to the four Spark-based runs above, matched by name.
 

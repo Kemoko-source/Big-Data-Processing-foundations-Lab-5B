@@ -3,8 +3,9 @@ the tests. Standard library only, so the Spark-free tools can import it too.
 
 Tools that run as plain scripts without jobs/ on their path (ops/probe.py, ops/drill_kill.py,
 ops/scoreboard_switch.py, and ops/supervisor_rules.py on the host) do not import the kloudkart
-package and keep a one-line helper of their own, named as here. ops/status.py does import it:
-its callers set PYTHONPATH=/opt/kloudkart/jobs.
+package and keep a one-line helper of their own, named as here. ops/status.py imports the
+kloudkart package (feed_contract, and this module) although it is run by path: its callers set
+PYTHONPATH=/opt/kloudkart/jobs.
 """
 import datetime as dt
 

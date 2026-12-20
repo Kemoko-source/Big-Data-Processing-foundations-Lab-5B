@@ -43,10 +43,11 @@ def data_lines(folder, first_seq, last_seq):
 
 
 def main() -> int:
+    """Parse the arguments, compare the two runs' lines, print counts."""
     parser = argparse.ArgumentParser(
         description="Are two runs' data lines the same, apart from event_time?")
     for side in ("a", "b"):
-        parser.add_argument(f"folder_{side}")
+        parser.add_argument(f"folder_{side}", help=f"feed folder of run {side}")
         parser.add_argument(f"min_{side}", type=int, help="first file sequence number")
         parser.add_argument(f"max_{side}", type=int, help="last file sequence number")
     args = parser.parse_args()

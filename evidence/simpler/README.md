@@ -3,7 +3,7 @@
 `compare_engines_dev_feed.txt`, 18 Dec 13:31Z: are the Spark job and the plain-Python poller
 (`jobs/poller.py`) storing exactly the same rows from the same 459 files of the frozen dev feed?
 Spark container 2 CPU / 4 GB. Command:
-`./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py test_ops test_ops_v1 test_poller test_poller_v1`.
+`./scripts/dc.sh exec -T spark python3 /opt/kloudkart/jobs/tests/compare_engines.py test_ops test_ops_v1 test_poller test_poller_v1` (as run then; the tool now imports the kloudkart package, so it runs as a module: see README.md, "Spark job against the poller").
 Result: SAME ROWS in all five tables. Cited in ADR-002 and ADR-005.
 
 Which code. The header says "current code". The Spark side is schema `test_ops`, written on

@@ -24,6 +24,7 @@ from kloudkart.session import spark_session
 
 
 class Timing(NamedTuple):
+    """One timed listing of a folder, both ways."""
     hadoop_s: float
     python_s: float
     hadoop_entries: int
@@ -31,6 +32,8 @@ class Timing(NamedTuple):
 
 
 def time_folder(spark, folder: str) -> Timing:
+    """List the folder once through Hadoop's file system (as Spark's file source does) and once
+    with os.scandir plus a stat per entry, timing each."""
     jvm = spark._jvm
     conf = spark._jsc.hadoopConfiguration()
     path = jvm.org.apache.hadoop.fs.Path(f"file://{folder}")
@@ -50,9 +53,11 @@ def time_folder(spark, folder: str) -> Timing:
 
 
 def main() -> int:
+    """Time --repeat listings of each folder, printing each run, then the medians."""
     parser = argparse.ArgumentParser(description="Time the streaming source's folder listing")
-    parser.add_argument("folders", nargs="+")
-    parser.add_argument("--repeat", type=int, default=7)
+    parser.add_argument("folders", nargs="+", help="folders to list (container paths)")
+    parser.add_argument("--repeat", type=int, default=7,
+                        help="timed listings per folder (default 7)")
     args = parser.parse_args()
     missing = [folder for folder in args.folders if not os.path.isdir(folder)]
     if missing:

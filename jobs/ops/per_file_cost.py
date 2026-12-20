@@ -13,31 +13,39 @@ import json
 import re
 import statistics
 import sys
+from typing import NamedTuple
 
 BATCH_LINE = re.compile(r"batch (\d+): files=(\d+).*took=([\d.]+)s")
 TRIGGER_LINE = re.compile(r"trigger (\d+): rows=\d+ durationMs=(\{.*\})")
 MEASURES = ("took", "triggerExecution", "addBatch", "getBatch")
 
 
+class Batch(NamedTuple):
+    """One batch line of the job's log."""
+    files: int          # files in the batch
+    took_ms: float      # the job's own read, clean and write time
+
+
 def read_log(path: str):
-    """batch id -> (files, took ms), and batch id -> Spark's durationMs of that trigger."""
+    """batch id -> Batch, and batch id -> Spark's durationMs of that trigger. A byte that is
+    not UTF-8 (a line cut short when the log was copied) is replaced, not fatal."""
     batches, triggers = {}, {}
-    with open(path, encoding="utf-8") as log:
+    with open(path, encoding="utf-8", errors="replace") as log:
         for line in log:
             match = BATCH_LINE.search(line)
             if match:
-                batches[int(match[1])] = (int(match[2]), float(match[3]) * 1000)
+                batches[int(match[1])] = Batch(int(match[2]), float(match[3]) * 1000)
             match = TRIGGER_LINE.search(line)
             if match:
                 triggers[int(match[1])] = json.loads(match[2])
     return batches, triggers
 
 
-def measure_ms(measure: str, batch: tuple, trigger: dict) -> float:
+def measure_ms(measure: str, batch: Batch, trigger: dict) -> float:
     """Milliseconds one batch spent on <measure>: the job's own took, or a part of Spark's
     trigger time (0 when Spark did not report that part)."""
     if measure == "took":
-        return batch[1]
+        return batch.took_ms
     return trigger.get(measure, 0)
 
 
@@ -45,24 +53,26 @@ def per_file(path: str) -> dict:
     """For each measure: (total ms / total files, median of ms / files per batch)."""
     batches, triggers = read_log(path)
     batch_ids = [batch_id for batch_id in batches
-                 if batch_id in triggers and batches[batch_id][0] > 0]
+                 if batch_id in triggers and batches[batch_id].files > 0]
     if not batch_ids:
         raise ValueError(f"{path}: no batch with files and a trigger line")
-    files = sum(batches[batch_id][0] for batch_id in batch_ids)
+    files = sum(batches[batch_id].files for batch_id in batch_ids)
     cost = {"batches": len(batch_ids), "files": files}
     for measure in MEASURES:
         per_batch = [(measure_ms(measure, batches[batch_id], triggers[batch_id]),
-                      batches[batch_id][0]) for batch_id in batch_ids]
+                      batches[batch_id].files) for batch_id in batch_ids]
         cost[measure] = (sum(ms for ms, _ in per_batch) / files,
                          statistics.median(ms / batch_files for ms, batch_files in per_batch))
     return cost
 
 
 def ratio(a: float, b: float) -> str:
+    """a / b to two decimals, or n/a when b is 0."""
     return f"{a / b:.2f}" if b else "n/a"
 
 
 def main() -> int:
+    """Print the per-file cost of both steps and their ratios."""
     parser = argparse.ArgumentParser(description="Per-file processing cost of two load steps")
     parser.add_argument("log_a", help="job.log of the first step (A)")
     parser.add_argument("log_b", help="job.log of the second step (B)")

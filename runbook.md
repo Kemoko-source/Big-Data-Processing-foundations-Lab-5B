@@ -61,12 +61,15 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
 
 | Script | 0 | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| `start_job.sh` | started | failed (for example a table could not be created) | usage or bad schema name | already running: not started twice | Spark container not running | |
+| `start_job.sh` | started | failed (for example the tables could not be created: database down) | usage or bad schema name | already running: not started twice | Spark container not running | |
 | `stop_job.sh` | stopped, or was not running | could not stop it | usage | | Spark container not running | |
 | `job_status.sh` | running and FRESH | running but STALE | usage | process not running | Spark container not running | |
-| `reconcile.sh` | `# RECONCILED` | a check failed | usage | | | |
+| `reconcile.sh` | `# RECONCILED` | a check failed | usage, bad schema name, or its output file already exists | | Spark container not running | |
 | `start_supervised.sh` | started or adopted | a supervisor already runs, or the first start failed | usage | | Spark container not running | no host Python |
 | `stop_supervised.sh` | stopped, or nothing was running | could not stop it | usage | | | |
+
+`start_job.sh` returns 1, never 3, when the tables cannot be created: 3 means "already running",
+and the supervisor would otherwise take it as a running job to adopt (fixed 20 Dec).
 
 **Start:**
 
@@ -378,7 +381,7 @@ stream `rehearsal_v1`, the alert running; section 5 followed step by step.
 
 | Kill | Result |
 |---|---|
-| `kill -9` of the job's processes during batch 21's COPY (`jobs/ops/drill_kill.py`) | `offsets/21` without `commits/21`, ledger max 20, nothing of batch 21's file stored; on restart batch 21 ran again with the same file; alert fired 60 s after the kill, cleared after a 2 min late window; `# RECONCILED` |
+| `kill -9` of the job's processes during batch 21's COPY (`jobs/ops/drill_kill.py`) | batch 21 offset written, not committed; nothing of it stored; it ran again once on restart; alert fired 60 s after the kill and cleared; `# RECONCILED` |
 | `docker kill` of the whole Spark container (landed 2 s after batch 87 finished: nothing in flight) | `job_status.sh` said `container=DOWN`; `dc.sh up -d spark`, then the steps; alert fired 78 s after the kill from its own container; `# RECONCILED` |
 
 What the rehearsal changed:
