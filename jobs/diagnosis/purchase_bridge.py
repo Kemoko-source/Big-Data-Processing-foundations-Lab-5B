@@ -10,11 +10,11 @@ as an integer, by currency), then prints every step between the two totals.
 
 Values are in GHS: GHp (pesewas) / 100, as the job stores them (data_findings.md finding 1).
 """
+import argparse
 import csv
 import datetime as dt
 import os
 import re
-import sys
 from collections import Counter, OrderedDict
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -30,55 +30,56 @@ CENT = Decimal("0.01")
 
 
 def is_header(line):
-    f = [x.strip().strip('"').lower() for x in FIELD_SPLIT.split(line)]
-    return "event_id" in f and "event_time" in f
+    fields = [field.strip().strip('"').lower() for field in FIELD_SPLIT.split(line)]
+    return "event_id" in fields and "event_time" in fields
 
 
-def text(v):
-    v = (v or "").strip()
-    return v or None
+def text(value):
+    value = (value or "").strip()
+    return value or None
 
 
-def event_time(v):
+def event_time(value):
     """normalise.event_time_utc: epoch ms, dd/MM/yyyy HH:mm, ISO with optional zone; else None."""
-    t = (v or "").strip()
+    raw = (value or "").strip()
     try:
-        if re.fullmatch(r"\d{13}", t):
-            return dt.datetime.fromtimestamp(int(t) / 1000, dt.timezone.utc)
-        if re.fullmatch(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}", t):
-            return dt.datetime.strptime(t, "%d/%m/%Y %H:%M").replace(tzinfo=dt.timezone.utc)
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?", t):
-            x = dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
-            return x.replace(tzinfo=dt.timezone.utc) if x.tzinfo is None else x.astimezone(dt.timezone.utc)
+        if re.fullmatch(r"\d{13}", raw):
+            return dt.datetime.fromtimestamp(int(raw) / 1000, dt.timezone.utc)
+        if re.fullmatch(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}", raw):
+            return dt.datetime.strptime(raw, "%d/%m/%Y %H:%M").replace(tzinfo=dt.timezone.utc)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?", raw):
+            parsed = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return (parsed.replace(tzinfo=dt.timezone.utc) if parsed.tzinfo is None
+                    else parsed.astimezone(dt.timezone.utc))
     except ValueError:
         return None
     return None
 
 
-def event_type(v):
-    return EVENT_TYPES.get(re.sub(r"[^A-Za-z]", "", v or "").lower())
+def event_type(value):
+    return EVENT_TYPES.get(re.sub(r"[^A-Za-z]", "", value or "").lower())
 
 
-def category(v):
-    return re.sub(r"\s+", " ", (v or "").strip().lower().replace("&", "and"))
+def category(value):
+    return re.sub(r"\s+", " ", (value or "").strip().lower().replace("&", "and"))
 
 
-def dec(s):
+def dec(raw):
     try:
-        return Decimal(s).quantize(CENT, rounding=ROUND_HALF_UP)
+        return Decimal(raw).quantize(CENT, rounding=ROUND_HALF_UP)
     except (InvalidOperation, ValueError):
         return None
 
 
-def job_price(v):
+def job_price(value):
     """normalise.price: strip a 'GHS ' prefix and thousands separators; null/N/A/blank -> None."""
-    s = re.sub(r"(?i)^GHS\s*", "", (v or "").strip()).replace(",", "")
-    return None if s.lower() in ("", "null", "n/a") else dec(s)
+    raw = re.sub(r"(?i)^GHS\s*", "", (value or "").strip()).replace(",", "")
+    return None if raw.lower() in ("", "null", "n/a") else dec(raw)
 
 
-def to_int(v):
+def to_int(value):
     try:
-        return int((v or "").strip())
+        return int((value or "").strip())
     except ValueError:
         return None
 
@@ -93,87 +94,118 @@ def in_ghs(amount, currency):
     return None
 
 
-def main():
-    folder = sys.argv[1]
-    lo = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    hi = int(sys.argv[3]) if len(sys.argv) > 3 else 999999
+def files_in_landing_order(folder, first_seq, last_seq):
     files = []
     for name in os.listdir(folder):
-        m = NAME.match(name)
-        if m and lo <= int(m.group(1)) <= hi:
+        match = NAME.match(name)
+        if match and first_seq <= int(match[1]) <= last_seq:
             files.append((os.path.getmtime(os.path.join(folder, name)), name))
     files.sort()  # landing order, as the job's DISTINCT ON keeps the first copy by landing
+    return [name for _, name in files]
 
-    rows = []  # purchase-like full rows (D11's population), in landing order
-    short_purchase_like = 0
-    for _, name in files:
-        lines = open(os.path.join(folder, name), encoding="utf-8").read().splitlines()
-        bad_header = any(is_header(l) and l not in DOCUMENTED for l in lines if l.strip())
+
+def purchase_like_rows(folder, names):
+    """(D11's population: purchase-like rows with all 12 fields, in landing order; the number of
+    purchase-like lines with fewer fields)."""
+    rows, short_purchase_like = [], 0
+    for name in names:
+        with open(os.path.join(folder, name), encoding="utf-8") as source:
+            lines = source.read().splitlines()
+        bad_header = any(is_header(line) and line not in DOCUMENTED for line in lines if line.strip())
         for line in lines:
             if not line.strip() or is_header(line):
                 continue
-            n_fields = len(FIELD_SPLIT.split(line))
-            f = next(csv.reader([line])) + [""] * 16
-            r = dict(zip(HEADER, f))
-            if re.sub(r"[^A-Za-z]", "", r["event_type"]).lower() not in ("purchase", "checkout"):
+            field_count = len(FIELD_SPLIT.split(line))
+            fields = next(csv.reader([line])) + [""] * 16
+            row = dict(zip(HEADER, fields))
+            if re.sub(r"[^A-Za-z]", "", row["event_type"]).lower() not in ("purchase", "checkout"):
                 continue
-            if n_fields < len(HEADER):
+            if field_count < len(HEADER):
                 short_purchase_like += 1
                 continue
-            r["bad_header"] = bad_header
-            rows.append(r)
+            row["bad_header"] = bad_header
+            rows.append(row)
+    return rows, short_purchase_like
 
+
+def d11_value(row):
+    """The row's value as D11 reads it: try_cast(quantity AS INT) x the plainly cast price."""
+    quantity = to_int(row["quantity"])
+    raw_price = row["unit_price"].strip()
+    price = dec(raw_price) if re.fullmatch(r"-?\d+(\.\d+)?", raw_price) else None
+    if price is None or quantity is None:
+        return None
+    return in_ghs(price * quantity, row["currency"].strip())
+
+
+def bridge(rows):
+    """Apply the job's rules row by row. Returns (D11 total, steps: name -> (rows, GHS change),
+    purchases stored, their value)."""
     steps = OrderedDict()
 
     def add(step, value):
-        n, v = steps.get(step, (0, Decimal(0)))
-        steps[step] = (n + 1, v + (value or Decimal(0)))
+        count, total = steps.get(step, (0, Decimal(0)))
+        steps[step] = (count + 1, total + (value or Decimal(0)))
 
     d11_total = Decimal(0)
     seen = set()
-    stored_n, stored_v = 0, Decimal(0)
-    for r in rows:
-        qty_raw = to_int(r["quantity"])            # D11: try_cast(quantity AS INT)
-        price_raw = dec(r["unit_price"].strip()) if re.fullmatch(r"-?\d+(\.\d+)?", r["unit_price"].strip()) else None
-        cur = r["currency"].strip()
-        d11 = in_ghs(price_raw * qty_raw, cur) if (price_raw is not None and qty_raw is not None) else None
+    stored_count, stored_value = 0, Decimal(0)
+    for row in rows:
+        d11 = d11_value(row)
         d11_total += d11 or 0
-
-        t = event_time(r["event_time"])
-        qty = qty_raw
-        price = job_price(r["unit_price"])
-        p_ghs = in_ghs(price, text(r["currency"]))
-        if r["bad_header"]:
-            add("quarantined: bad_header", -(d11 or 0)); continue
-        if t is None:
-            add("quarantined: bad_event_time", -(d11 or 0)); continue
-        if (qty or 0) < 1 or p_ghs is None:
-            add("quarantined: bad_quantity_or_price", -(d11 or 0)); continue
-        job_value = (qty * p_ghs).quantize(CENT)
+        at = event_time(row["event_time"])
+        quantity = to_int(row["quantity"])
+        price = job_price(row["unit_price"])
+        price_ghs = in_ghs(price, text(row["currency"]))
+        if row["bad_header"]:
+            add("quarantined: bad_header", -(d11 or 0))
+            continue
+        if at is None:
+            add("quarantined: bad_event_time", -(d11 or 0))
+            continue
+        if (quantity or 0) < 1 or price_ghs is None:
+            add("quarantined: bad_quantity_or_price", -(d11 or 0))
+            continue
+        job_value = (quantity * price_ghs).quantize(CENT)
         if d11 is None:
             add("price unreadable to D11's plain cast, read by the job", job_value)
         elif d11 != job_value:
             add("valued differently by D11 and the job", job_value - d11)
-        key = (text(r["session_id"]), text(r["customer_id"]), text(r["product_id"]), t, "purchase",
-               category(r["category"]), qty, price, text(r["currency"]), text(r["device"]), text(r["city"]))
+        key = (text(row["session_id"]), text(row["customer_id"]), text(row["product_id"]), at, "purchase",
+               category(row["category"]), quantity, price, text(row["currency"]), text(row["device"]),
+               text(row["city"]))
         if key in seen:
-            add("same purchase already stored (K3): copy not counted", -job_value); continue
+            add("same purchase already stored (K3): copy not counted", -job_value)
+            continue
         seen.add(key)
-        stored_n += 1
-        stored_v += job_value
+        stored_count += 1
+        stored_value += job_value
+    return d11_total, steps, stored_count, stored_value
 
-    print(f"# purchase_bridge.py {folder} files {lo}-{hi}: {len(files)} files")
+
+def main():
+    parser = argparse.ArgumentParser(description="Bridge from D11's purchase-like rows to stored purchases")
+    parser.add_argument("folder")
+    parser.add_argument("min_seq", type=int, nargs="?", default=0, help="first file sequence number")
+    parser.add_argument("max_seq", type=int, nargs="?", default=999999, help="last file sequence number")
+    args = parser.parse_args()
+    names = files_in_landing_order(args.folder, args.min_seq, args.max_seq)
+    rows, short_purchase_like = purchase_like_rows(args.folder, names)
+    d11_total, steps, stored_count, stored_value = bridge(rows)
+
+    print(f"# purchase_bridge.py {args.folder} files {args.min_seq}-{args.max_seq}: {len(names)} files")
     print(f"# purchase-like lines with fewer than 12 fields (not in D11; quarantined as short_line): {short_purchase_like}")
     print(f"{'step':<62} {'rows':>6} {'GHS':>16}")
     print(f"{'D11: purchase-like rows with 12+ fields, value as D11 reads it':<62} {len(rows):>6} {d11_total:>16,.2f}")
-    n, v = len(rows), d11_total
-    for step, (k, val) in steps.items():
-        dn = -k if ("quarantined" in step or "copy" in step) else 0
-        n += dn; v += val
-        print(f"{'  ' + step:<62} {dn:>+6} {val:>+16,.2f}")
-    print(f"{'= purchases stored (events), quantity x price in GHS':<62} {stored_n:>6} {stored_v:>16,.2f}")
-    print(f"# check: steps add up: rows {n} = {stored_n}: {n == stored_n}; value {v:,.2f} = {stored_v:,.2f}: {v == stored_v}")
-
+    running_rows, running_value = len(rows), d11_total
+    for step, (count, value_change) in steps.items():
+        row_change = -count if ("quarantined" in step or "copy" in step) else 0
+        running_rows += row_change
+        running_value += value_change
+        print(f"{'  ' + step:<62} {row_change:>+6} {value_change:>+16,.2f}")
+    print(f"{'= purchases stored (events), quantity x price in GHS':<62} {stored_count:>6} {stored_value:>16,.2f}")
+    print(f"# check: steps add up: rows {running_rows} = {stored_count}: {running_rows == stored_count}; "
+          f"value {running_value:,.2f} = {stored_value:,.2f}: {running_value == stored_value}")
 
 if __name__ == "__main__":
     main()

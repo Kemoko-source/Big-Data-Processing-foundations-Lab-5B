@@ -81,7 +81,11 @@ def plain(v):
 def read_recount(path: str) -> str:
     """The recount query as text, ready to wrap as a subquery: trailing comment lines, blank
     lines and the final semicolon removed."""
-    text = sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read()
+    if path == "-":
+        text = sys.stdin.read()
+    else:
+        with open(path, encoding="utf-8") as source:
+            text = source.read()
     lines = text.rstrip().splitlines()
     while lines and (not lines[-1].strip() or lines[-1].strip().startswith("--")):
         lines.pop()
@@ -195,22 +199,22 @@ t AS (SELECT {kl}, {vl}, true AS in_table__ FROM {table})
     return out
 
 
-def report(table: str, keys: list, values: list, res: dict) -> bool:
+def report(table: str, keys: list, values: list, comparison: dict) -> bool:
     """Print the comparison; True if the table equals the recount."""
     say(f"# key columns: {', '.join(keys)}; compared: {', '.join(values)}")
     for side, name in (("r", "recount of events"), ("t", f"table {table}")):
-        s = res[side]
-        say(f"# {name}: rows {s['rows']}, "
-            + ", ".join(f"{v} {s[v]}" for v in values)
-            + f", non-unique keys {s['duplicate_keys']}")
-    equal = (res["differing_rows"] == 0 and res["r"]["duplicate_keys"] == 0
-             and res["t"]["duplicate_keys"] == 0)
+        side_totals = comparison[side]
+        say(f"# {name}: rows {side_totals['rows']}, "
+            + ", ".join(f"{value} {side_totals[value]}" for value in values)
+            + f", non-unique keys {side_totals['duplicate_keys']}")
+    equal = (comparison["differing_rows"] == 0 and comparison["r"]["duplicate_keys"] == 0
+             and comparison["t"]["duplicate_keys"] == 0)
     say(f"{'PASS' if equal else 'FAIL'}  rows that differ between {table} and the recount: "
-        f"{res['differing_rows']}")
-    if res["sample"]:
+        f"{comparison['differing_rows']}")
+    if comparison["sample"]:
         say("      (" + ", ".join(keys) + ", in recount, in table, "
-            + ", ".join(f"{v} recount, {v} table" for v in values) + ")")
-        for row in res["sample"]:
+            + ", ".join(f"{value} recount, {value} table" for value in values) + ")")
+        for row in comparison["sample"]:
             say(f"      {tuple(plain(x) for x in row)}")
     return equal
 
@@ -231,18 +235,18 @@ def cmd_cutover(args) -> int:
                        FROM batch_ledger WHERE stream_name = %s""", (args.stream,))
         now, max_batch, max_commit, batches = cur.fetchone()
         cur.execute("SELECT event_type, count(*) FROM events GROUP BY 1 ORDER BY 1")
-        by_type = {t: n for t, n in cur.fetchall()}
+        by_type = {table_name: count for table_name, count in cur.fetchall()}
         totals = {}
-        for t in tables:
-            table_exists(cur, args.schema, t)
-            cols = numeric_columns(cur, args.schema, t)
-            q = sql.SQL("SELECT count(*){} FROM {}").format(
-                sql.SQL("").join(sql.SQL(", coalesce(sum({}), 0)").format(sql.Identifier(c))
-                                 for c in cols),
-                sql.Identifier(t))
-            cur.execute(q)
+        for table_name in tables:
+            table_exists(cur, args.schema, table_name)
+            cols = numeric_columns(cur, args.schema, table_name)
+            totals_query = sql.SQL("SELECT count(*){} FROM {}").format(
+                sql.SQL("").join(sql.SQL(", coalesce(sum({}), 0)").format(sql.Identifier(column))
+                                 for column in cols),
+                sql.Identifier(table_name))
+            cur.execute(totals_query)
             row = cur.fetchone()
-            totals[t] = {"rows": row[0], **{c: plain(x) for c, x in zip(cols, row[1:])}}
+            totals[table_name] = {"rows": row[0], **{column: plain(total) for column, total in zip(cols, row[1:])}}
         all_streams = ledger(cur)
         conn.rollback()                 # read-only: nothing to keep
 
@@ -288,8 +292,8 @@ def cmd_rebuild(args) -> int:
             t=sql.Identifier(args.table), c=cols, q=sql.SQL(recount)))
         inserted = cur.rowcount
         say(f"# rows inserted into {args.table}: {inserted}")
-        res = compare(cur, args.table, recount, keys, values)
-        equal = report(args.table, keys, values, res)
+        comparison = compare(cur, args.table, recount, keys, values)
+        equal = report(args.table, keys, values, comparison)
         streams = ledger(cur)
         if not equal:
             conn.rollback()
@@ -297,9 +301,9 @@ def cmd_rebuild(args) -> int:
             return 1
         conn.commit()
     say(f"# {utc_now()} committed. {args.table} now holds every event of these batches:")
-    for s in streams:
-        say(f"#   {s['stream']}: batches up to {s['max_batch_id']} "
-            f"(last committed {s['max_committed_at']})")
+    for stream in streams:
+        say(f"#   {stream['stream']}: batches up to {stream['max_batch_id']} "
+            f"(last committed {stream['max_committed_at']})")
     return 0
 
 
@@ -310,36 +314,36 @@ def cmd_verify(args) -> int:
         keys, values = recount_shape(cur, recount, args.keys)
         cur.execute("SELECT now()")
         say(f"# snapshot at {plain(cur.fetchone()[0])}")
-        res = compare(cur, args.table, recount, keys, values)
-        equal = report(args.table, keys, values, res)
-        for s in ledger(cur):
-            say(f"#   {s['stream']}: batches up to {s['max_batch_id']} "
-                f"(last committed {s['max_committed_at']})")
+        comparison = compare(cur, args.table, recount, keys, values)
+        equal = report(args.table, keys, values, comparison)
+        for stream in ledger(cur):
+            say(f"#   {stream['stream']}: batches up to {stream['max_batch_id']} "
+                f"(last committed {stream['max_committed_at']})")
         conn.rollback()
     return 0 if equal else 1
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("cutover", help="record the cut-over point (read-only)")
-    c.add_argument("--schema", required=True)
-    c.add_argument("--stream", required=True)
-    c.add_argument("--table", action="append",
-                   help="table whose numeric columns to total (repeatable; default scoreboard)")
-    c.add_argument("--out", help="also write the JSON to this container path")
+    cutover_parser = sub.add_parser("cutover", help="record the cut-over point (read-only)")
+    cutover_parser.add_argument("--schema", required=True)
+    cutover_parser.add_argument("--stream", required=True)
+    cutover_parser.add_argument("--table", action="append",
+                                help="table whose numeric columns to total (repeatable; default scoreboard)")
+    cutover_parser.add_argument("--out", help="also write the JSON to this container path")
 
     for name, helptext in (("rebuild", "refill a table from the recount, in one transaction"),
                            ("verify", "compare a table with the recount (read-only)")):
-        p = sub.add_parser(name, help=helptext)
-        p.add_argument("--schema", required=True)
-        p.add_argument("--table", required=True)
-        p.add_argument("--recount-sql", required=True, help="file with the recount; - = stdin")
-        p.add_argument("--keys", help="key columns, comma-separated (default: non-numeric ones)")
+        command_parser = sub.add_parser(name, help=helptext)
+        command_parser.add_argument("--schema", required=True)
+        command_parser.add_argument("--table", required=True)
+        command_parser.add_argument("--recount-sql", required=True, help="file with the recount; - = stdin")
+        command_parser.add_argument("--keys", help="key columns, comma-separated (default: non-numeric ones)")
 
     try:
-        args = ap.parse_args()
+        args = parser.parse_args()
     except SystemExit as e:              # argparse exits 2 on bad usage, 0 on --help
         return e.code if isinstance(e.code, int) else 2
 

@@ -36,19 +36,27 @@ from kloudkart.contract import FILE_GLOB, LINE_SCHEMA
 from kloudkart.feed import file_columns
 from kloudkart.session import spark_session
 
-FAILS = []
-
-
 def say(msg: str) -> None:
     print(msg, flush=True)
 
 
-def check(name: str, bad: int, detail_rows=None, ok_note: str = "") -> None:
-    say(f"{'PASS' if bad == 0 else 'FAIL'}  {name}: {bad}" + (f"  ({ok_note})" if ok_note else ""))
-    if bad:
-        FAILS.append(name)
-        for r in (detail_rows or [])[:10]:
-            say(f"      {r}")
+class Checks:
+    """Prints one PASS or FAIL line per check and remembers the names of the failed ones."""
+
+    def __init__(self):
+        self.failed = []
+
+    def check(self, name: str, bad: int, detail_rows=None, ok_note: str = "") -> None:
+        say(f"{'PASS' if bad == 0 else 'FAIL'}  {name}: {bad}" + (f"  ({ok_note})" if ok_note else ""))
+        if bad:
+            self.failed.append(name)
+            for row in (detail_rows or [])[:10]:
+                say(f"      {row}")
+
+
+def fetch(cur, query: str, params=None) -> list:
+    cur.execute(query, params)
+    return cur.fetchall()
 
 
 def disk_files(spark, stream: str, folder: str) -> list:
@@ -62,168 +70,194 @@ def disk_files(spark, stream: str, folder: str) -> list:
     return [(stream, r.file_name, r.lines, r.landed_us) for r in rows]
 
 
+def load_temp_tables(cur, schema: str, disk: list, streams: list) -> None:
+    """disk: the files as listed now; bf: batch_files of the streams, with landing time in us."""
+    cur.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(schema)))
+    cur.execute("SET TimeZone = 'UTC'")
+    cur.execute("CREATE TEMP TABLE disk (stream_name text, file_name text, lines integer,"
+                " landed_us bigint)")
+    with cur.copy("COPY disk FROM STDIN") as copy:
+        for row in disk:
+            copy.write_row(row)
+    cur.execute("CREATE TEMP TABLE bf AS SELECT *, (extract(epoch FROM landed_at)"
+                " * 1000000)::bigint AS landed_us FROM batch_files"
+                " WHERE stream_name = ANY(%s)", (streams,))
+
+
+def check_files(cur, checks: Checks, listed_us: int, grace_us: int) -> None:
+    """R1 disk <-> batch_files, R2 partial reads."""
+    missing = fetch(cur, """SELECT d.stream_name, d.file_name, d.lines FROM disk d
+                            LEFT JOIN bf b USING (stream_name, file_name)
+                            WHERE b.file_name IS NULL AND d.landed_us <= %s
+                            ORDER BY 1, 2""", (listed_us - grace_us,))
+    pending = fetch(cur, """SELECT count(*) FROM disk d LEFT JOIN bf b USING (stream_name, file_name)
+                            WHERE b.file_name IS NULL AND d.landed_us > %s""",
+                    (listed_us - grace_us,))[0][0]
+    checks.check("R1a files on disk never committed", len(missing), missing,
+                 f"{pending} landed within the grace period, pending")
+    gone = fetch(cur, """SELECT b.stream_name, b.file_name FROM bf b
+                         LEFT JOIN disk d USING (stream_name, file_name)
+                         WHERE d.file_name IS NULL AND b.landed_us <= %s ORDER BY 1, 2""",
+                 (listed_us,))
+    after = fetch(cur, """SELECT count(*) FROM bf b LEFT JOIN disk d USING (stream_name, file_name)
+                          WHERE d.file_name IS NULL AND b.landed_us > %s""", (listed_us,))[0][0]
+    checks.check("R1b committed files no longer on disk", len(gone), gone,
+                 f"{after} landed after the folder was listed")
+
+    short = fetch(cur, """SELECT b.stream_name, b.file_name, b.lines AS read, d.lines AS on_disk
+                          FROM bf b JOIN disk d USING (stream_name, file_name)
+                          WHERE b.lines <> d.lines ORDER BY 1, 2""")
+    checks.check("R2a committed files whose line count differs from disk (partial read)",
+                 len(short), short)
+    moved = fetch(cur, """SELECT b.stream_name, b.file_name, b.landed_at,
+                                 to_timestamp(d.landed_us / 1e6) AS on_disk
+                          FROM bf b JOIN disk d USING (stream_name, file_name)
+                          WHERE b.landed_us <> d.landed_us ORDER BY 1, 2""")
+    checks.check("R2b committed files changed on disk after they were read", len(moved), moved)
+
+
+def check_lines(cur, checks: Checks) -> None:
+    """R3 per file: data lines (plus a bad_header file's header) = sources + quarantine copies."""
+    per_file = fetch(cur, """
+        WITH s AS (SELECT file_name, sum(copies) AS keyed FROM event_sources
+                   GROUP BY 1),
+             q AS (SELECT file_name, sum(copies) AS quarantined,
+                          bool_or(reason = 'bad_header') AS bad_header
+                   FROM quarantine GROUP BY 1)
+        SELECT b.stream_name, b.file_name,
+               b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END AS expected,
+               coalesce(s.keyed, 0) AS keyed, coalesce(q.quarantined, 0) AS quarantined
+        FROM bf b LEFT JOIN s USING (file_name)
+                  LEFT JOIN q USING (file_name)
+        WHERE b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END
+              <> coalesce(s.keyed, 0) + coalesce(q.quarantined, 0)
+        ORDER BY 1, 2""")
+    checks.check("R3 files whose data lines != event_sources + quarantine", len(per_file), per_file)
+
+
+def check_stream(cur, checks: Checks, stream: str) -> None:
+    """R4 batch_files -> ledger, R5 tables -> ledger, R6 no gap in batch ids, for one stream."""
+    ledger = fetch(cur, """SELECT count(*), coalesce(sum(files), 0), coalesce(sum(lines), 0),
+                                  coalesce(sum(data_lines), 0), coalesce(sum(keyed_rows), 0),
+                                  coalesce(sum(new_sources), 0), coalesce(sum(new_events), 0),
+                                  coalesce(sum(quarantined_lines), 0), coalesce(max(batch_id), -1)
+                           FROM batch_ledger WHERE stream_name = %s""", (stream,))[0]
+    (batches, ledger_files, ledger_lines, ledger_data, ledger_keyed, ledger_sources,
+     ledger_events, ledger_quarantined, max_id) = ledger
+    files_read, lines_read, data_read = fetch(
+        cur, """SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(data_lines), 0)
+                FROM bf WHERE stream_name = %s""", (stream,))[0]
+    # Rows are stored once per file, by whichever stream read the file first; a
+    # stream that re-reads a folder (a new checkpoint) adds no rows, so keyed and
+    # quarantined lines are matched by the stream's files, new rows by its name.
+    keyed_in_tables = fetch(cur, """SELECT coalesce(sum(copies), 0) FROM event_sources
+                                    WHERE file_name IN (SELECT file_name FROM bf
+                                                        WHERE stream_name = %s)""", (stream,))[0][0]
+    quarantined_in_tables = fetch(cur, """SELECT coalesce(sum(copies), 0) FROM quarantine
+                                          WHERE file_name IN (SELECT file_name FROM bf
+                                                              WHERE stream_name = %s)""", (stream,))[0][0]
+    sources_stored = fetch(cur, "SELECT count(*) FROM event_sources WHERE stream_name = %s",
+                           (stream,))[0][0]
+    events_stored = fetch(cur, "SELECT count(*) FROM events WHERE stream_name = %s", (stream,))[0][0]
+    say(f"# {stream}: {batches} batches; ledger files {ledger_files}, lines {ledger_lines}, "
+        f"data {ledger_data}, keyed {ledger_keyed}, new sources {ledger_sources}, new events {ledger_events}, "
+        f"quarantined {ledger_quarantined}")
+    file_diffs = [(name, ledger_value, table_value) for name, ledger_value, table_value in [
+                      ("files", ledger_files, files_read),
+                      ("lines", ledger_lines, lines_read),
+                      ("data_lines", ledger_data, data_read)] if ledger_value != table_value]
+    checks.check(f"R4 {stream}: ledger totals that differ from batch_files", len(file_diffs), file_diffs)
+    row_diffs = [(name, ledger_value, table_value) for name, ledger_value, table_value in [
+                     ("keyed_rows vs event_sources copies of its files", ledger_keyed, keyed_in_tables),
+                     ("new_sources vs event_sources rows it stored", ledger_sources, sources_stored),
+                     ("new_events vs events rows it stored", ledger_events, events_stored),
+                     ("quarantined vs quarantine copies of its files", ledger_quarantined, quarantined_in_tables)]
+                 if ledger_value != table_value]
+    checks.check(f"R5 {stream}: ledger totals that differ from the tables", len(row_diffs), row_diffs)
+    checks.check(f"R6 {stream}: missing batch ids in 0..{max_id}", max_id + 1 - batches,
+                 [(stream, "batches", batches, "max id", max_id)])
+
+
+def check_sources(cur, checks: Checks) -> None:
+    """R7 every event has the source row of the file it first arrived in."""
+    orphans = fetch(cur, """SELECT e.event_key, e.file_name FROM events e
+                            WHERE NOT EXISTS (SELECT 1 FROM event_sources s
+                                              WHERE s.event_key = e.event_key
+                                                AND s.file_name = e.file_name)
+                            ORDER BY 1 LIMIT 10""")
+    orphan_count = fetch(cur, """SELECT count(*) FROM events e WHERE NOT EXISTS (
+                                   SELECT 1 FROM event_sources s WHERE s.event_key = e.event_key
+                                                                   AND s.file_name = e.file_name)""")[0][0]
+    checks.check("R7 events without the source row of their first file", orphan_count, orphans)
+
+
+SCOREBOARD_RECOUNT = """
+    WITH r AS (SELECT coalesce(category, '(blank)') AS category,
+                      date_trunc('minute', event_time) AS minute,
+                      count(*) FILTER (WHERE event_type = 'view') AS views,
+                      count(*) FILTER (WHERE event_type = 'cart_add') AS cart_adds,
+                      count(*) FILTER (WHERE event_type = 'purchase') AS purchases
+               FROM events GROUP BY 1, 2)
+    SELECT coalesce(r.category, s.category), coalesce(r.minute, s.minute),
+           r.views, s.views, r.cart_adds, s.cart_adds, r.purchases, s.purchases
+    FROM r FULL JOIN scoreboard s USING (category, minute)
+    WHERE r.views IS DISTINCT FROM s.views OR r.cart_adds IS DISTINCT FROM s.cart_adds
+       OR r.purchases IS DISTINCT FROM s.purchases
+    ORDER BY 1, 2"""
+
+
+def check_scoreboard(cur, checks: Checks) -> None:
+    """R8 every scoreboard cell equals a recount from events."""
+    differing_cells = fetch(cur, SCOREBOARD_RECOUNT)
+    events, board_total, purchases, board_purchases = fetch(
+        cur, """SELECT (SELECT count(*) FROM events),
+                       (SELECT coalesce(sum(views + cart_adds + purchases), 0) FROM scoreboard),
+                       (SELECT count(*) FROM events WHERE event_type = 'purchase'),
+                       (SELECT coalesce(sum(purchases), 0) FROM scoreboard)""")[0]
+    say(f"# events {events}, scoreboard total {board_total}; "
+        f"purchase events {purchases}, scoreboard purchases {board_purchases}")
+    checks.check("R8 scoreboard cells that differ from a recount of events (recount, board)",
+                 len(differing_cells), differing_cells)
+
+
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("schema")
-    ap.add_argument("streams", nargs="+", metavar="STREAM=FOLDER")
-    ap.add_argument("--grace", type=float, default=0.0,
-                    help="seconds: files newer than this and not yet committed are pending")
-    args = ap.parse_args()
-    pairs = [s.split("=", 1) for s in args.streams]
-    if any(len(p) != 2 for p in pairs):
-        ap.error("each stream is given as NAME=FOLDER")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("schema")
+    parser.add_argument("streams", nargs="+", metavar="STREAM=FOLDER")
+    parser.add_argument("--grace", type=float, default=0.0,
+                        help="seconds: files newer than this and not yet committed are pending")
+    args = parser.parse_args()
+    pairs = [pair.split("=", 1) for pair in args.streams]
+    if any(len(pair) != 2 for pair in pairs):
+        parser.error("each stream is given as NAME=FOLDER")
 
     spark = spark_session("kloudkart-reconcile")
     # The moment the folders are listed. A file that lands after it cannot be in the listing,
     # but the job (if running) may store it before batch_files is read below: R1b leaves such
     # files out and counts them, as R1a does with --grace (found in the drill 1 rehearsal).
-    now = dt.datetime.now(dt.timezone.utc)
+    listed_at = dt.datetime.now(dt.timezone.utc)
     disk = [row for stream, folder in pairs for row in disk_files(spark, stream, folder)]
     spark.stop()
-    names = [p[0] for p in pairs]
+    streams = [stream for stream, _ in pairs]
     say(f"# schema {args.schema}; streams " + ", ".join(f"{s} <- {f}" for s, f in pairs))
     say(f"# files on disk {len(disk)}, lines on disk {sum(r[2] for r in disk)}; "
         f"grace {args.grace:g}s")
 
+    checks = Checks()
     with psycopg.connect() as conn:
         cur = conn.cursor()
-        cur.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(args.schema)))
-        cur.execute("SET TimeZone = 'UTC'")
-        cur.execute("CREATE TEMP TABLE disk (stream_name text, file_name text, lines integer,"
-                    " landed_us bigint)")
-        with cur.copy("COPY disk FROM STDIN") as copy:
-            for r in disk:
-                copy.write_row(r)
-        cur.execute("CREATE TEMP TABLE bf AS SELECT *, (extract(epoch FROM landed_at)"
-                    " * 1000000)::bigint AS landed_us FROM batch_files"
-                    " WHERE stream_name = ANY(%s)", (names,))
-
-        def rows(q: str, params=None) -> list:
-            cur.execute(q, params)
-            return cur.fetchall()
-
-        grace_us = int(args.grace * 1_000_000)
-        now_us = int(now.timestamp() * 1_000_000)
-        missing = rows("""SELECT d.stream_name, d.file_name, d.lines FROM disk d
-                          LEFT JOIN bf b USING (stream_name, file_name)
-                          WHERE b.file_name IS NULL AND d.landed_us <= %s
-                          ORDER BY 1, 2""", (now_us - grace_us,))
-        pending = rows("""SELECT count(*) FROM disk d LEFT JOIN bf b USING (stream_name, file_name)
-                          WHERE b.file_name IS NULL AND d.landed_us > %s""",
-                       (now_us - grace_us,))[0][0]
-        check("R1a files on disk never committed", len(missing), missing,
-              f"{pending} landed within the grace period, pending")
-        gone = rows("""SELECT b.stream_name, b.file_name FROM bf b
-                       LEFT JOIN disk d USING (stream_name, file_name)
-                       WHERE d.file_name IS NULL AND b.landed_us <= %s ORDER BY 1, 2""",
-                    (now_us,))
-        after = rows("""SELECT count(*) FROM bf b LEFT JOIN disk d USING (stream_name, file_name)
-                        WHERE d.file_name IS NULL AND b.landed_us > %s""", (now_us,))[0][0]
-        check("R1b committed files no longer on disk", len(gone), gone,
-              f"{after} landed after the folder was listed")
-
-        short = rows("""SELECT b.stream_name, b.file_name, b.lines AS read, d.lines AS on_disk
-                        FROM bf b JOIN disk d USING (stream_name, file_name)
-                        WHERE b.lines <> d.lines ORDER BY 1, 2""")
-        check("R2a committed files whose line count differs from disk (partial read)",
-              len(short), short)
-        moved = rows("""SELECT b.stream_name, b.file_name, b.landed_at,
-                               to_timestamp(d.landed_us / 1e6) AS on_disk
-                        FROM bf b JOIN disk d USING (stream_name, file_name)
-                        WHERE b.landed_us <> d.landed_us ORDER BY 1, 2""")
-        check("R2b committed files changed on disk after they were read", len(moved), moved)
-
-        per_file = rows("""
-            WITH s AS (SELECT file_name, sum(copies) AS keyed FROM event_sources
-                       GROUP BY 1),
-                 q AS (SELECT file_name, sum(copies) AS quarantined,
-                              bool_or(reason = 'bad_header') AS bad_header
-                       FROM quarantine GROUP BY 1)
-            SELECT b.stream_name, b.file_name,
-                   b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END AS expected,
-                   coalesce(s.keyed, 0) AS keyed, coalesce(q.quarantined, 0) AS quarantined
-            FROM bf b LEFT JOIN s USING (file_name)
-                      LEFT JOIN q USING (file_name)
-            WHERE b.data_lines + CASE WHEN q.bad_header THEN b.header_lines ELSE 0 END
-                  <> coalesce(s.keyed, 0) + coalesce(q.quarantined, 0)
-            ORDER BY 1, 2""")
-        check("R3 files whose data lines != event_sources + quarantine", len(per_file), per_file)
-
-        for stream in names:
-            led = rows("""SELECT count(*), coalesce(sum(files), 0), coalesce(sum(lines), 0),
-                                 coalesce(sum(data_lines), 0), coalesce(sum(keyed_rows), 0),
-                                 coalesce(sum(new_sources), 0), coalesce(sum(new_events), 0),
-                                 coalesce(sum(quarantined_lines), 0), coalesce(max(batch_id), -1)
-                          FROM batch_ledger WHERE stream_name = %s""", (stream,))[0]
-            (batches, l_files, l_lines, l_data, l_keyed, l_src, l_new, l_quar, max_id) = led
-            b_files, b_lines, b_data = rows(
-                """SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(data_lines), 0)
-                   FROM bf WHERE stream_name = %s""", (stream,))[0]
-            # Rows are stored once per file, by whichever stream read the file first; a
-            # stream that re-reads a folder (a new checkpoint) adds no rows, so keyed and
-            # quarantined lines are matched by the stream's files, new rows by its name.
-            t_keyed = rows("""SELECT coalesce(sum(copies), 0) FROM event_sources
-                              WHERE file_name IN (SELECT file_name FROM bf
-                                                  WHERE stream_name = %s)""", (stream,))[0][0]
-            t_quar = rows("""SELECT coalesce(sum(copies), 0) FROM quarantine
-                             WHERE file_name IN (SELECT file_name FROM bf
-                                                 WHERE stream_name = %s)""", (stream,))[0][0]
-            t_src = rows("SELECT count(*) FROM event_sources WHERE stream_name = %s",
-                         (stream,))[0][0]
-            t_new = rows("SELECT count(*) FROM events WHERE stream_name = %s", (stream,))[0][0]
-            say(f"# {stream}: {batches} batches; ledger files {l_files}, lines {l_lines}, "
-                f"data {l_data}, keyed {l_keyed}, new sources {l_src}, new events {l_new}, "
-                f"quarantined {l_quar}")
-            diff4 = [(k, a, b) for k, a, b in [("files", l_files, b_files),
-                                               ("lines", l_lines, b_lines),
-                                               ("data_lines", l_data, b_data)] if a != b]
-            check(f"R4 {stream}: ledger totals that differ from batch_files", len(diff4), diff4)
-            diff5 = [(k, a, b) for k, a, b in [("keyed_rows vs event_sources copies of its files", l_keyed, t_keyed),
-                                               ("new_sources vs event_sources rows it stored", l_src, t_src),
-                                               ("new_events vs events rows it stored", l_new, t_new),
-                                               ("quarantined vs quarantine copies of its files", l_quar, t_quar)]
-                     if a != b]
-            check(f"R5 {stream}: ledger totals that differ from the tables", len(diff5), diff5)
-            check(f"R6 {stream}: missing batch ids in 0..{max_id}", max_id + 1 - batches,
-                  [(stream, "batches", batches, "max id", max_id)])
-
-        orphans = rows("""SELECT e.event_key, e.file_name FROM events e
-                          WHERE NOT EXISTS (SELECT 1 FROM event_sources s
-                                            WHERE s.event_key = e.event_key
-                                              AND s.file_name = e.file_name)
-                          ORDER BY 1 LIMIT 10""")
-        n_orph = rows("""SELECT count(*) FROM events e WHERE NOT EXISTS (
-                           SELECT 1 FROM event_sources s WHERE s.event_key = e.event_key
-                                                           AND s.file_name = e.file_name)""")[0][0]
-        check("R7 events without the source row of their first file", n_orph, orphans)
-
-        recount = """
-            WITH r AS (SELECT coalesce(category, '(blank)') AS category,
-                              date_trunc('minute', event_time) AS minute,
-                              count(*) FILTER (WHERE event_type = 'view') AS views,
-                              count(*) FILTER (WHERE event_type = 'cart_add') AS cart_adds,
-                              count(*) FILTER (WHERE event_type = 'purchase') AS purchases
-                       FROM events GROUP BY 1, 2)
-            SELECT coalesce(r.category, s.category), coalesce(r.minute, s.minute),
-                   r.views, s.views, r.cart_adds, s.cart_adds, r.purchases, s.purchases
-            FROM r FULL JOIN scoreboard s USING (category, minute)
-            WHERE r.views IS DISTINCT FROM s.views OR r.cart_adds IS DISTINCT FROM s.cart_adds
-               OR r.purchases IS DISTINCT FROM s.purchases
-            ORDER BY 1, 2"""
-        board = rows(recount)
-        totals = rows("""SELECT (SELECT count(*) FROM events),
-                                (SELECT coalesce(sum(views + cart_adds + purchases), 0) FROM scoreboard),
-                                (SELECT count(*) FROM events WHERE event_type = 'purchase'),
-                                (SELECT coalesce(sum(purchases), 0) FROM scoreboard)""")[0]
-        say(f"# events {totals[0]}, scoreboard total {totals[1]}; "
-            f"purchase events {totals[2]}, scoreboard purchases {totals[3]}")
-        check("R8 scoreboard cells that differ from a recount of events (recount, board)",
-              len(board), board)
+        load_temp_tables(cur, args.schema, disk, streams)
+        check_files(cur, checks, int(listed_at.timestamp() * 1_000_000), int(args.grace * 1_000_000))
+        check_lines(cur, checks)
+        for stream in streams:
+            check_stream(cur, checks, stream)
+        check_sources(cur, checks)
+        check_scoreboard(cur, checks)
         conn.rollback()        # nothing to keep: the temp tables go with the session
 
-    say(f"# {'RECONCILED' if not FAILS else f'{len(FAILS)} FAILED: ' + '; '.join(FAILS)}")
-    return 0 if not FAILS else 1
-
+    failed = checks.failed
+    say(f"# {'RECONCILED' if not failed else f'{len(failed)} FAILED: ' + '; '.join(failed)}")
+    return 0 if not failed else 1
 
 if __name__ == "__main__":
     sys.exit(main())

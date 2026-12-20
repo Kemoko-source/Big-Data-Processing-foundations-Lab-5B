@@ -77,8 +77,8 @@ def decide(now: float, supervised_since: float, container: str,
         return Decision("GIVE_UP", 0, f"stopped again after {len(recent)} restarts within "
                         f"{window_s / 60:g} min (crash loop); staying down, the freshness "
                         "alert will fire; on-call: runbook section 5")
-    n = len(recent) + 1
-    what = (f"restart {n} of {max_restarts} allowed in {window_s / 60:g} min, "
+    restart_number = len(recent) + 1
+    what = (f"restart {restart_number} of {max_restarts} allowed in {window_s / 60:g} min, "
             f"after {backoff_s:g} s back-off")
     if container == "stopped":
         return Decision("CONTAINER_UP", backoff_s, "unexpected stop: the Spark container is "
@@ -88,22 +88,22 @@ def decide(now: float, supervised_since: float, container: str,
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="Restart rules of the job supervisor.")
-    sub = p.add_subparsers(dest="cmd", required=True)
-    d = sub.add_parser("decide", help="print ACTION<TAB>wait_s<TAB>reason")
-    d.add_argument("--now", type=float, required=True)
-    d.add_argument("--since", type=float, required=True, help="supervisor start time")
-    d.add_argument("--container", choices=CONTAINER_STATES, required=True)
-    d.add_argument("--stop-requested-at", type=float, default=None)
-    d.add_argument("--restarts", default="", help="space-separated epoch times")
-    d.add_argument("--backoff", type=float, default=DEFAULT_BACKOFF_S)
-    d.add_argument("--max-restarts", type=int, default=DEFAULT_MAX_RESTARTS)
-    d.add_argument("--window", type=float, default=DEFAULT_WINDOW_S)
-    a = p.parse_args(argv)
-    restarts = [float(x) for x in a.restarts.split()]
-    dec = decide(a.now, a.since, a.container, a.stop_requested_at, restarts,
-                 a.backoff, a.max_restarts, a.window)
-    print(f"{dec.action}\t{dec.wait_s:g}\t{dec.reason}")
+    parser = argparse.ArgumentParser(description="Restart rules of the job supervisor.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    decide_parser = sub.add_parser("decide", help="print ACTION<TAB>wait_s<TAB>reason")
+    decide_parser.add_argument("--now", type=float, required=True)
+    decide_parser.add_argument("--since", type=float, required=True, help="supervisor start time")
+    decide_parser.add_argument("--container", choices=CONTAINER_STATES, required=True)
+    decide_parser.add_argument("--stop-requested-at", type=float, default=None)
+    decide_parser.add_argument("--restarts", default="", help="space-separated epoch times")
+    decide_parser.add_argument("--backoff", type=float, default=DEFAULT_BACKOFF_S)
+    decide_parser.add_argument("--max-restarts", type=int, default=DEFAULT_MAX_RESTARTS)
+    decide_parser.add_argument("--window", type=float, default=DEFAULT_WINDOW_S)
+    args = parser.parse_args(argv)
+    restarts = [float(at) for at in args.restarts.split()]
+    decision = decide(args.now, args.since, args.container, args.stop_requested_at, restarts,
+                      args.backoff, args.max_restarts, args.window)
+    print(f"{decision.action}\t{decision.wait_s:g}\t{decision.reason}")
     return 0
 
 

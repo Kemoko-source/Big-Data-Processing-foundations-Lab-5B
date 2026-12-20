@@ -64,8 +64,8 @@ def strim(s):                      # Spark trim(): spaces only
 
 
 def text(s):
-    t = strim(s)
-    return t if t else None        # "" and NULL -> NULL
+    trimmed = strim(s)
+    return trimmed if trimmed else None        # "" and NULL -> NULL
 
 
 def event_type(s):
@@ -75,24 +75,24 @@ def event_type(s):
 
 
 def event_time_utc(s):
-    t = strim(s)
-    if t is None:
+    trimmed = strim(s)
+    if trimmed is None:
         return None
     try:
-        if EPOCH_MS.match(t):
-            return dt.datetime.fromtimestamp(int(t) / 1000, UTC).replace(
-                microsecond=(int(t) % 1000) * 1000)
-        if DAY_FIRST.match(t):
-            return dt.datetime.strptime(t, "%d/%m/%Y %H:%M").replace(tzinfo=UTC)
-        m = ISO.match(t)
-        if m:
-            y, mo, d, h, mi, se, frac, zone = m.groups()
+        if EPOCH_MS.match(trimmed):
+            return dt.datetime.fromtimestamp(int(trimmed) / 1000, UTC).replace(
+                microsecond=(int(trimmed) % 1000) * 1000)
+        if DAY_FIRST.match(trimmed):
+            return dt.datetime.strptime(trimmed, "%d/%m/%Y %H:%M").replace(tzinfo=UTC)
+        iso_match = ISO.match(trimmed)
+        if iso_match:
+            year, month, day, hour, minute, second, frac, zone = iso_match.groups()
             micro = int((frac or "0")[:6].ljust(6, "0"))
-            ts = dt.datetime(int(y), int(mo), int(d), int(h), int(mi), int(se), micro, UTC)
+            ts = dt.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second), micro, UTC)
             if zone and zone != "Z":
                 sign = 1 if zone[0] == "+" else -1
-                z = zone[1:].replace(":", "")
-                ts -= sign * dt.timedelta(hours=int(z[:2]), minutes=int(z[2:]))
+                offset = zone[1:].replace(":", "")
+                ts -= sign * dt.timedelta(hours=int(offset[:2]), minutes=int(offset[2:]))
             return ts
     except ValueError:             # impossible date or time: NULL, as try_cast / try_to_timestamp
         return None
@@ -106,44 +106,44 @@ def category(s):
 
 
 def price(s):
-    t = strim(s)
-    if t is None:
+    trimmed = strim(s)
+    if trimmed is None:
         return None
-    t = re.sub(r",", "", re.sub(r"(?i)^GHS\s*", "", t))
-    if t.lower() in ("", "null", "n/a"):
+    trimmed = re.sub(r",", "", re.sub(r"(?i)^GHS\s*", "", trimmed))
+    if trimmed.lower() in ("", "null", "n/a"):
         return None
     try:
-        d = Decimal(t.strip())
+        amount = Decimal(trimmed.strip())
     except InvalidOperation:
         return None
-    if not d.is_finite():
+    if not amount.is_finite():
         return None
-    d = d.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return d if abs(d) < Decimal("1e10") else None     # decimal(12,2) overflow -> NULL
+    amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return amount if abs(amount) < Decimal("1e10") else None     # decimal(12,2) overflow -> NULL
 
 
 def quantity(s):
-    t = strim(s)
-    if t is None or not INT.match(t):
+    trimmed = strim(s)
+    if trimmed is None or not INT.match(trimmed):
         return None
-    v = int(t)
-    return v if -2**31 <= v < 2**31 else None
+    value = int(trimmed)
+    return value if -2**31 <= value < 2**31 else None
 
 
 def ts_text(ts):                   # date_format(..., 'yyyy-MM-dd HH:mm:ss.SSSSSS') + '+00'
     return None if ts is None else ts.strftime("%Y-%m-%d %H:%M:%S.%f") + "+00"
 
 
-def spark_string(v):
+def spark_string(value):
     """cast(... as string) as Spark writes it, for the business key."""
-    if v is None:
+    if value is None:
         return NULL_MARK
-    if isinstance(v, dt.datetime):
-        s = v.strftime("%Y-%m-%d %H:%M:%S")
-        if v.microsecond:
-            s += ("." + f"{v.microsecond:06d}").rstrip("0")
-        return s
-    return str(v)
+    if isinstance(value, dt.datetime):
+        text_value = value.strftime("%Y-%m-%d %H:%M:%S")
+        if value.microsecond:
+            text_value += ("." + f"{value.microsecond:06d}").rstrip("0")
+        return text_value
+    return str(value)
 
 
 def business_key(*vals):
@@ -171,51 +171,61 @@ def parse_fields(line):
     return (row + [None] * len(HEADER))[:len(HEADER)]
 
 
+def as_text(value):
+    return None if value is None else str(value)
+
+
 def prepare_file(path, name, landed_at):
+    """One stage row per line, as a tuple in writer.STAGE_COLUMNS order."""
     lines = read_lines(path)
     kinds = []
-    for v in lines:
-        blank = strim(v) == ""
-        header = (not blank) and bool(HEADER_TEST.search(v)) and bool(HEADER_TEST_2.search(v))
+    for line in lines:
+        blank = strim(line) == ""
+        header = (not blank) and bool(HEADER_TEST.search(line)) and bool(HEADER_TEST_2.search(line))
         kinds.append((blank, header))
-    bad_header = any(h and v not in DOCUMENTED_HEADERS for v, (b, h) in zip(lines, kinds))
+    bad_header = any(header and line not in DOCUMENTED_HEADERS for line, (_, header) in zip(lines, kinds))
     landed_text = ts_text(landed_at)
-    for v, (blank, header) in zip(lines, kinds):
+    for line, (blank, header) in zip(lines, kinds):
         line_kind = "blank" if blank else "header" if header else "data"
-        f = dict(zip(HEADER, parse_fields(v)))
-        n_fields = len(FIELD_SPLIT.split(v))
-        n = {"event_id": text(f["event_id"]), "session": text(f["session_id"]),
-             "customer": text(f["customer_id"]), "product": text(f["product_id"]),
-             "time": event_time_utc(f["event_time"]), "type": event_type(f["event_type"]),
-             "category": category(f["category"]), "quantity": quantity(f["quantity"]),
-             "price": price(f["unit_price"]), "currency": text(f["currency"]),
-             "device": text(f["device"]), "city": text(f["city"])}
-        price_ghs = (n["price"] if n["currency"] == "GHS"
-                     else (n["price"] / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                     if n["currency"] == "GHp" and n["price"] is not None else None)
+        fields = dict(zip(HEADER, parse_fields(line)))
+        field_count = len(FIELD_SPLIT.split(line))
+        clean = {"event_id": text(fields["event_id"]), "session": text(fields["session_id"]),
+                 "customer": text(fields["customer_id"]), "product": text(fields["product_id"]),
+                 "time": event_time_utc(fields["event_time"]), "type": event_type(fields["event_type"]),
+                 "category": category(fields["category"]), "quantity": quantity(fields["quantity"]),
+                 "price": price(fields["unit_price"]), "currency": text(fields["currency"]),
+                 "device": text(fields["device"]), "city": text(fields["city"])}
+        price_ghs = (clean["price"] if clean["currency"] == "GHS"
+                     else (clean["price"] / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                     if clean["currency"] == "GHp" and clean["price"] is not None else None)
         if bad_header:
             reason = "bad_header"
-        elif n_fields < len(HEADER):
+        elif field_count < len(HEADER):
             reason = "short_line"
-        elif n["time"] is None:
+        elif clean["time"] is None:
             reason = "bad_event_time"
-        elif n["type"] is None:
+        elif clean["type"] is None:
             reason = "unknown_event_type"
-        elif n["type"] == "purchase" and ((n["quantity"] or 0) < 1 or price_ghs is None):
+        elif clean["type"] == "purchase" and ((clean["quantity"] or 0) < 1 or price_ghs is None):
             reason = "bad_quantity_or_price"
         else:
             reason = None
         kind = ("blank" if blank else "quarantine" if bad_header else "header" if header
                 else "quarantine" if reason else "event")
-        key = (business_key(n["session"], n["customer"], n["product"], n["time"], n["type"],
-                            n["category"], n["quantity"], n["price"], n["currency"],
-                            n["device"], n["city"]) if kind == "event" else None)
-        s = lambda x: None if x is None else str(x)
-        yield (line_kind, kind, reason if kind == "quarantine" else None, key, n["event_id"],
-               n["session"], n["customer"], n["product"], ts_text(n["time"]), n["type"],
-               n["category"], s(n["quantity"]), s(n["price"]), n["currency"], s(price_ghs),
-               n["device"], n["city"], name, landed_text, v,
-               hashlib.sha256(v.encode()).hexdigest())
+        key = (business_key(clean["session"], clean["customer"], clean["product"], clean["time"],
+                            clean["type"], clean["category"], clean["quantity"], clean["price"],
+                            clean["currency"], clean["device"], clean["city"]) if kind == "event" else None)
+        stage_row = {
+            "line_kind": line_kind, "kind": kind, "reason": reason if kind == "quarantine" else None,
+            "event_key": key, "event_id": clean["event_id"], "session_id": clean["session"],
+            "customer_id": clean["customer"], "product_id": clean["product"],
+            "event_time": ts_text(clean["time"]), "event_type": clean["type"],
+            "category": clean["category"], "quantity": as_text(clean["quantity"]),
+            "unit_price": as_text(clean["price"]), "currency": clean["currency"],
+            "price_ghs": as_text(price_ghs), "device": clean["device"], "city": clean["city"],
+            "file_name": name, "landed_at": landed_text, "line": line,
+            "line_sha256": hashlib.sha256(line.encode()).hexdigest()}
+        yield tuple(stage_row[column] for column in STAGE_COLUMNS)   # KeyError if the two drift
 
 
 # ---- the loop --------------------------------------------------------------------------------
@@ -246,34 +256,32 @@ def main() -> int:
     while True:
         tick = time.monotonic()
         new = []
-        with os.scandir(folder) as it:
-            for e in it:
-                if (e.is_file() and e.name.startswith("events_") and e.name.endswith(".csv")
-                        and e.name not in done):
-                    ms = e.stat().st_mtime_ns // 1_000_000       # Spark keeps milliseconds
-                    new.append((e.name, e.path,
-                                dt.datetime.fromtimestamp(ms // 1000, UTC).replace(
-                                    microsecond=(ms % 1000) * 1000)))
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if (entry.is_file() and entry.name.startswith("events_") and entry.name.endswith(".csv")
+                        and entry.name not in done):
+                    landed_ms = entry.stat().st_mtime_ns // 1_000_000       # Spark keeps milliseconds
+                    new.append((entry.name, entry.path,
+                                dt.datetime.fromtimestamp(landed_ms // 1000, UTC).replace(
+                                    microsecond=(landed_ms % 1000) * 1000)))
         if new:
             new.sort()
             started = dt.datetime.now(UTC)
-            t0 = time.monotonic()
+            batch_started = time.monotonic()
             rows = (r for name, path, landed in new for r in prepare_file(path, name, landed))
-            res = write_batch(args.schema, args.stream_name, batch_id, rows, started)
+            batch_result = write_batch(args.schema, args.stream_name, batch_id, rows, started)
             done.update(name for name, _, _ in new)
-            oldest = (res["committed_at"] - res["first_landed_at"]).total_seconds()
-            log(f"batch {batch_id}: files={res['files']} lines={res['lines']} "
-                f"data={res['data_lines']} keyed={res['keyed_rows']} "
-                f"new_events={res['new_events']} new_sources={res['new_sources']} "
-                f"quarantined={res['quarantined_lines']} scoreboard_cells={res['scoreboard_cells']} "
-                f"took={time.monotonic() - t0:.2f}s oldest_landed_to_commit={oldest:.2f}s")
+            oldest = (batch_result["committed_at"] - batch_result["first_landed_at"]).total_seconds()
+            log(f"batch {batch_id}: files={batch_result['files']} lines={batch_result['lines']} "
+                f"data={batch_result['data_lines']} keyed={batch_result['keyed_rows']} "
+                f"new_events={batch_result['new_events']} new_sources={batch_result['new_sources']} "
+                f"quarantined={batch_result['quarantined_lines']} scoreboard_cells={batch_result['scoreboard_cells']} "
+                f"took={time.monotonic() - batch_started:.2f}s oldest_landed_to_commit={oldest:.2f}s")
             batch_id += 1
         if args.once:
             return 0
         time.sleep(max(0.0, args.interval_seconds - (time.monotonic() - tick)))
 
-
-assert len(STAGE_COLUMNS) == 21, "poller rows follow writer.STAGE_COLUMNS"
 
 if __name__ == "__main__":
     sys.exit(main())

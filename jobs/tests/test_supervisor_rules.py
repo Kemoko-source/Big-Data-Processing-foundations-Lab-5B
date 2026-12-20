@@ -23,20 +23,20 @@ def expect(name, got, want):
 
 
 def act(**kw):
-    d = sr.decide(**kw)
-    return (d.action, d.wait_s)
+    decision = sr.decide(**kw)
+    return (decision.action, decision.wait_s)
 
 
 def crash_loop(stop_times, container="running"):
     """Feed unexpected stops at the given offsets (s); the supervisor restarts whenever told
     to. Returns the actions in order."""
     restarts, out = [], []
-    for off in stop_times:
-        d = sr.decide(now=T0 + off, supervised_since=T0, container=container, restarts=restarts)
-        out.append(d.action)
-        if d.action in ("RESTART", "CONTAINER_UP"):
-            restarts.append(T0 + off + d.wait_s)
-        if d.action == "GIVE_UP":
+    for offset in stop_times:
+        decision = sr.decide(now=T0 + offset, supervised_since=T0, container=container, restarts=restarts)
+        out.append(decision.action)
+        if decision.action in ("RESTART", "CONTAINER_UP"):
+            restarts.append(T0 + offset + decision.wait_s)
+        if decision.action == "GIVE_UP":
             break
     return out
 
@@ -83,12 +83,12 @@ expect("a restart exactly 15 min old has left the window",
 expect("restarts older than the window are forgotten",
        act(now=T0 + 2000, supervised_since=T0, container="running",
            restarts=[T0, T0 + 10, T0 + 20, T0 + 1500]), ("RESTART", 10))
-d = sr.decide(now=T0 + 60, supervised_since=T0, container="running",
-              restarts=[T0 + 10, T0 + 20, T0 + 30])
+give_up = sr.decide(now=T0 + 60, supervised_since=T0, container="running",
+                    restarts=[T0 + 10, T0 + 20, T0 + 30])
 expect("give-up reason names the count, the window and the runbook",
-       all(s in d.reason for s in ("3 restarts", "15 min", "alert", "runbook section 5")), True)
-d = sr.decide(now=T0 + 60, supervised_since=T0, container="running", restarts=[T0 + 10])
-expect("restart reason says which restart it is", "restart 2 of 3" in d.reason, True)
+       all(s in give_up.reason for s in ("3 restarts", "15 min", "alert", "runbook section 5")), True)
+restart = sr.decide(now=T0 + 60, supervised_since=T0, container="running", restarts=[T0 + 10])
+expect("restart reason says which restart it is", "restart 2 of 3" in restart.reason, True)
 # settings
 expect("settings change the rules (back-off 30 s, give up after 1 restart in 5 min)",
        [act(now=T0 + 60, supervised_since=T0, container="running", backoff_s=30)[0:2],

@@ -89,17 +89,17 @@ def line(r: dict) -> str:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--schema", required=True)
-    ap.add_argument("--stream", required=True)
-    ap.add_argument("--folder", required=True)
-    ap.add_argument("--threshold", type=float, default=30.0, help="seconds (the brief's 30)")
-    ap.add_argument("--window", type=float, default=120.0,
-                    help="seconds of recent commits to look at")
-    args = ap.parse_args()
-    r = check(args.schema, args.stream, args.folder, args.threshold, args.window)
-    print(line(r), flush=True)
-    return 1 if r["state"] == "STALE" else 0
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--schema", required=True)
+    parser.add_argument("--stream", required=True)
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--threshold", type=float, default=30.0, help="seconds (the brief's 30)")
+    parser.add_argument("--window", type=float, default=120.0,
+                        help="seconds of recent commits to look at")
+    args = parser.parse_args()
+    result = check(args.schema, args.stream, args.folder, args.threshold, args.window)
+    print(line(result), flush=True)
+    return 1 if result["state"] == "STALE" else 0
 
 
 if __name__ == "__main__":

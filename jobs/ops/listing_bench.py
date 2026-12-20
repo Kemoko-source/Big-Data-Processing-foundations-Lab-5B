@@ -18,36 +18,35 @@ from kloudkart.session import spark_session
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("folders", nargs="+")
-    ap.add_argument("--repeat", type=int, default=7)
-    a = ap.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folders", nargs="+")
+    parser.add_argument("--repeat", type=int, default=7)
+    args = parser.parse_args()
     spark = spark_session("kloudkart-listing-bench")
     jvm = spark._jvm
     conf = spark._jsc.hadoopConfiguration()
-    res = {}
-    for i in range(a.repeat):
-        for folder in a.folders:
+    timings = {}   # folder -> [(hadoop seconds, python seconds, files listed)]
+    for run in range(args.repeat):
+        for folder in args.folders:
             path = jvm.org.apache.hadoop.fs.Path(f"file://{folder}")
             fs = path.getFileSystem(conf)
-            t0 = time.perf_counter()
-            st = fs.listStatus(path)          # inside the JVM: each file's length and mtime
-            n = len(st)                        # one call back to Python, not one per file
-            h = time.perf_counter() - t0
-            t0 = time.perf_counter()
-            m = 0
-            with os.scandir(folder) as it:
-                for e in it:
-                    if e.is_file() and e.name.endswith(".csv"):
-                        e.stat(); m += 1
-            p = time.perf_counter() - t0
-            res.setdefault(folder, []).append((h, p, n))
-            print(f"run {i} {folder}: files={n} hadoop_listStatus={h * 1000:.0f} ms "
-                  f"python_scandir={p * 1000:.0f} ms", flush=True)
-    for folder, v in res.items():
-        print(f"median {folder}: files={v[0][2]} hadoop_listStatus="
-              f"{statistics.median(x[0] for x in v) * 1000:.0f} ms python_scandir="
-              f"{statistics.median(x[1] for x in v) * 1000:.0f} ms (n={len(v)})", flush=True)
+            started = time.perf_counter()
+            statuses = fs.listStatus(path)      # inside the JVM: each file's length and mtime
+            files_listed = len(statuses)         # one call back to Python, not one per file
+            hadoop_s = time.perf_counter() - started
+            started = time.perf_counter()
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.is_file() and entry.name.endswith(".csv"):
+                        entry.stat()
+            python_s = time.perf_counter() - started
+            timings.setdefault(folder, []).append((hadoop_s, python_s, files_listed))
+            print(f"run {run} {folder}: files={files_listed} hadoop_listStatus={hadoop_s * 1000:.0f} ms "
+                  f"python_scandir={python_s * 1000:.0f} ms", flush=True)
+    for folder, runs in timings.items():
+        print(f"median {folder}: files={runs[0][2]} hadoop_listStatus="
+              f"{statistics.median(r[0] for r in runs) * 1000:.0f} ms python_scandir="
+              f"{statistics.median(r[1] for r in runs) * 1000:.0f} ms (n={len(runs)})", flush=True)
 
 
 if __name__ == "__main__":

@@ -18,10 +18,7 @@ import datetime as dt
 import psycopg
 from psycopg import sql
 
-STAGE_COLUMNS = ["line_kind", "kind", "reason", "event_key", "event_id", "session_id", "customer_id",
-                 "product_id", "event_time", "event_type", "category", "quantity",
-                 "unit_price", "currency", "price_ghs", "device", "city", "file_name",
-                 "landed_at", "line", "line_sha256"]
+from kloudkart.columns import STAGE_COLUMNS
 
 STAGE_DDL = ("CREATE TEMP TABLE stage (" + ", ".join(f"{c} text" for c in STAGE_COLUMNS)
              + ") ON COMMIT DROP")

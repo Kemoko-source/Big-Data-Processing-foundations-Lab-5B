@@ -46,8 +46,8 @@ def utc(t: dt.datetime) -> str:
 
 
 def minutes(seconds: float) -> str:
-    m, s = divmod(int(round(seconds)), 60)
-    return f"{m} min {s:02d} s" if m else f"{s} s"
+    whole_minutes, rest = divmod(int(round(seconds)), 60)
+    return f"{whole_minutes} min {rest:02d} s" if whole_minutes else f"{rest} s"
 
 
 class Alerter:
@@ -125,8 +125,8 @@ def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
     if last.get("error"):
         detail = f"last check: state=UNKNOWN error={last['error']}"
     else:
-        rw = last["recent_worst"]
-        slowest = "n/a" if rw is None else f"{rw:.0f} s"
+        recent_worst = last["recent_worst"]
+        slowest = "n/a" if recent_worst is None else f"{recent_worst:.0f} s"
         detail = (f"last check {utc(last['checked_at'])}: {last['pending']} file(s) waiting, oldest waiting "
                   f"{last['oldest_pending_wait_s']:.0f} s; {last['recent_files']} file(s) "
                   f"stored since the previous check, slowest {slowest}; "
@@ -142,22 +142,69 @@ def compose(kind: str, facts: dict, last: dict, args) -> EmailMessage:
 
 
 def send(msg: EmailMessage, host: str, port: int) -> None:
-    with smtplib.SMTP(host, port, timeout=10) as s:
-        s.send_message(msg)
+    with smtplib.SMTP(host, port, timeout=10) as smtp:
+        smtp.send_message(msg)
+
+
+def run_check(args, since, counted):
+    """One check. Returns (bad, worst seconds, state, facts for the log and the email, the
+    next check's since and exclude)."""
+    try:
+        result = status.check(args.schema, args.stream, args.folder, args.threshold,
+                              window=args.interval, since=since, exclude=counted)
+    except Exception as exc:     # cannot check: never treat as fresh
+        error = f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"
+        return True, 0.0, "UNKNOWN", {"error": error}, since, counted
+    worst = max(result["oldest_pending_wait_s"], result["recent_worst_landed_to_commit_s"] or 0.0)
+    last = {"checked_at": result["checked_at"],
+            "pending": result["pending"], "oldest_pending_wait_s": result["oldest_pending_wait_s"],
+            "recent_files": result["recent_files"],
+            "recent_worst": result["recent_worst_landed_to_commit_s"],
+            "last_batch": result["last_batch"]}
+    next_since = result["db_now"] - dt.timedelta(seconds=OVERLAP_S)
+    return (result["state"] == "STALE", worst, result["state"], last, next_since,
+            result["recent_names"])
+
+
+def describe(last: dict) -> str:
+    """The check's facts for its log line."""
+    if last.get("error"):
+        return f"error={last['error']}"
+    recent_worst = last["recent_worst"]
+    return (f"pending={last['pending']} "
+            f"oldest_wait_s={last['oldest_pending_wait_s']:.1f} "
+            f"stored_since_last={last['recent_files']} "
+            f"slowest_s={'n/a' if recent_worst is None else f'{recent_worst:.1f}'} "
+            f"last_batch={last['last_batch']}")
+
+
+def send_outbox(outbox: list, host: str, port: int, mail_to: str) -> None:
+    """Send the queued messages in order; on a failure keep it and the rest for the next check."""
+    while outbox:
+        kind, msg = outbox[0]
+        try:
+            send(msg, host, port)
+        except Exception as exc:
+            print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SEND FAILED {kind}: "
+                  f"{type(exc).__name__}: {exc}; retrying at the next check", flush=True)
+            return
+        print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SENT {kind} to {mail_to}: "
+              f"{msg['Subject']}", flush=True)
+        outbox.pop(0)
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--schema", required=True)
-    ap.add_argument("--stream", required=True)
-    ap.add_argument("--folder", required=True)
-    ap.add_argument("--threshold", type=float, default=30.0)
-    ap.add_argument("--interval", type=float, default=30.0)
-    ap.add_argument("--fire-after", type=int, default=2)
-    ap.add_argument("--clear-after", type=int, default=2)
-    ap.add_argument("--remind-minutes", type=float, default=30.0)
-    ap.add_argument("--checks", type=int, default=0, help="stop after N checks (0 = run on)")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--schema", required=True)
+    parser.add_argument("--stream", required=True)
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--threshold", type=float, default=30.0)
+    parser.add_argument("--interval", type=float, default=30.0)
+    parser.add_argument("--fire-after", type=int, default=2)
+    parser.add_argument("--clear-after", type=int, default=2)
+    parser.add_argument("--remind-minutes", type=float, default=30.0)
+    parser.add_argument("--checks", type=int, default=0, help="stop after N checks (0 = run on)")
+    args = parser.parse_args()
     args.mail_from = os.environ.get("ALERT_FROM", "freshness-alert@kloudkart.example")
     args.mail_to = os.environ.get("ALERT_TO", "oncall-data@kloudkart.example")
     host = os.environ.get("ALERT_SMTP_HOST", "mailpit")
@@ -169,58 +216,22 @@ def main() -> int:
           f"threshold={args.threshold:g}s interval={args.interval:g}s "
           f"fire_after={args.fire_after} clear_after={args.clear_after} "
           f"remind={args.remind_minutes:g}min mail={host}:{port} to={args.mail_to}", flush=True)
-    since, counted, outbox, n = None, frozenset(), [], 0
+    since, counted, outbox, checks_done = None, frozenset(), [], 0
     next_at = time.monotonic()
     while True:
         now = dt.datetime.now(dt.timezone.utc)
-        last = {}
-        try:
-            r = status.check(args.schema, args.stream, args.folder, args.threshold,
-                             window=args.interval, since=since, exclude=counted)
-            since = r["db_now"] - dt.timedelta(seconds=OVERLAP_S)
-            counted = r["recent_names"]
-            bad = r["state"] == "STALE"
-            worst = max(r["oldest_pending_wait_s"], r["recent_worst_landed_to_commit_s"] or 0.0)
-            last = {"checked_at": r["checked_at"],
-                    "pending": r["pending"], "oldest_pending_wait_s": r["oldest_pending_wait_s"],
-                    "recent_files": r["recent_files"],
-                    "recent_worst": r["recent_worst_landed_to_commit_s"],
-                    "last_batch": r["last_batch"]}
-            state = r["state"]
-        except Exception as exc:     # cannot check: never treat as fresh
-            bad, worst, state = True, 0.0, "UNKNOWN"
-            last = {"error": f"{type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}"}
+        bad, worst, state, last, since, counted = run_check(args, since, counted)
         for kind, facts in alerter.step(now, bad, worst):
             outbox.append((kind, compose(kind, facts, last, args)))
-        if last.get("error"):
-            desc = f"error={last['error']}"
-        else:
-            rw = last["recent_worst"]
-            desc = (f"pending={last['pending']} "
-                    f"oldest_wait_s={last['oldest_pending_wait_s']:.1f} "
-                    f"stored_since_last={last['recent_files']} "
-                    f"slowest_s={'n/a' if rw is None else f'{rw:.1f}'} "
-                    f"last_batch={last['last_batch']}")
         print(f"# {utc(now)} check: state={state} bad_streak={alerter.bad_streak} "
               f"good_streak={alerter.good_streak} alert={'FIRING' if alerter.firing else 'OK'} "
-              f"{desc}", flush=True)
-        while outbox:
-            kind, msg = outbox[0]
-            try:
-                send(msg, host, port)
-            except Exception as exc:
-                print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SEND FAILED {kind}: "
-                      f"{type(exc).__name__}: {exc}; retrying at the next check", flush=True)
-                break
-            print(f"# {utc(dt.datetime.now(dt.timezone.utc))} SENT {kind} to {args.mail_to}: "
-                  f"{msg['Subject']}", flush=True)
-            outbox.pop(0)
-        n += 1
-        if args.checks and n >= args.checks:
+              f"{describe(last)}", flush=True)
+        send_outbox(outbox, host, port, args.mail_to)
+        checks_done += 1
+        if args.checks and checks_done >= args.checks:
             return 0
         next_at += args.interval
         time.sleep(max(0.0, next_at - time.monotonic()))
-
 
 if __name__ == "__main__":
     sys.exit(main())

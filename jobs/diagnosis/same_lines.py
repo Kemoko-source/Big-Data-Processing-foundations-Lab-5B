@@ -7,36 +7,50 @@ skipped. Used to show that live run 1 (landing/live, files 2-400) carries normal
 
     python3 jobs/diagnosis/same_lines.py <folder_a> <min_a> <max_a> <folder_b> <min_b> <max_b>
 """
+import argparse
 import collections
 import os
 import re
-import sys
 
 NAME = re.compile(r"^events_(\d{6})_\d{8}T\d{6}\.csv$")
 
 
-def lines(folder, lo, hi):
-    names = [n for n in os.listdir(folder) if NAME.match(n) and lo <= int(NAME.match(n).group(1)) <= hi]
-    c = collections.Counter()
-    for n in names:
-        for line in open(os.path.join(folder, n), encoding="utf-8", errors="replace"):
-            line = line.rstrip("\r\n")
-            if not line.strip() or line.startswith("event_id,"):
-                continue
-            p = line.split(",", 2)
-            c[(p[0], p[2] if len(p) > 2 else "")] += 1
-    return len(names), c
+def file_seq(name):
+    """The file's sequence number, or None for a name that is not a feed file."""
+    match = NAME.match(name)
+    return int(match[1]) if match else None
+
+
+def data_lines(folder, first_seq, last_seq):
+    """(files read, multiset of data lines without their event_time field)."""
+    names = [name for name in os.listdir(folder)
+             if file_seq(name) is not None and first_seq <= file_seq(name) <= last_seq]
+    counts = collections.Counter()
+    for name in names:
+        with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as source:
+            for line in source:
+                line = line.rstrip("\r\n")
+                if not line.strip() or line.startswith("event_id,"):
+                    continue
+                fields = line.split(",", 2)   # event_id, event_time, the rest
+                counts[(fields[0], fields[2] if len(fields) > 2 else "")] += 1
+    return len(names), counts
 
 
 def main():
-    fa, la, ha, fb, lb, hb = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), int(sys.argv[6])
-    na, a = lines(fa, la, ha)
-    nb, b = lines(fb, lb, hb)
-    print(f"A {fa} files {la}-{ha}: {na} files, {sum(a.values())} data lines")
-    print(f"B {fb} files {lb}-{hb}: {nb} files, {sum(b.values())} data lines")
-    print(f"lines in A not in B: {sum((a - b).values())}")
-    print(f"lines in B not in A: {sum((b - a).values())}")
-    print("RESULT: " + ("same lines apart from event_time" if a == b else "DIFFER"))
+    parser = argparse.ArgumentParser(description="Are two runs' data lines the same, apart from event_time?")
+    for side in ("a", "b"):
+        parser.add_argument(f"folder_{side}")
+        parser.add_argument(f"min_{side}", type=int, help="first file sequence number")
+        parser.add_argument(f"max_{side}", type=int, help="last file sequence number")
+    args = parser.parse_args()
+    files_a, lines_a = data_lines(args.folder_a, args.min_a, args.max_a)
+    files_b, lines_b = data_lines(args.folder_b, args.min_b, args.max_b)
+    print(f"A {args.folder_a} files {args.min_a}-{args.max_a}: {files_a} files, {sum(lines_a.values())} data lines")
+    print(f"B {args.folder_b} files {args.min_b}-{args.max_b}: {files_b} files, {sum(lines_b.values())} data lines")
+    print(f"lines in A not in B: {sum((lines_a - lines_b).values())}")
+    print(f"lines in B not in A: {sum((lines_b - lines_a).values())}")
+    print("RESULT: " + ("same lines apart from event_time" if lines_a == lines_b else "DIFFER"))
 
 
 if __name__ == "__main__":

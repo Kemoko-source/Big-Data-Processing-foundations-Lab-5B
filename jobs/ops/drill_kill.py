@@ -29,15 +29,16 @@ def utc() -> str:
 
 def job_pids(stream: str) -> list:
     pids = []
-    for p in os.listdir("/proc"):
-        if not p.isdigit() or int(p) == os.getpid():
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit() or int(entry) == os.getpid():
             continue
         try:
-            cmd = open(f"/proc/{p}/cmdline", "rb").read().replace(b"\0", b" ").decode()
+            with open(f"/proc/{entry}/cmdline", "rb") as source:
+                command = source.read().replace(b"\0", b" ").decode()
         except OSError:
             continue
-        if "stream_events.py" in cmd and f"--stream-name {stream}" in cmd + " ":
-            pids.append(int(p))
+        if "stream_events.py" in command and f"--stream-name {stream}" in command + " ":
+            pids.append(int(entry))
     return pids
 
 

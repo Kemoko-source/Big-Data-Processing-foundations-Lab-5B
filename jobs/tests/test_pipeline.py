@@ -22,8 +22,8 @@ from psycopg import sql
 from kloudkart.contract import HEADER, LINE_SCHEMA
 from kloudkart.feed import file_columns
 from kloudkart.session import spark_session
-from kloudkart.transform import OUT_COLUMNS, prepare
-from kloudkart.writer import is_committed, write_batch
+from kloudkart.transform import prepare
+from kloudkart.writer import STAGE_COLUMNS, is_committed, write_batch
 
 H = ",".join(HEADER)
 FAILS = []
@@ -103,57 +103,57 @@ def write_feed(folder: str, files: dict) -> None:
 def prepared(spark, folder: str, names: list) -> list:
     df = file_columns(spark.read.schema(LINE_SCHEMA)
                       .text([os.path.join(folder, n) for n in names]))
-    return [r.asDict() for r in prepare(df).select(*OUT_COLUMNS).collect()]
+    return [r.asDict() for r in prepare(df).select(*STAGE_COLUMNS).collect()]
 
 
 # --------------------------------------------------------------------- part 1: transform
 def test_transform(spark, folder: str) -> list:
     rows = prepared(spark, folder, [F1, F2, F3, F4, F5])
     by_line = {}
-    for r in rows:
-        by_line.setdefault((r["file_name"], r["line"]), []).append(r)
+    for row in rows:
+        by_line.setdefault((row["file_name"], row["line"]), []).append(row)
 
     def one(fname, line):
         got = by_line.get((fname, line), [])
         return got[0] if len(got) == 1 else None
 
-    for i, exp in EXPECT_F1.items():
-        line = F1_LINES[i]
-        r = one(F1, line)
-        if r is None:
-            check(f"F1 line {i}: read once", False, f"found {len(by_line.get((F1, line), []))}")
+    for index, exp in EXPECT_F1.items():
+        line = F1_LINES[index]
+        row = one(F1, line)
+        if row is None:
+            check(f"F1 line {index}: read once", False, f"found {len(by_line.get((F1, line), []))}")
             continue
         kind, reason, etype, etime, ghs, cat = exp
-        got = (r["kind"], r["reason"], r["event_type"] if kind == "event" else None,
-               r["event_time"] if kind == "event" else None,
-               r["price_ghs"] if kind == "event" else None,
-               r["category"] if kind == "event" else None)
-        check(f"F1 line {i}: {kind}{' ' + reason if reason else ''}"
+        got = (row["kind"], row["reason"], row["event_type"] if kind == "event" else None,
+               row["event_time"] if kind == "event" else None,
+               row["price_ghs"] if kind == "event" else None,
+               row["category"] if kind == "event" else None)
+        check(f"F1 line {index}: {kind}{' ' + reason if reason else ''}"
               f"{' ' + etype if etype else ''}", got == exp, f"got {got}")
 
-    k = lambda i: one(F1, F1_LINES[i])["event_key"]
+    key_of = lambda index: one(F1, F1_LINES[index])["event_key"]
     check("K3: same event, new id, other spelling and time format -> same key (b')",
-          k(1) == k(2))
-    check("K3: same id, different event -> different key (c)", k(1) != k(16))
-    check("K3: different events -> different keys", len({k(i) for i in (1, 3, 4, 5, 6, 7)}) == 6)
+          key_of(1) == key_of(2))
+    check("K3: same id, different event -> different key (c)", key_of(1) != key_of(16))
+    check("K3: different events -> different keys", len({key_of(index) for index in (1, 3, 4, 5, 6, 7)}) == 6)
 
-    r = one(F2, F2_LINES[1])
-    check("ab_variant header: row is an event", r is not None and r["kind"] == "event",
-          str(r and r["kind"]))
-    r = one(F2, F2_LINES[0])
-    check("ab_variant header: header line counted as header", r is not None
-          and (r["line_kind"], r["kind"]) == ("header", "header"))
-    r = one(F3, F3_LINES[0])
-    check("no header: row read by position", r is not None and r["kind"] == "event"
-          and r["event_type"] == "cart_add" and r["price_ghs"] == "2000.00", str(r))
+    row = one(F2, F2_LINES[1])
+    check("ab_variant header: row is an event", row is not None and row["kind"] == "event",
+          str(row and row["kind"]))
+    row = one(F2, F2_LINES[0])
+    check("ab_variant header: header line counted as header", row is not None
+          and (row["line_kind"], row["kind"]) == ("header", "header"))
+    row = one(F3, F3_LINES[0])
+    check("no header: row read by position", row is not None and row["kind"] == "event"
+          and row["event_type"] == "cart_add" and row["price_ghs"] == "2000.00", str(row))
     for fname, lines, label in [(F4, F4_LINES, "reordered"), (F5, F5_LINES, "other-case")]:
-        h, d = one(fname, lines[0]), one(fname, lines[1])
+        header_row, data_row = one(fname, lines[0]), one(fname, lines[1])
         check(f"{label} header: header line quarantined as bad_header",
-              h is not None and (h["line_kind"], h["kind"], h["reason"])
-              == ("header", "quarantine", "bad_header"), str(h))
+              header_row is not None and (header_row["line_kind"], header_row["kind"], header_row["reason"])
+              == ("header", "quarantine", "bad_header"), str(header_row))
         check(f"{label} header: data line quarantined as bad_header",
-              d is not None and (d["line_kind"], d["kind"], d["reason"])
-              == ("data", "quarantine", "bad_header"), str(d))
+              data_row is not None and (data_row["line_kind"], data_row["kind"], data_row["reason"])
+              == ("data", "quarantine", "bad_header"), str(data_row))
     check("every line read exactly once",
           len(rows) == len(F1_LINES) + len(F2_LINES) + len(F3_LINES) + len(F4_LINES)
           + len(F5_LINES), f"{len(rows)} rows")
@@ -161,11 +161,11 @@ def test_transform(spark, folder: str) -> list:
 
 
 # ------------------------------------------------------------------------ part 2: writer
-def query(schema: str, q: str):
+def query(schema: str, statement: str):
     with psycopg.connect() as conn:
         cur = conn.cursor()
         cur.execute(sql.SQL("SET search_path = {}").format(sql.Identifier(schema)))
-        cur.execute(q)
+        cur.execute(statement)
         return cur.fetchone()
 
 
@@ -175,7 +175,7 @@ def test_writer(spark, folder: str, schema: str, rows: list) -> None:
                              "{}.batch_files, {}.batch_ledger, {}.scoreboard")
                      .format(*[sql.Identifier(schema)] * 6))
     stream = "test_unit_v1"
-    as_tuples = lambda rs: [tuple(r[c] for c in OUT_COLUMNS) for r in rs]
+    as_tuples = lambda prepared: [tuple(row[column] for column in STAGE_COLUMNS) for row in prepared]
     now = lambda: dt.datetime.now(dt.timezone.utc)
 
     first = write_batch(schema, stream, 0, as_tuples(rows), now())

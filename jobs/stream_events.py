@@ -24,15 +24,12 @@ from pyspark.sql.streaming import StreamingQueryListener
 from kloudkart.contract import FILE_GLOB, LINE_SCHEMA
 from kloudkart.feed import file_columns
 from kloudkart.session import spark_session
-from kloudkart.transform import OUT_COLUMNS, prepare
+from kloudkart.transform import prepare
 from kloudkart.writer import STAGE_COLUMNS, is_committed, ledger_has_stream, write_batch
 
 # How often the job looks for new files. A tuning knob for the 30-second freshness target:
 # measured in latency_report.md before it is changed.
 TRIGGER_SECONDS = 5
-
-assert OUT_COLUMNS == STAGE_COLUMNS, "transform and writer disagree on the column order"
-
 
 def log(msg: str) -> None:
     print(f"# {dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%S.%fZ} {msg}", flush=True)
@@ -49,10 +46,10 @@ class TriggerTimes(StreamingQueryListener):
         pass
 
     def onQueryProgress(self, event):
-        p = event.progress
-        if p.numInputRows:
-            log(f"trigger {p.batchId}: rows={p.numInputRows} durationMs="
-                f"{json.dumps(dict(sorted(p.durationMs.items())), separators=(',', ':'))}")
+        query_progress = event.progress
+        if query_progress.numInputRows:
+            log(f"trigger {query_progress.batchId}: rows={query_progress.numInputRows} durationMs="
+                f"{json.dumps(dict(sorted(query_progress.durationMs.items())), separators=(',', ':'))}")
 
     def onQueryIdle(self, event):
         pass
@@ -99,7 +96,7 @@ def main() -> int:
             return
         started = dt.datetime.now(dt.timezone.utc)
         t0 = time.monotonic()
-        rows = (tuple(r) for r in prepare(batch_df).select(*OUT_COLUMNS).toLocalIterator())
+        rows = (tuple(r) for r in prepare(batch_df).select(*STAGE_COLUMNS).toLocalIterator())
         res = write_batch(args.schema, stream, batch_id, rows, started)
         oldest = ((res["committed_at"] - res["first_landed_at"]).total_seconds()
                   if res["first_landed_at"] else None)

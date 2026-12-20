@@ -28,12 +28,12 @@ def event_time_utc(c: Column) -> Column:
     """The four readable formats (finding 5), all UTC: 'yyyy-MM-dd HH:mm:ss' with no zone
     (session time zone UTC), ISO with +00:00, epoch milliseconds, and day-first
     'dd/MM/yyyy HH:mm'. Anything else is NULL."""
-    t = F.trim(c)
-    return (F.when(t.rlike(r"^\d{13}$"), F.timestamp_millis(t.try_cast("bigint")))
-            .when(t.rlike(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$"),
-                  F.try_to_timestamp(t, F.lit("dd/MM/yyyy HH:mm")))
-            .when(t.rlike(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$"),
-                  t.try_cast("timestamp")))
+    trimmed = F.trim(c)
+    return (F.when(trimmed.rlike(r"^\d{13}$"), F.timestamp_millis(trimmed.try_cast("bigint")))
+            .when(trimmed.rlike(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}$"),
+                  F.try_to_timestamp(trimmed, F.lit("dd/MM/yyyy HH:mm")))
+            .when(trimmed.rlike(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$"),
+                  trimmed.try_cast("timestamp")))
 
 
 def category(c: Column) -> Column:
@@ -45,9 +45,9 @@ def category(c: Column) -> Column:
 def price(c: Column) -> Column:
     """Finding 8: strip a 'GHS ' prefix and thousands separators; 'null', 'N/A' and blank
     are no price (NULL). The currency is not applied here (GHp is pesewas, finding 1)."""
-    s = F.regexp_replace(F.regexp_replace(F.trim(c), r"(?i)^GHS\s*", ""), ",", "")
-    return F.when(F.lower(s).isin("", "null", "n/a"), F.lit(None)) \
-            .otherwise(s.try_cast("decimal(12,2)"))
+    digits = F.regexp_replace(F.regexp_replace(F.trim(c), r"(?i)^GHS\s*", ""), ",", "")
+    return F.when(F.lower(digits).isin("", "null", "n/a"), F.lit(None)) \
+            .otherwise(digits.try_cast("decimal(12,2)"))
 
 
 def text(c: Column) -> Column:

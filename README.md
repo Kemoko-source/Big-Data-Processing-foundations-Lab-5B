@@ -136,7 +136,8 @@ client_memo.md            one-page memo to Nana
 decisions/                ADR-001 to ADR-006
 jobs/
   stream_events.py        the streaming job (Spark Structured Streaming, foreachBatch)
-  kloudkart/              shared code: schema contract, feed reading, normalisation, K3 key, writer
+  kloudkart/              shared code: schema contract, stage columns, feed reading, normalisation,
+                          K3 key, writer
   poller.py               the simpler design: the same writer, plain Python, no Spark
   reconcile.py            files on disk vs every table (checks R1-R8)
   diagnosis/              read-only feed checks (D01-D14)

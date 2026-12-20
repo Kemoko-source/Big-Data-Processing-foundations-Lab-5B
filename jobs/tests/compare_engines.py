@@ -12,6 +12,7 @@ Compared, restricted to the files both streams read (by file name):
 Prints the number of differences per table (and up to 5 examples). Exit code 0 only if none.
 Read-only.
 """
+import argparse
 import sys
 
 import psycopg
@@ -43,7 +44,12 @@ CHECKS = {
 
 
 def main() -> int:
-    a_schema, a_stream, b_schema, b_stream = sys.argv[1:5]
+    parser = argparse.ArgumentParser(description="Do the Spark job and the poller store the same rows?")
+    for side in ("a", "b"):
+        parser.add_argument(f"{side}_schema")
+        parser.add_argument(f"{side}_stream")
+    args = parser.parse_args()
+    a_schema, a_stream, b_schema, b_stream = args.a_schema, args.a_stream, args.b_schema, args.b_stream
     fails = 0
     with psycopg.connect() as conn:
         cur = conn.cursor()

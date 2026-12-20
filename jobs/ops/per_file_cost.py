@@ -7,41 +7,60 @@ the ratio of the first step to the second.
 
     python3 jobs/ops/per_file_cost.py evidence/load/<step_a>/job.log evidence/load/<step_b>/job.log
 """
+import argparse
 import json
 import re
-import statistics as st
-import sys
+import statistics
+
+BATCH_LINE = re.compile(r"batch (\d+): files=(\d+).*took=([\d.]+)s")
+TRIGGER_LINE = re.compile(r"trigger (\d+): rows=\d+ durationMs=(\{.*\})")
+MEASURES = ("took", "triggerExecution", "addBatch", "getBatch")
+
+
+def read_log(path):
+    """batch id -> (files, took ms), and batch id -> Spark's durationMs of that trigger."""
+    batches, triggers = {}, {}
+    with open(path, encoding="utf-8") as log:
+        for line in log:
+            match = BATCH_LINE.search(line)
+            if match:
+                batches[int(match[1])] = (int(match[2]), float(match[3]) * 1000)
+            match = TRIGGER_LINE.search(line)
+            if match:
+                triggers[int(match[1])] = json.loads(match[2])
+    return batches, triggers
 
 
 def per_file(path):
-    b, t = {}, {}
-    for line in open(path, encoding="utf-8"):
-        m = re.search(r"batch (\d+): files=(\d+).*took=([\d.]+)s", line)
-        if m:
-            b[int(m.group(1))] = (int(m.group(2)), float(m.group(3)) * 1000)
-        m = re.search(r"trigger (\d+): rows=\d+ durationMs=(\{.*\})", line)
-        if m:
-            t[int(m.group(1))] = json.loads(m.group(2))
-    ids = [i for i in b if i in t and b[i][0] > 0]
-    files = sum(b[i][0] for i in ids)
-    out = {"batches": len(ids), "files": files}
-    for name, get in [("took", lambda i: b[i][1]),
-                      ("triggerExecution", lambda i: t[i]["triggerExecution"]),
-                      ("addBatch", lambda i: t[i].get("addBatch", 0)),
-                      ("getBatch", lambda i: t[i].get("getBatch", 0))]:
-        out[name] = (sum(get(i) for i in ids) / files, st.median(get(i) / b[i][0] for i in ids))
-    return out
+    """For each measure: (total ms / total files, median of ms / files per batch)."""
+    batches, triggers = read_log(path)
+    batch_ids = [i for i in batches if i in triggers and batches[i][0] > 0]
+    files = sum(batches[i][0] for i in batch_ids)
+    ms_of = {"took": lambda i: batches[i][1],
+             "triggerExecution": lambda i: triggers[i]["triggerExecution"],
+             "addBatch": lambda i: triggers[i].get("addBatch", 0),
+             "getBatch": lambda i: triggers[i].get("getBatch", 0)}
+    cost = {"batches": len(batch_ids), "files": files}
+    for name in MEASURES:
+        ms = ms_of[name]
+        cost[name] = (sum(ms(i) for i in batch_ids) / files,
+                      statistics.median(ms(i) / batches[i][0] for i in batch_ids))
+    return cost
 
 
 def main():
-    a, b = sys.argv[1], sys.argv[2]
-    ra, rb = per_file(a), per_file(b)
-    print(f"A {a}: {ra['batches']} batches, {ra['files']} files")
-    print(f"B {b}: {rb['batches']} batches, {rb['files']} files")
+    parser = argparse.ArgumentParser(description="Per-file processing cost of two load steps")
+    parser.add_argument("log_a", help="job.log of the first step (A)")
+    parser.add_argument("log_b", help="job.log of the second step (B)")
+    args = parser.parse_args()
+    cost_a, cost_b = per_file(args.log_a), per_file(args.log_b)
+    print(f"A {args.log_a}: {cost_a['batches']} batches, {cost_a['files']} files")
+    print(f"B {args.log_b}: {cost_b['batches']} batches, {cost_b['files']} files")
     print(f"{'ms per file':<18} {'A total/files':>14} {'A median':>9} {'B total/files':>14} {'B median':>9} {'A/B total':>10} {'A/B median':>11}")
-    for k in ("took", "triggerExecution", "addBatch", "getBatch"):
-        (at, am), (bt, bm) = ra[k], rb[k]
-        print(f"{k:<18} {at:>14.1f} {am:>9.1f} {bt:>14.1f} {bm:>9.1f} {at / bt:>10.2f} {am / bm:>11.2f}")
+    for name in MEASURES:
+        (total_a, median_a), (total_b, median_b) = cost_a[name], cost_b[name]
+        print(f"{name:<18} {total_a:>14.1f} {median_a:>9.1f} {total_b:>14.1f} {median_b:>9.1f} "
+              f"{total_a / total_b:>10.2f} {median_a / median_b:>11.2f}")
 
 
 if __name__ == "__main__":
