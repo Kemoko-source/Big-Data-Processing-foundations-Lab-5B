@@ -1,5 +1,5 @@
 label=p5_x3 rate=79 flash= minutes=5 schema=load_p5_x3 stream=load_p5_x3_v1 folder=/opt/kloudkart/landing/load_p5_x3 engine=poller interval=5
-limits: cpu.max=200000 100000 memory.max=4294967296, master local[2], trigger 5 s; landing and checkpoints on Docker volumes
+limits: cpu.max=200000 100000 memory.max=4294967296, engine poller, every 5 s (corrected after the run: the script wrote "master local[2], trigger 5 s" before its fix; line 1 has engine=poller interval=5); landing and checkpoints on Docker volumes
 job_up=2026-12-18T13:38:31Z
 gen_start=2026-12-18T13:38:31Z
 gen_end=2026-12-18T13:43:34Z gen_exit=0

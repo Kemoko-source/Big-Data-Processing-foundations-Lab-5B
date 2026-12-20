@@ -1,0 +1,52 @@
+=== step 1 2026-12-19T22:37:28Z: ./scripts/job_status.sh rehearsal rehearsal_v1 /opt/kloudkart/landing/rehearsal
+process=NOT_RUNNING
+checked_at=2026-12-19T22:37:31Z state=FRESH threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=183 committed=177 pending=6 oldest_pending_wait_s=15.5 recent_window_s=120 recent_files=36 recent_worst_landed_to_commit_s=15.7 last_batch=87 since_last_commit_s=14.5
+last batches (logs/rehearsal_v1.log):
+  # 2026-12-19T22:37:06.481420Z batch 85: files=2 lines=91 data=89 keyed=87 new_events=85 new_sources=85 quarantined=2 scoreboard_cells=11 took=1.33s oldest_landed_to_commit=5.84s
+  # 2026-12-19T22:37:11.432494Z batch 86: files=2 lines=192 data=190 keyed=189 new_events=182 new_sources=183 quarantined=1 scoreboard_cells=14 took=1.28s oldest_landed_to_commit=4.78s
+  # 2026-12-19T22:37:16.694277Z batch 87: files=1 lines=42 data=42 keyed=42 new_events=40 new_sources=42 quarantined=0 scoreboard_cells=11 took=1.54s oldest_landed_to_commit=4.02s
+exit 3
+=== step 1 again 2026-12-19T22:38:20Z with the fixed job_status.sh
+container=DOWN process=NOT_RUNNING: the Spark container kk05b-spark-1 is not running.
+Start it with ./scripts/dc.sh up -d spark, then start the job (runbook section 5).
+exit 4
+=== and start_job.sh now (must refuse, not start in the alert container)
+dc.sh: the Spark container kk05b-spark-1 is not running. Start it: ./scripts/dc.sh up -d spark (runbook section 5)
+started stream rehearsal_v1 (log: logs/rehearsal_v1.log). Check it in 30 s: ./scripts/job_status.sh rehearsal rehearsal_v1 /opt/kloudkart/landing/rehearsal
+exit 0
+=== recovery 2026-12-19T22:38:41Z: ./scripts/dc.sh up -d spark
+ Container kloudkart_analytics Healthy 
+ Container kk05b-spark-1 Starting 
+ Container kk05b-spark-1 Started 
+started=2026-12-19T22:38:42.877688653Z running=true
+=== step 1 2026-12-19T22:38:43Z
+process=NOT_RUNNING
+checked_at=2026-12-19T22:38:46Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=208 committed=177 pending=31 oldest_pending_wait_s=91.2 recent_window_s=120 recent_files=10 recent_worst_landed_to_commit_s=5.8 last_batch=87 since_last_commit_s=90.1
+=== step 2 2026-12-19T22:38:47Z: in flight? (highest numbers)
+offsets max: 87  commits max: 87
+ledger max 87 at 2026-12-19 22:37:16.688048+00
+=== step 3 2026-12-19T22:38:57Z
+started stream rehearsal_v1 (log: logs/rehearsal_v1.log). Check it in 30 s: ./scripts/job_status.sh rehearsal rehearsal_v1 /opt/kloudkart/landing/rehearsal
+=== step 4 2026-12-19T22:39:50Z: process=running checked_at=2026-12-19T22:39:50Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=229 committed=227 pending=2 oldest_pending_wait_s=4.4 recent_window_s=120 recent_files=50 recent_worst_landed_to_commit_s=136.9 last_batch=92 since_last_commit_s=3.1 
+=== step 4 2026-12-19T22:40:39Z: process=running checked_at=2026-12-19T22:40:39Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=245 committed=244 pending=1 oldest_pending_wait_s=2.0 recent_window_s=120 recent_files=67 recent_worst_landed_to_commit_s=136.9 last_batch=102 since_last_commit_s=2.7 
+=== step 4 2026-12-19T22:41:28Z: process=running checked_at=2026-12-19T22:41:28Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=261 committed=260 pending=1 oldest_pending_wait_s=2.9 recent_window_s=120 recent_files=83 recent_worst_landed_to_commit_s=136.9 last_batch=112 since_last_commit_s=1.6 
+=== step 4 2026-12-19T22:42:17Z: process=running checked_at=2026-12-19T22:42:16Z state=FRESH threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=278 committed=277 pending=1 oldest_pending_wait_s=0.4 recent_window_s=120 recent_files=42 recent_worst_landed_to_commit_s=6.8 last_batch=122 since_last_commit_s=0.4 
+=== step 5 2026-12-19T22:42:17Z
+# reconcile: started 2026-12-19T22:42:17Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema rehearsal; streams rehearsal_v1 <- /opt/kloudkart/landing/rehearsal
+# files on disk 286, lines on disk 22864; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (11 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# rehearsal_v1: 133 batches; ledger files 297, lines 23801, data 23511, keyed 23377, new sources 23186, new events 23006, quarantined 134
+PASS  R4 rehearsal_v1: ledger totals that differ from batch_files: 0
+PASS  R5 rehearsal_v1: ledger totals that differ from the tables: 0
+PASS  R6 rehearsal_v1: missing batch ids in 0..132: 0
+PASS  R7 events without the source row of their first file: 0
+# events 23006, scoreboard total 23006; purchase events 654, scoreboard purchases 654
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-19T22:43:25Z

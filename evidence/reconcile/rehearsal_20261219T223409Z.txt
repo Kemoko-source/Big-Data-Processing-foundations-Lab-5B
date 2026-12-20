@@ -1,0 +1,24 @@
+# reconcile: started 2026-12-19T22:34:09Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema rehearsal; streams rehearsal_v1 <- /opt/kloudkart/landing/rehearsal
+# files on disk 126, lines on disk 10108; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+FAIL  R1b committed files no longer on disk: 7
+      ('rehearsal_v1', 'events_000128_20261219T223442.csv')
+      ('rehearsal_v1', 'events_000129_20261219T223445.csv')
+      ('rehearsal_v1', 'events_000130_20261219T223448.csv')
+      ('rehearsal_v1', 'events_000131_20261219T223451.csv')
+      ('rehearsal_v1', 'events_000132_20261219T223454.csv')
+      ('rehearsal_v1', 'events_000133_20261219T223457.csv')
+      ('rehearsal_v1', 'events_000134_20261219T223500.csv')
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# rehearsal_v1: 63 batches; ledger files 133, lines 10681, data 10553, keyed 10489, new sources 10420, new events 10341, quarantined 64
+PASS  R4 rehearsal_v1: ledger totals that differ from batch_files: 0
+PASS  R5 rehearsal_v1: ledger totals that differ from the tables: 0
+PASS  R6 rehearsal_v1: missing batch ids in 0..62: 0
+PASS  R7 events without the source row of their first file: 0
+# events 10341, scoreboard total 10341; purchase events 300, scoreboard purchases 300
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# 1 FAILED: R1b committed files no longer on disk

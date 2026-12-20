@@ -20,7 +20,7 @@ Spark container 2 CPU / 4 GB (cgroup), local[2], trigger 5 s; landing and checkp
 | p5_x3 | 79 | no | 79 | 300 | 23,766 | 2.9 | 5.3 | 5.4 | 5.5 | 5.5 | 0 | 3 | 1 / 6 / 7 | 3 / 9 / 33 | 170.9MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
 | p5_x3flash | 158 | yes | 158 | 272 | 47,410 | 3.1 | 5.3 | 5.5 | 5.5 | 5.5 | 0 | 4 | 2 / 8 / 28 | 3 / 10 / 54 | 171.8MiB | 0 | yes | host CPU mean 21 % of 8 threads, VM load mean 0.3 |
 | p5_r400 | 400 | no | 400 | 1,488 | 120,080 | 3.0 | 5.2 | 5.4 | 5.5 | 5.5 | 0 | 4 | 3 / 14 / 36 | 4 / 13 / 40 | 175.8MiB | 0 | yes | host CPU mean 19 % of 8 threads, VM load mean 0.4 |
-| p60_x1 | 26 | no | nan | 0 | 0 | 30.3 | 57.8 | 60.8 | 60.8 | 60.8 | 50 | 53 | 1 / 6 / 24 | 3 / 14 / 19 | 176.4MiB | 0 | yes | p99 over 30 s; host CPU mean 53 % of 8 threads, VM load mean 0.5 |
+| p60_x1 | 26 | no | nan | 0 | 0 | 30.3 | 57.8 | 60.8 | 60.8 | 60.8 | 50 | 53 | 1 / 6 / 24 | 3 / 14 / 19 | 176.4MiB | 0 | yes | p99 over 30 s; host CPU mean 53 % of 8 threads, VM load mean 0.5; generator log lost (load_step.sh edited mid-run): achieved and files/rows not recorded, 99 files landed per probe.csv, see meta.txt |
 | p5_r1000_b | 1000 | no | 1,000 | 3,716 | 300,027 | 4.4 | 6.7 | 7.5 | 8.5 | 7.7 | 0 | 7 | 18 / 70 / 78 | 21 / 81 / 117 | 177.2MiB | 0 | yes | host CPU mean 73 % of 8 threads, VM load mean 0.4 |
 | p5_r2500 | 2500 | no | 2,500 | 9,266 | 750,044 | 6.4 | 8.8 | 9.5 | 9.9 | 9.9 | 0 | 7 | 34 / 103 / 110 | 42 / 114 / 144 | 182.1MiB | 0 | yes | host CPU mean 76 % of 8 threads, VM load mean 1.4 |
 | p5_r5000 | 5000 | no | 5,000 | 18,547 | 1,500,012 | 106.6 | 242.0 | 254.1 | 257.1 | 257.1 | 15701 | 184 | 59 / 111 / 116 | 60 / 145 / 192 | 186.3MiB | 0 | yes | p99 over 30 s; host CPU mean 83 % of 8 threads, VM load mean 1.6 |

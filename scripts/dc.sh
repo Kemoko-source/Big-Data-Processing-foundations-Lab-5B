@@ -17,5 +17,22 @@ if [ ! -f "$root/.env" ]; then
     exit 1
 fi
 
+# "exec ... spark" must reach the Spark service's own container. When it is down, docker compose
+# exec silently picks a one-off container of the same service instead (the freshness alert's,
+# started by start_alert.sh with "run"): a job started there dies with the alert, and a status
+# check run there reports on the wrong place. Found in the drill 1 rehearsal (19 Dec): refuse.
+if [ "${1:-}" = exec ]; then
+    for a in "$@"; do
+        if [ "$a" = spark ]; then
+            if [ "$(docker inspect -f '{{.State.Running}}' kk05b-spark-1 2>/dev/null)" != true ]; then
+                echo "dc.sh: the Spark container kk05b-spark-1 is not running." \
+                     "Start it: ./scripts/dc.sh up -d spark (runbook section 5)" >&2
+                exit 4
+            fi
+            break
+        fi
+    done
+fi
+
 exec docker compose -p kk05b --project-directory "$root" --env-file "$root/.env" \
     -f "$bundle/docker-compose.yml" -f "$root/docker/compose.override.yml" "$@"

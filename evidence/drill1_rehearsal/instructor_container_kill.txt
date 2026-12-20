@@ -1,0 +1,6 @@
+# 2026-12-19T22:36:58Z armed: docker kill kk05b-spark-1 at the next write transaction from 172.19.0.3
+# 2026-12-19T22:37:18.671Z KILLED container kk05b-spark-1 (docker kill = SIGKILL) during write transaction: 
+ledger max batch 87
+kk05b-alert-rehearsal-v1 Up 8 minutes
+kk05b-spark-1 Exited (137) 4 seconds ago
+kk05a-spark-1 Exited (0) 2 days ago

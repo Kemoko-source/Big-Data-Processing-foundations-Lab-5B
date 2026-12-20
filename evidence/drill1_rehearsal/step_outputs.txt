@@ -1,0 +1,152 @@
+=== step 1 2026-12-19T22:30:44Z: ./scripts/job_status.sh rehearsal rehearsal_v1 /opt/kloudkart/landing/rehearsal
+process=NOT_RUNNING
+checked_at=2026-12-19T22:30:47Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=48 committed=43 pending=5 oldest_pending_wait_s=14.6 recent_window_s=120 recent_files=43 recent_worst_landed_to_commit_s=36.4 last_batch=20 since_last_commit_s=15.2
+last batches (logs/rehearsal_v1.log):
+  # 2026-12-19T22:30:21.888381Z batch 18: files=1 lines=116 data=115 keyed=114 new_events=114 new_sources=114 quarantined=1 scoreboard_cells=11 took=1.49s oldest_landed_to_commit=4.33s
+  # 2026-12-19T22:30:26.420236Z batch 19: files=2 lines=107 data=105 keyed=104 new_events=104 new_sources=104 quarantined=1 scoreboard_cells=9 took=1.27s oldest_landed_to_commit=5.86s
+  # 2026-12-19T22:30:32.044867Z batch 20: files=2 lines=196 data=194 keyed=194 new_events=192 new_sources=194 quarantined=0 scoreboard_cells=13 took=1.62s oldest_landed_to_commit=5.47s
+exit 3
+=== step 2 2026-12-19T22:30:47Z: find what was in flight
+commits:
+0
+1
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+2
+20
+3
+4
+5
+6
+7
+8
+9
+
+offsets:
+0
+1
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+2
+20
+21
+3
+4
+5
+6
+7
+8
+9
+ max |              max              
+-----+-------------------------------
+  20 | 2026-12-19 22:30:32.039633+00
+(1 row)
+
+# 2026-12-19T22:30:22.362096Z trigger 18: rows=116 durationMs={"addBatch":1569,"commitOffsets":107,"getBatch":15,"latestOffset":159,"queryPlanning":9,"triggerExecution":1996,"walCommit":130}
+# 2026-12-19T22:30:26.420236Z batch 19: files=2 lines=107 data=105 keyed=104 new_events=104 new_sources=104 quarantined=1 scoreboard_cells=9 took=1.27s oldest_landed_to_commit=5.86s
+# 2026-12-19T22:30:26.664346Z trigger 19: rows=107 durationMs={"addBatch":1325,"commitOffsets":49,"getBatch":7,"latestOffset":55,"queryPlanning":7,"triggerExecution":1469,"walCommit":25}
+# 2026-12-19T22:30:32.044867Z batch 20: files=2 lines=196 data=194 keyed=194 new_events=192 new_sources=194 quarantined=0 scoreboard_cells=13 took=1.62s oldest_landed_to_commit=5.47s
+# 2026-12-19T22:30:32.371533Z trigger 20: rows=196 durationMs={"addBatch":1704,"commitOffsets":32,"getBatch":27,"latestOffset":148,"queryPlanning":32,"triggerExecution":2078,"walCommit":129}
+=== step 2b 2026-12-19T22:30:55Z: files of batch 21 (runbook: sources/0/, lines with "batchId":21)
+0
+1
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19.compact
+2
+20
+21
+3
+4
+5
+6
+7
+8
+9.compact
+{"path":"file:///opt/kloudkart/landing/rehearsal/events_000045_20261219T223032.csv","timestamp":1797719432578,"batchId":21}
+=== check 2026-12-19T22:31:02Z: nothing of batch 21's file stored (not in runbook; added to prove the rollback)
+ in_batch_files | in_event_sources | in_quarantine | ledger_21 
+----------------+------------------+---------------+-----------
+              0 |                0 |             0 |         0
+(1 row)
+
+=== step 3 2026-12-19T22:31:03Z: restart under the same stream name
+started stream rehearsal_v1 (log: logs/rehearsal_v1.log). Check it in 30 s: ./scripts/job_status.sh rehearsal rehearsal_v1 /opt/kloudkart/landing/rehearsal
+=== step 4 2026-12-19T22:31:51Z: watch it catch up
+process=running
+checked_at=2026-12-19T22:31:53Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=70 committed=69 pending=1 oldest_pending_wait_s=2.8 recent_window_s=120 recent_files=40 recent_worst_landed_to_commit_s=61.3 last_batch=26 since_last_commit_s=1.4
+# 2026-12-19T22:31:32.347720Z batch 21: files=1 lines=44 data=43 keyed=43 new_events=43 new_sources=43 quarantined=0 scoreboard_cells=5 took=9.48s oldest_landed_to_commit=59.77s
+# 2026-12-19T22:31:33.182386Z trigger 21: rows=44 durationMs={"addBatch":10458,"commitOffsets":62,"getBatch":43,"queryPlanning":657,"triggerExecution":11254}
+# 2026-12-19T22:31:36.908727Z batch 22: files=19 lines=1503 data=1485 keyed=1475 new_events=1457 new_sources=1471 quarantined=10 scoreboard_cells=54 took=3.83s oldest_landed_to_commit=61.32s
+# 2026-12-19T22:31:37.597294Z trigger 22: rows=1503 durationMs={"addBatch":4070,"commitOffsets":31,"getBatch":72,"latestOffset":168,"queryPlanning":72,"triggerExecution":4479,"walCommit":51}
+# 2026-12-19T22:31:39.326819Z batch 23: files=2 lines=233 data=231 keyed=230 new_events=222 new_sources=227 quarantined=1 scoreboard_cells=15 took=1.93s oldest_landed_to_commit=6.62s
+# 2026-12-19T22:31:39.764415Z trigger 23: rows=233 durationMs={"addBatch":2081,"commitOffsets":32,"getBatch":27,"latestOffset":44,"queryPlanning":74,"triggerExecution":2416,"walCommit":150}
+=== step 4 2026-12-19T22:33:05Z: checked_at=2026-12-19T22:33:05Z state=STALE threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=94 committed=93 pending=1 oldest_pending_wait_s=2.6 recent_window_s=120 recent_files=50 recent_worst_landed_to_commit_s=61.3 last_batch=40 since_last_commit_s=4.1
+=== step 4 2026-12-19T22:34:08Z: checked_at=2026-12-19T22:34:08Z state=FRESH threshold_s=30 schema=rehearsal stream=rehearsal_v1 files_on_disk=115 committed=114 pending=1 oldest_pending_wait_s=2.0 recent_window_s=120 recent_files=40 recent_worst_landed_to_commit_s=7.0 last_batch=53 since_last_commit_s=1.7
+=== step 5 2026-12-19T22:34:08Z: ./scripts/reconcile.sh rehearsal rehearsal_v1=/opt/kloudkart/landing/rehearsal --grace 30
+# reconcile: started 2026-12-19T22:34:09Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema rehearsal; streams rehearsal_v1 <- /opt/kloudkart/landing/rehearsal
+# files on disk 126, lines on disk 10108; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+FAIL  R1b committed files no longer on disk: 7
+      ('rehearsal_v1', 'events_000128_20261219T223442.csv')
+      ('rehearsal_v1', 'events_000129_20261219T223445.csv')
+      ('rehearsal_v1', 'events_000130_20261219T223448.csv')
+      ('rehearsal_v1', 'events_000131_20261219T223451.csv')
+      ('rehearsal_v1', 'events_000132_20261219T223454.csv')
+      ('rehearsal_v1', 'events_000133_20261219T223457.csv')
+      ('rehearsal_v1', 'events_000134_20261219T223500.csv')
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# rehearsal_v1: 63 batches; ledger files 133, lines 10681, data 10553, keyed 10489, new sources 10420, new events 10341, quarantined 64
+PASS  R4 rehearsal_v1: ledger totals that differ from batch_files: 0
+PASS  R5 rehearsal_v1: ledger totals that differ from the tables: 0
+PASS  R6 rehearsal_v1: missing batch ids in 0..62: 0
+PASS  R7 events without the source row of their first file: 0
+# events 10341, scoreboard total 10341; purchase events 300, scoreboard purchases 300
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# 1 FAILED: R1b committed files no longer on disk
+=== step 5 again 2026-12-19T22:35:48Z with R1b fixed (jobs/reconcile.py): ./scripts/reconcile.sh rehearsal rehearsal_v1=/opt/kloudkart/landing/rehearsal --grace 30
+# reconcile: started 2026-12-19T22:35:49Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema rehearsal; streams rehearsal_v1 <- /opt/kloudkart/landing/rehearsal
+# files on disk 157, lines on disk 12560; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (7 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# rehearsal_v1: 80 batches; ledger files 164, lines 13013, data 12854, keyed 12781, new sources 12691, new events 12595, quarantined 73
+PASS  R4 rehearsal_v1: ledger totals that differ from batch_files: 0
+PASS  R5 rehearsal_v1: ledger totals that differ from the tables: 0
+PASS  R6 rehearsal_v1: missing batch ids in 0..79: 0
+PASS  R7 events without the source row of their first file: 0
+# events 12595, scoreboard total 12595; purchase events 366, scoreboard purchases 366
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-19T22:36:40Z

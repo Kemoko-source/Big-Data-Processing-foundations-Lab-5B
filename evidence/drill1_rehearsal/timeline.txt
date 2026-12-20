@@ -1,0 +1,21 @@
+# Drill 1 rehearsal, 2026-12-19. Spark container 2 CPU / 4 GB, local[2], trigger 5 s; generator at the normal pace; stream rehearsal_v1, schema rehearsal, folder /opt/kloudkart/landing/rehearsal. Other containers: kk05b-mailpit-1 kk05b-spark-1 kloudkart_analytics 
+2026-12-19T22:28:21Z generator started (normal pace, 25 min)
+2026-12-19T22:28:33Z job started
+2026-12-19T22:28:37Z alert started
+2026-12-19T22:30:32Z INSTRUCTOR: kill armed (SIGKILL at the next write transaction)
+2026-12-19T22:30:36.080Z INSTRUCTOR: job killed (SIGKILL) during batch 21's COPY (instructor_kill.txt)
+2026-12-19T22:30:44Z ON-CALL: step 1, confirm it is dead
+2026-12-19T22:31:07Z ON-CALL: step 3, restarted under the same stream name
+2026-12-19T22:34:08Z ON-CALL: step 4, state=FRESH
+2026-12-19T22:35:15Z ON-CALL: step 5, reconcile run
+2026-12-19T22:36:40Z ON-CALL: step 5 rerun with fixed reconcile
+2026-12-19T22:37:18Z INSTRUCTOR: container killed (docker kill) just after a write was seen; step 2 showed batch 87 had already finished (offsets = commits = ledger = 87): nothing in flight (see instructor_container_kill.txt)
+2026-12-19T22:38:49Z ON-CALL: container started (dc.sh up -d spark), steps 1-2
+2026-12-19T22:39:01Z ON-CALL: step 3, job restarted
+2026-12-19T22:42:17Z ON-CALL: step 4, FRESH
+2026-12-19T22:43:25Z ON-CALL: step 5, reconcile run
+2026-12-19T22:53:28Z generator finished
+stopped stream rehearsal_v1 at 2026-12-19T22:53:52Z.
+alert for rehearsal_v1 stopped (kk05b-alert-rehearsal-v1)
+2026-12-19T22:53:58Z job and alert stopped; final reconcile with the job stopped
+reconcile_exit=0

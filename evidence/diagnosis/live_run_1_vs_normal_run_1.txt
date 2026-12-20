@@ -1,0 +1,7 @@
+# 2026-12-19T23:10:02Z python3 jobs/diagnosis/same_lines.py landing 63 461 landing/live 2 400
+# Python standard library only, read-only; run with python3 from the repo root in the Cowork Linux VM (no Spark, no database; not a timed measurement, so no CPU or memory figure applies).
+A landing files 63-461: 399 files, 31538 data lines
+B landing/live files 2-400: 399 files, 31538 data lines
+lines in A not in B: 0
+lines in B not in A: 0
+RESULT: same lines apart from event_time

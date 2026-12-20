@@ -1,0 +1,33 @@
+# 2026-12-19T23:10:02Z python3 jobs/ops/per_file_cost.py evidence/load/r1000/job.log evidence/load/r1000_c/job.log
+# Python standard library only, read-only; run with python3 from the repo root in the Cowork Linux VM (no Spark, no database; not a timed measurement, so no CPU or memory figure applies).
+# The logs themselves were written at Spark 2 CPU / 4 GB, local[2], trigger 5 s (evidence/load/<step>/meta.txt).
+A evidence/load/r1000/job.log: 23 batches, 3716 files
+B evidence/load/r1000_c/job.log: 60 batches, 3716 files
+ms per file         A total/files  A median  B total/files  B median  A/B total  A/B median
+took                         52.5      49.6           29.4      27.0       1.78        1.84
+triggerExecution             83.5      80.2           42.6      38.6       1.96        2.08
+addBatch                     53.7      50.7           30.3      27.8       1.77        1.82
+getBatch                     25.5      22.7            9.5       8.4       2.69        2.71
+
+# 2026-12-19T23:10:02Z python3 jobs/ops/per_file_cost.py evidence/load/r1600/job.log evidence/load/r1600_b/job.log
+# Python standard library only, read-only; run with python3 from the repo root in the Cowork Linux VM (no Spark, no database; not a timed measurement, so no CPU or memory figure applies).
+# The logs themselves were written at Spark 2 CPU / 4 GB, local[2], trigger 5 s (evidence/load/<step>/meta.txt).
+A evidence/load/r1600/job.log: 32 batches, 5928 files
+B evidence/load/r1600_b/job.log: 55 batches, 5928 files
+ms per file         A total/files  A median  B total/files  B median  A/B total  A/B median
+took                         26.2      19.2           26.3      24.0       0.99        0.80
+triggerExecution             44.3      29.6           40.5      37.0       1.09        0.80
+addBatch                     26.8      19.6           27.0      24.4       0.99        0.80
+getBatch                     15.5       7.9           11.2      10.0       1.38        0.79
+
+# 2026-12-19T23:10:02Z python3 jobs/ops/per_file_cost.py evidence/load/r1000/job.log evidence/load/r1600/job.log
+# Python standard library only, read-only; run with python3 from the repo root in the Cowork Linux VM (no Spark, no database; not a timed measurement, so no CPU or memory figure applies).
+# The logs themselves were written at Spark 2 CPU / 4 GB, local[2], trigger 5 s (evidence/load/<step>/meta.txt).
+A evidence/load/r1000/job.log: 23 batches, 3716 files
+B evidence/load/r1600/job.log: 32 batches, 5928 files
+ms per file         A total/files  A median  B total/files  B median  A/B total  A/B median
+took                         52.5      49.6           26.2      19.2       2.01        2.59
+triggerExecution             83.5      80.2           44.3      29.6       1.89        2.71
+addBatch                     53.7      50.7           26.8      19.6       2.01        2.59
+getBatch                     25.5      22.7           15.5       7.9       1.64        2.86
+

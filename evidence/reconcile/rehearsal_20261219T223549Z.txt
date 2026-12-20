@@ -1,0 +1,18 @@
+# reconcile: started 2026-12-19T22:35:49Z
+# limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
+# schema rehearsal; streams rehearsal_v1 <- /opt/kloudkart/landing/rehearsal
+# files on disk 157, lines on disk 12560; grace 30s
+PASS  R1a files on disk never committed: 0  (0 landed within the grace period, pending)
+PASS  R1b committed files no longer on disk: 0  (7 landed after the folder was listed)
+PASS  R2a committed files whose line count differs from disk (partial read): 0
+PASS  R2b committed files changed on disk after they were read: 0
+PASS  R3 files whose data lines != event_sources + quarantine: 0
+# rehearsal_v1: 80 batches; ledger files 164, lines 13013, data 12854, keyed 12781, new sources 12691, new events 12595, quarantined 73
+PASS  R4 rehearsal_v1: ledger totals that differ from batch_files: 0
+PASS  R5 rehearsal_v1: ledger totals that differ from the tables: 0
+PASS  R6 rehearsal_v1: missing batch ids in 0..79: 0
+PASS  R7 events without the source row of their first file: 0
+# events 12595, scoreboard total 12595; purchase events 366, scoreboard purchases 366
+PASS  R8 scoreboard cells that differ from a recount of events (recount, board): 0
+# RECONCILED
+# reconcile: ended 2026-12-19T22:36:40Z

@@ -1,9 +1,5 @@
 # Data findings — Kloud Kart live shopper feed
 
-> **DRAFT.** Still to do once the streaming job exists: the table-side rows of the
-> Reconciliation (raw events, quarantine and scoreboard counts), and the replay through the
-> job (the replay's files are already checked, D14).
-
 Every number below comes from read-only checks on the files in `landing/`:
 `jobs/diagnosis/diagnose.py` (checks D01–D12) and `jobs/diagnosis/cross_run.py` (D13),
 Spark 4.1.3 in local[2] mode, Spark container limits 2 CPU / 4 GB (cgroup `cpu.max=200000
@@ -39,7 +35,7 @@ only Finance can confirm it), and how late can a purchase arrive and still count
 
 ## Reconciliation
 
-Raw side, from the feed. The table side is added when the streaming job runs.
+Raw side, from the feed. The table side, through the streaming job, follows it.
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|
@@ -54,11 +50,79 @@ Raw side, from the feed. The table side is added when the streaming job runs.
 | Unreadable `event_time` | | −89 | 19 `not_a_date`, 19 blank, 51 impossible dates (D05c2); to quarantine as `bad_event_time` |
 | Event ids used for two different events | (102 ids, 204 rows) | 0 | kept as separate events (D04b, D04c) |
 | Repeated in a later run (dev run → run 1) | (4,718 rows of run 1; 29 more share an id by chance) | | D13b; inside the run-1 total above; a test-harness artifact, not a feed problem (see "Test-harness artifact") |
-| Rows ⇒ raw table + quarantine | 31,538 | 0 | *to be counted from the tables when the job runs* |
+| Rows ⇒ raw table + quarantine | 31,538 | 0 | counted from the tables in the table side below: 31,357 usable + 181 quarantined |
 
 The −230, −142, −104 and −89 rows can overlap (a repeated row can also have a bad time), so their
-sum is not a reconciliation yet; the job's quarantine reasons, applied in a fixed order, will
-make the counts add up exactly.
+sum is not a reconciliation; the table side below is, because the job applies its rules in a
+fixed order (quarantine first, then the key).
+
+### Table side: the same rows through the streaming job
+
+Each job run reads its own folder. Live run 1 (`landing/live`, 399 files, 17 Dec 14:25–14:45 UTC)
+carries the same 31,538 data lines as normal run 1, identical apart from the event time
+(`evidence/diagnosis/live_run_1_vs_normal_run_1.txt`, from `jobs/diagnosis/same_lines.py`), so its
+tables account for the rows above.
+Figures: the job's ledger for batches 0–207, the run before the re-upload
+(`evidence/live/job_live_v1.log`); every reconcile check passed after the re-upload
+(`evidence/reconcile/shopper_20261217T150840Z.txt`). Spark container 2 CPU / 4 GB, `local[2]`.
+
+| Stage | Rows | Delta | Reason |
+|---|---|---|---|
+| Data lines read by the job | 31,538 | | equals the feed above (ledger `data`) |
+| Quarantined, with a reason | | −181 | short lines, unreadable times and the job's other rules; checked before the key, so a malformed repeat is counted here, not below |
+| Usable rows | 31,357 | | 31,538 − 181 |
+| Exact repeats in the same file, kept as one source row with a copy count | | −228 | raw side: 230 exact repeats, before quarantine |
+| Event copies stored (`event_sources`) | 31,129 | | |
+| Same event under another id, or the same event in another file | | −242 | raw side: 246 ((b) 142 + (b′) 104), before quarantine |
+| Events stored (`events`) | 30,887 | | one row per business key (ADR-002) |
+| Scoreboard total: views + cart adds + purchases | 30,887 | 0 | 25,973 + 4,047 + 867; equals `events`, and 0 cells differ from a recount (R8) |
+| Rows ⇒ raw table + quarantine | 31,538 | 0 | 31,357 usable (each event once in `events`, every copy in `event_sources`) + 181 quarantined; R3: 0 files whose data lines ≠ copies + quarantined |
+
+The per-reason split of the 181 quarantined rows is in the `quarantine` table and is not copied
+into the evidence; the raw side predicts 78 `short_line` and 89 `bad_event_time` among them. The
+2 and 4 rows between the raw-side and table-side repeat counts are not broken down in the
+evidence either.
+
+### Table side: the whole-afternoon re-upload through the job
+
+`--replay` of live run 1 while its job ran: 199 files, byte-identical to their originals
+(`evidence/feed/replay_live_1.log`, `evidence/replay_live/counts.txt`; ledger batches 208–216).
+
+| Measure | Before | After | Change |
+|---|---|---|---|
+| Files stored | 399 | 598 | +199 |
+| Data lines read | 31,538 | 47,437 | +15,899 |
+| Quarantined lines (rows in `quarantine`, identical lines in a file sharing a row) | 181 (179) | 269 (265) | +88 (+86) |
+| Event copies (`event_sources`) | 31,129 | 46,843 | +15,714 |
+| Events (`events`) | 30,887 | 30,887 | 0 |
+| Purchase events; purchase value | 867; GHS 1,893,949.02 | 867; GHS 1,893,949.02 | 0 |
+| Scoreboard views / cart adds / purchases | 25,973 / 4,047 / 867 | 25,973 / 4,047 / 867 | 0 |
+
+Every replayed row was recognised as an event already stored: the re-upload is recorded (files,
+copies, quarantine) and counted nowhere. Reconcile: every check PASS, `# RECONCILED`.
+
+### Purchases: from the raw rows (D11) to the stored total
+
+D11 counts 893 purchase-like rows worth about GHS 1.88 M (GHp converted at 100 pesewas to the
+cedi); the tables hold 867 purchases worth GHS 1,893,949.02. The bridge below applies the job's
+own rules (`jobs/kloudkart/normalise.py`, `transform.py`, key K3) and D11's valuation row by
+row, in plain Python over the raw files (`jobs/diagnosis/purchase_bridge.py`;
+`evidence/diagnosis/purchase_bridge.txt`). Live run 1 and normal run 1 give the same bridge,
+line for line.
+
+| Step | Rows | GHS |
+|---|---|---|
+| D11: purchase-like rows with 12 or more fields, valued as D11 reads them (price plainly cast, quantity as written) | 893 | 1,878,841.04 |
+| Quarantined `bad_quantity_or_price`: quantity below 1 or no price. D11 had counted the negative quantities as negative value, so leaving them out raises the total | −14 | +28,088.46 |
+| Quarantined `bad_event_time`: the 2 undatable rows (finding 5) | −2 | −3,099.73 |
+| Same purchase already stored (K3): copies not counted (finding 2) | −10 | −10,120.75 |
+| One price D11's plain cast could not read (`GHS 240.00`), read by the job | 0 | +240.00 |
+| = Purchases stored (`events`), quantity × price in GHS | 867 | 1,893,949.02 |
+
+Both columns add up exactly, and the end figures equal the tables' (`evidence/replay_live/counts.txt`:
+867 purchases, GHS 1,893,949.02). No purchase-like line had fewer than 12 fields. This is the
+figure to set against Finance once Finance confirms that `checkout` is a purchase (finding 3);
+the 16 quarantined purchase-like rows are the list to show Finance alongside it.
 
 ## Findings, ranked by danger to revenue
 
@@ -147,11 +211,11 @@ make the counts add up exactly.
 - **What it is:** a row's event time can be well before the file it arrives in.
 - **How I detected it:** D05d (landing time minus event time, by time format), D05e (rows by
   lateness band), D05f (range of event times), D11 (purchases by day).
-- **Scale:** 29,909 rows (95.3% of the timed rows) arrive within 30 s. 496 arrive 30 s–5 min
+- **Scale:** 29,909 rows (95.3% of the 31,371 timed rows) arrive within 30 s. 496 arrive 30 s–5 min
   late, 835 5 min–1 h, 103 1 h–1 day and 28 more than a day (the latest about 30 hours) (D05e).
   2 purchases on 17 Dec's files are dated 16 Dec (GHS 2,742.23) (D11).
 - **Effect on Nana's numbers:** a scoreboard that stops accepting events 30 s after they happen
-  would miss 4.6% of them (1,462 rows, D05e); one that ignores anything over an hour late would miss 131 rows, including those
+  would miss 4.7% of them (1,462 rows, D05e); one that ignores anything over an hour late would miss 131 rows, including those
   16 Dec purchases, so 16 Dec would never match Finance.
 - **What to do:** keep every late row in the raw table (it is part of the day Finance counts),
   and set the scoreboard's lateness limit from D05e. The threshold and its cost belong in the
@@ -289,8 +353,6 @@ make the counts add up exactly.
 ## Could not verify
 
 - **Whether `checkout` is a purchase.** D11b's pattern says so; only Finance can confirm it.
-- **What a whole-afternoon re-upload does to the tables.** The replay's files were checked
-  (D14e–D14g: same lines, same keys); the job's tables are checked when the job runs.
 - **Whether Kloud Kart delivers to Lagos.** A business fact the feed cannot confirm.
 - **Files arriving out of order.** None did in run 1 (D01h). The replay's files also arrive in
   sequence order (new numbers 462–690), but each copy landed 59–69 minutes after its original
@@ -301,7 +363,3 @@ make the counts add up exactly.
   that suffix (D07). Normalising to the city name is harmless for every figure Nana uses; the
   cause is unknown.
 - **Whether the 51 impossible dates are test rows or a broken clock.**
-
-AI use: Claude (Claude Code) wrote the diagnosis checks with me and drafted the evidence in this
-file (detection, scale, reconciliation) from their output; the ranking, severities and handling
-are my decisions.

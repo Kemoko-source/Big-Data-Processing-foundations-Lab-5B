@@ -1,7 +1,5 @@
 # Latency report: landed-to-queryable and load test
 
-> DRAFT evidence tables, prepared with Claude; conclusions are the author's.
-
 ## What was measured and how
 
 Landed-to-queryable for one file is the time from the file's modification time in the landing
@@ -71,7 +69,14 @@ Max by 5-minute slice (probe seconds; from each run's summary file): run 1 9.45 
 
 Each run reconciled (`evidence/reconcile/`, per `evidence/live4/comparison_runs_1-4.txt`).
 
-**[YOUR CONCLUSION: did 30 s hold on a real run, and under which setup?]**
+Measured (Spark 2 CPU / 4 GB, `local[2]`, trigger 5 s): runs 2, 3 and 4 had 0 files over 30 s (max 16.81 s, 19.41 s and 15.66 s). Run 1 had 1 of 399 files over 30 s (30.03 s, after a 12 s folder listing), with p99 25.16 s.
+
+**Conclusion:** yes. At today's volume the 30 s target held on real 20-minute runs: in runs 2, 3
+and 4 no file went over (max 16.81 s, 19.41 s and 15.66 s), and in run 1, 398 of 399 files
+made it; the one miss, 30.03 s by a probe that polls every 1 s, followed a 12 s folder listing
+on the Windows bind mount. The setup that holds it with a wide margin is run 4's, landing and
+checkpoints on Docker volumes: median 3.99 s, p99 7.64 s, max 15.66 s, at Spark 2 CPU / 4 GB,
+`local[2]`.
 
 ## What changed between runs
 
@@ -121,7 +126,16 @@ and every trigger after it was slow. The file source log `checkpoints/live3_v1/s
 entries after the run, oldest kept `119.compact` (`evidence/live3/latency_summary_live3_v1.txt`).
 Run 4's `sources/0` held 120 entries (`evidence/live4/latency_summary_live4_v1.txt`).
 
-**[YOUR CONCLUSION: what explains the difference between runs 1-3 and run 4, and what setup the job should run with?]**
+Measured: runs 1 to 3 (checkpoints on the Windows bind mount) had 96, 64 and 69 triggers over 5 s, and their medians roughly doubled after minute 10. Run 4 (checkpoints on a Docker volume) had 1 trigger over 5 s and medians of 3.61 to 4.33 s in every 5-minute slice. In run 3, `latestOffset` went from a median of 171 ms (minutes 0-5) to 3,922 ms (minutes 10-15); in run 4 it stayed at 36 to 43 ms. Listing the checkpoint `offsets` folder took 1,899 ms on the bind mount and 6 ms on the container filesystem.
+
+**Conclusion:** listing folders on the Windows bind mount (9p). Each trigger lists the feed folder
+and reads and writes the checkpoint, and on 9p both cost seconds and grow with the number of
+entries: run 1 paid for the feed listing (61 listing warnings, up to 11.99 s); runs 2 and 3,
+with the feed on a volume, paid for the checkpoint instead, and their `latestOffset` jumped
+from about 0.2 s to 3 to 4 s around batch 109, once the `offsets` and `commits` folders held
+about 100 entries (listing those took about 2 s on 9p against 6 ms on the container's
+filesystem). Run 4 moved both to volumes and the cost disappeared: `latestOffset` 36 to 43 ms,
+medians flat. The job runs with both folders on volumes (ADR-004).
 
 ## Re-upload during a live run
 
@@ -144,7 +158,14 @@ Run 4's `sources/0` held 120 entries (`evidence/live4/latency_summary_live4_v1.t
 | files committed before / after | 399 / 598 | same |
 | byte-identical check of re-uploaded vs original files | 199 pairs, 0 differ | same |
 
-**[YOUR CONCLUSION: what the re-upload did to freshness and to the numbers Nana sees]**
+Measured (run 1's setup: landing and checkpoints on the bind mount): the 199 re-uploaded files were committed with a median of 15.52 s and a max of 22.03 s, 0 over 30 s. Events, purchases (867; GHS 1,893,949.02) and the scoreboard counts were unchanged. `event_sources` rose by 15,714 (31,129 to 46,843), quarantine by 86 (179 to 265), and files committed by 199 (399 to 598).
+
+**Conclusion:** the re-upload slowed freshness but did not break it, and changed none of Nana's
+numbers. 199 files arrived in 80 s, about 2.5 a second against one every 3 s normally, so the
+job took them in 9 batches of up to 27 files: median 15.52 s, max 22.03 s, 0 over 30 s, on run
+1's slower bind-mount setup. Events, purchases (867; GHS 1,893,949.02) and every scoreboard
+count stayed the same; only the audit tables grew (event copies +15,714, quarantine +86, files
++199), which is the record that the re-upload happened.
 
 ## Load test
 
@@ -217,9 +238,79 @@ Steady-state (files landed 2 minutes or more after the generator started), probe
 
 Both were re-run: x3flash as x3flash_r2, r1000_b as r1000_c.
 
-**[YOUR CONCLUSION: where does freshness break, what limits it, and is the generator the limit?]**
+Measured: steady-state p99 stayed under 30 s at every step up to r2500 (10.7 s), except r1600 (31.3 s; its repeat r1600_b: 9.6 s). At r5000 all 11,238 steady-state files were over 30 s (p99 324.8 s), and at r10000 no file that landed after minute 2 was committed. Spark CPU mean was 135 to 146 % of the 200 % limit from r2500 to r10000, and PostgreSQL CPU mean 17 to 21 %. The generator achieved its target rate at every valid step.
 
-**[YOUR CONCLUSION: why r1000 and r1600 differ from their repeats r1000_c and r1600_b, and which figures count]**
+**Conclusion:** freshness holds in steady state up to 2,500 ev/s (p99 10.7 s) and breaks between
+2,500 and 5,000 ev/s. At 5,000, every steady-state file was over 30 s and latency grew minute
+by minute; at 10,000, nothing that landed after minute 2 was stored. The limit is the job in
+its 2-CPU container, not PostgreSQL (mean 17 % to 21 % of one core) and not the host (40 % to
+46 % of 8 threads): Spark ran near its 200 % cap while batches ran (p95 195 % to 198 %), and once
+a batch takes longer than the files take to arrive, the next batch picks up more files and
+takes longer still (6 batches of up to 5,795 files at 5,000 ev/s). Part of each batch is
+single-threaded (rows pass through the driver to one database connection); how much of the
+limit that is was not separated. The generator is not the limit: it achieved its target at
+every valid step, 10,000 ev/s included.
+
+Measured: r1000 against r1000_c: whole-step p99 48.3 s against 15.6 s, 23 batches against 60, Spark CPU mean 150 % against 71 %. r1600 against r1600_b: whole-step p99 90.9 s against 25.0 s, with r1600's first two triggers taking 32.5 s and 49.4 s. Host CPU was not sampled for r1000 or r1600.
+
+**Conclusion:** the two pairs differ for different reasons (`evidence/load/per_file_cost.txt`,
+from `jobs/ops/per_file_cost.py` over each step's `job.log`).
+
+- **r1000 against r1000_c: r1000 was slower per file.** Same rate, files and limits, but per file
+  r1000 took 1.8 times as long to read, clean and write (`took`, total and median per batch),
+  2.0 to 2.1 times as long per whole trigger, and 2.7 times as long to list and plan files
+  (`getBatch`). Slower batches let more files pile up, so it ran 23 batches (median 136 files)
+  against 60 (median 62). The likely cause is a busier host: r1000's host was not sampled, two
+  other runs that day were thrown out for whole-machine stalls, and r1000_c's host was measured
+  (Windows CPU mean 31 %). It cannot be proved for r1000.
+- **r1600 against r1600_b: not slower per file** (0.8 to 1.1 times, depending on the measure).
+  r1600 lost its first minutes: its first two triggers took 32.5 s and 49.4 s, and the backlog
+  they built took until about minute 4 to clear (minute medians 72.8 / 52.2 / 12.2 / 12.0 /
+  5.9 s), which is where its 63 steady-state files over 30 s come from.
+
+Both pairs are reported. The repeats are the capacity figures; r1000 shows what a busier laptop
+does to the same job (steady-state p99 25.0 s, still under 30 s), and r1600 shows that a slow
+start can keep files late for minutes, not only for the first one (steady-state p99 31.3 s).
+
+## Freshness alert
+
+Demonstrated on a real run, 19 Dec 2026 (`evidence/alert/20261219T185918Z/`): Spark container
+2 CPU / 4 GB, `local[2]`, trigger 5 s; the alert in its own container (same image and limits);
+generator at the normal pace; Mailpit running. The job was stopped for 33 minutes to force the
+alert, then started again.
+
+| Setting | Value | Why |
+|---|---|---|
+| Measure | landed-to-stored time of each file stored since the last check, and the wait of each file not yet stored | a stopped job stores nothing, so waiting files must count, or a dead job would look quiet |
+| Threshold | 30 s | Nana's target; no lower figure, so the alert means the promise was broken |
+| Check interval | 30 s | a problem is seen within a minute or so without checking more often than batches happen |
+| Fires after | 2 late checks in a row | one slow batch does not page anyone: run 1's single 30.03 s file and the start-up backlog at today's volume (max 18.15 s) stay quiet |
+| Repeats | every 30 min while late | an alert that fires every minute of a flash sale is ignored; one reminder per half hour says it is still open |
+| Clears | after 2 on-time checks in a row, with how long it lasted | the clear email gives the window to pass on to Nana's analyst |
+| Channel | email to `oncall-data@kloudkart.example` (Mailpit) | an inbox someone on call reads |
+| First responder | the on-call data engineer | first action: `job_status.sh`, then runbook section 4 |
+
+What happened (`alert.log`, `emails.txt`, `meta.txt`):
+
+| UTC | Event |
+|---|---|
+| 19:04:37 | job stopped (last batch stored 19:04:38) |
+| 19:05:28 | first late check (oldest file waiting 51 s) |
+| 19:05:58 | `[FIRING]` email, 81 s after the stop; 27 files waiting, oldest 81 s |
+| 19:36:27 | `[STILL FIRING, 31 min 00 s]` reminder: the only repeat in 34 minutes, not 69 emails |
+| 19:37:41 | job started again |
+| 19:39:57 | `[CLEARED]` email, 2 min 16 s after the restart: late for 34 min 30 s, worst delay 2,043 s |
+| 19:47:12 | reconcile `# RECONCILED`: nothing lost or counted twice during the outage |
+
+The drill 1 rehearsal confirmed the detection time: the alert fired 60 s after the job was
+killed and 78 s after the whole Spark container was killed (`runbook.md`, section 10). At
+flash-sale volume no steady-state file went over 30 s (x3flash_r2), so a normal flash sale does
+not set it off: it fires for a real problem, not for busy traffic.
+
+**Conclusion:** the alert reaches a person within about 1 to 1.5 minutes of the scoreboard
+going stale, sends 3 emails for a 34-minute outage rather than one a minute, and clears by
+itself once the job catches up. The on-call data engineer acts on it; their first step is the
+status check in runbook section 4.
 
 ## Disagreements in the evidence
 
@@ -233,10 +324,42 @@ Both were re-run: x3flash as x3flash_r2, r1000_b as r1000_c.
 
 ## Open items
 
-**[YOUR CONCLUSION: whether to test a cap on files per trigger (`maxFilesPerTrigger`) against the runaway batch sizes at 5,000 and 10,000 ev/s, and what it would show]**
+Measured: r5000 ran 6 batches of up to 5,795 files, with triggers growing from 20.9 s to 167.7 s; r10000 committed 3 batches of up to 8,828 files, and one trigger took 239.5 s. No run with a cap on files per trigger has been made.
 
-**[YOUR CONCLUSION: whether the start-up backlog (minute 0-1) counts against the 30 s target, and what that means for restarts in production]**
+**Conclusion:** worth one test, but it does not change the verdict. A cap keeps each batch, each
+trigger and each transaction short, and cuts a restart's backlog into pieces; it cannot add
+capacity. If the job stores fewer files a second than arrive, the queue of waiting files still
+grows and latency still rises without limit. The test would show whether the runaway comes
+from the cost of a batch growing faster than its size (a cap would then raise the breaking
+point) or from plain lack of CPU (it would not). 5,000 ev/s is about 190 times today's volume,
+so this is an open item, not a blocker; it matters most for the catch-up after a long outage
+(ADR-003).
 
-**[YOUR CONCLUSION: whether the steps without host sampling (x1 to r1600) need repeating]**
+Measured: at r400, all 5 files over 30 s landed in minute 0-1; at r2500, all 295 did. In x1, x2, x3, x3flash_r2, r1000_c and r1600_b, each step's maximum was also in minute 0-1.
 
-**[YOUR CONCLUSION: what freshness level to promise Nana at today's volume and at flash-sale volume]**
+**Conclusion:** it counts: Nana does not care why a number is late. At today's and flash-sale
+volumes even the first minute stayed under 30 s (max 18.15 s at x1, 21.84 s at x3flash_r2), so
+a restart at those volumes does not break the target. From 400 ev/s up, files landing in the
+first minute waited over 30 s while the first triggers ran (5 files at r400, 295 at r2500), so
+a restart at those volumes means about a minute of stale numbers. The runbook treats `STALE`
+after a restart as expected while `pending` falls, and the steady-state figures are reported
+next to the whole-step figures, not instead of them.
+
+Measured: host CPU was sampled only for r1000_c, r1600_b, r2500, r5000 and r10000 (mean 31 to 46 % of 8 threads). Two runs were excluded for whole-machine stalls (x3flash and r1000_b) and re-run.
+
+**Conclusion:** yes, at least x3flash_r2. r1000 and r1600 were repeated with host sampling;
+x1 to r400 were not. Their figures cannot be shown safe by projection: r1000 shows a busier
+host can roughly double the per-file cost (1.8 to 2.1 times), r1600 shows a slow start can
+keep files late for minutes, and latency does not scale in step with per-file cost (it
+includes the 5 s trigger wait, and a slower batch also makes the next one bigger). x3flash_r2
+(158 ev/s, tripling plus a flash sale) is the step behind the flash-sale figure promised to
+Nana, so it should be repeated with host sampling before that figure goes into the memo. Until
+then x1 to r400 stand as measured, on a host that was not sampled.
+
+Measured: at today's volume (run 4), median 3.99 s, p99 7.64 s, max 15.66 s. At flash-sale volume (x3flash_r2, 158 ev/s), steady-state p99 10.1 s, whole-step max 21.84 s.
+
+**Conclusion:** promise "under 30 seconds, usually under 10". At today's volume, 99 files in 100
+were queryable within 7.64 s (median 3.99 s, worst 15.66 s, run 4). At tripled volume with a
+flash sale on top, 99 in 100 within 10.1 s once running, worst 21.84 s at start-up, measured on
+a host that was not sampled (see the previous conclusion: a repeat with host sampling is still
+to run). The exceptions are a restart or an outage, which the freshness alert reports.

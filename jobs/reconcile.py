@@ -74,9 +74,12 @@ def main() -> int:
         ap.error("each stream is given as NAME=FOLDER")
 
     spark = spark_session("kloudkart-reconcile")
+    # The moment the folders are listed. A file that lands after it cannot be in the listing,
+    # but the job (if running) may store it before batch_files is read below: R1b leaves such
+    # files out and counts them, as R1a does with --grace (found in the drill 1 rehearsal).
+    now = dt.datetime.now(dt.timezone.utc)
     disk = [row for stream, folder in pairs for row in disk_files(spark, stream, folder)]
     spark.stop()
-    now = dt.datetime.now(dt.timezone.utc)
     names = [p[0] for p in pairs]
     say(f"# schema {args.schema}; streams " + ", ".join(f"{s} <- {f}" for s, f in pairs))
     say(f"# files on disk {len(disk)}, lines on disk {sum(r[2] for r in disk)}; "
@@ -112,8 +115,12 @@ def main() -> int:
               f"{pending} landed within the grace period, pending")
         gone = rows("""SELECT b.stream_name, b.file_name FROM bf b
                        LEFT JOIN disk d USING (stream_name, file_name)
-                       WHERE d.file_name IS NULL ORDER BY 1, 2""")
-        check("R1b committed files no longer on disk", len(gone), gone)
+                       WHERE d.file_name IS NULL AND b.landed_us <= %s ORDER BY 1, 2""",
+                    (now_us,))
+        after = rows("""SELECT count(*) FROM bf b LEFT JOIN disk d USING (stream_name, file_name)
+                        WHERE d.file_name IS NULL AND b.landed_us > %s""", (now_us,))[0][0]
+        check("R1b committed files no longer on disk", len(gone), gone,
+              f"{after} landed after the folder was listed")
 
         short = rows("""SELECT b.stream_name, b.file_name, b.lines AS read, d.lines AS on_disk
                         FROM bf b JOIN disk d USING (stream_name, file_name)

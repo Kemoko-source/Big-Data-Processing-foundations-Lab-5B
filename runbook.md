@@ -1,8 +1,7 @@
 # Runbook: Kloud Kart live shopper activity (Lab 05B)
 
-> DRAFT, 17 Dec 2026, written before the drills. Items marked **[DECISION]** are open and must
-> be filled in by the pipeline owner before the drills; nothing else in this file is a guess:
-> every command below was run on 17 Dec (section 8).
+> Written 17 Dec 2026, before the drills; updated 19 Dec after the drill 1 rehearsal. Nothing
+> in this file is a guess: every command below was run on 17 Dec and 19 Dec (section 10).
 
 For an on-call teammate who has never seen the code. Every command runs from the repo root in
 Git Bash. Folders given to the scripts are paths **inside the Spark container**
@@ -31,7 +30,8 @@ the container, for example `./scripts/dc.sh exec spark ls /opt/kloudkart/checkpo
   name. The stream name names the checkpoint folder (`/opt/kloudkart/checkpoints/<stream>/`) and the rows the
   job writes to `batch_ledger`.
 - **The live stream:** folder `/opt/kloudkart/landing/live`, schema `shopper`, stream `live_v1`.
-  **[DECISION]** confirm these names before the drills.
+  These are the names for the drills. A new stream name (`live_v2`, then `live_v3`) is used
+  only when section 7 says so.
 - **What the job does:** it watches the folder and picks up each new `events_*.csv`, about every
   5 s. It cleans each batch of files and writes it to PostgreSQL **in one transaction**: the
   whole batch is stored or none of it is.
@@ -88,7 +88,8 @@ It prints three things:
 - one freshness line: `state=FRESH`, `STALE` or `UNKNOWN`, with the numbers behind it
 - the last batch lines of the log
 
-Exit codes: 0 running and fresh, 1 stale, 2 the check itself failed, 3 not running.
+Exit codes: 0 running and fresh, 1 stale, 2 the check itself failed, 3 not running, 4 the
+Spark container itself is down (`container=DOWN`; start it with `./scripts/dc.sh up -d spark`).
 
 | Field | Meaning |
 |---|---|
@@ -142,8 +143,9 @@ Exit codes: 0 running and fresh, 1 stale, 2 the check itself failed, 3 not runni
   30 s, a file still waiting has waited over 30 s, or the check itself failed.
 - **Fires** after 2 late checks in a row (one email). **Reminds** every 30 min while still late.
   **Clears** after 2 on-time checks in a row (one email, with how long it lasted).
-- **First responder:** the on-call data engineer. Escalation: **[DECISION]**.
-- Why these settings: `latency_report.md` (freshness alert section) **[DECISION: write it]**.
+- **First responder:** the on-call data engineer. Escalation: the pipeline owner (section 9),
+  when the job is still stale after one restart, or when any reconcile check fails.
+- Why these settings: `latency_report.md`, section "Freshness alert".
 
 Start, stop and check the alert (it runs in its own container, so it keeps watching when the
 job's container stops):
@@ -168,8 +170,8 @@ First steps for whoever receives it:
 4. If it shows `state=UNKNOWN`: the check itself failed, usually because the database is down.
    Check the containers and the database (section 2).
 5. If it shows `state=FRESH`: the alert has cleared.
-6. Tell **[DECISION: who, e.g. Nana's analyst]** when the numbers were not fresh, and for how
-   long. `recent_worst_landed_to_commit_s` and the log's batch lines give the times.
+6. Tell Nana's analyst (who queries the scoreboard) when the numbers were not fresh, and for
+   how long: the `[CLEARED]` email gives the window. `recent_worst_landed_to_commit_s` and the log's batch lines give the times.
 
 ## 5. The job died mid-batch (drill 1)
 
@@ -188,14 +190,21 @@ First steps for whoever receives it:
 - Even without that check, every insert ignores rows already stored. A re-run batch cannot add
   an event or a scoreboard count twice.
 
+**The alert during this:** it fires about 60 to 80 s after the job dies (measured in the
+19 Dec rehearsal) and clears by itself about 2 min after the restart. That is expected; carry on
+with the steps.
+
 **Steps:**
 
 1. **Confirm it is dead:** `./scripts/job_status.sh shopper live_v1 /opt/kloudkart/landing/live`
    shows `process=NOT_RUNNING`. Note the time (UTC).
+   - If it shows `container=DOWN` (exit 4), the whole Spark container was killed. Start it:
+     `./scripts/dc.sh up -d spark` (about 2 s; the checkpoints and the feed are on volumes and
+     survive), then run step 1 again. It now shows `process=NOT_RUNNING`.
 2. **Find what was in flight.** Do not change anything in the checkpoint.
 
    ```bash
-   ./scripts/dc.sh exec spark sh -c 'cd /opt/kloudkart/checkpoints/live_v1 && ls offsets commits'   # planned vs finished batches
+   ./scripts/dc.sh exec spark sh -c 'cd /opt/kloudkart/checkpoints/live_v1 && echo "offsets max: $(ls offsets | sort -n | tail -1)  commits max: $(ls commits | sort -n | tail -1)"'   # planned vs finished
    ./scripts/psql.sh -c "SELECT max(batch_id), max(committed_at) FROM shopper.batch_ledger WHERE stream_name = 'live_v1'"
    tail -5 logs/live_v1.log
    ```
@@ -203,7 +212,11 @@ First steps for whoever receives it:
    - Highest `offsets` number = highest `commits` number: no batch was in flight.
    - `offsets` has N and `commits` does not, and the ledger's max is N − 1: batch N was being
      written and was rolled back. Its files are listed in `/opt/kloudkart/checkpoints/live_v1/sources/0/`, on
-     the lines with `"batchId":N`.
+     the lines with `"batchId":N`:
+     `./scripts/dc.sh exec spark sh -c 'grep -h "\"batchId\":N" /opt/kloudkart/checkpoints/live_v1/sources/0/*'`
+     (put the number for N). For the post-mortem, prove none of a file was stored:
+     `./scripts/psql.sh -c "SELECT (SELECT count(*) FROM shopper.batch_files WHERE file_name = '<file>') AS files, (SELECT count(*) FROM shopper.event_sources WHERE file_name = '<file>') AS sources, (SELECT count(*) FROM shopper.quarantine WHERE file_name = '<file>') AS quarantined"`
+     (all 0). After the restart, the log's `batch N:` line shows the same file stored once.
    - `offsets` has N, `commits` does not, and the ledger's max is N: batch N reached the
      database. Spark will skip it on restart.
 3. **Restart under the same stream name:**
@@ -214,7 +227,8 @@ First steps for whoever receives it:
    `./scripts/reconcile.sh shopper live_v1=/opt/kloudkart/landing/live --grace 30`. Every
    check must PASS and the last line must be `# RECONCILED`. The output is saved in
    `evidence/reconcile/`. `--grace 30` reports files that landed in the last 30 s as pending,
-   not missing, because the job is running.
+   not missing, because the job is running. It takes about a minute. R1b's note "N landed after
+   the folder was listed" is normal while the job runs (files stored after the check started).
 6. Keep `logs/live_v1.log`, the reconcile output and the step 2 output for the post-mortem.
 
 ## 6. What `reconcile.sh` proves
@@ -233,8 +247,9 @@ It reads the files on disk and the tables. It changes nothing.
 
 **If a check fails:**
 - Do not restart or delete anything. Save the output.
-- **R2 failing:** a file was read half-written. **[DECISION]** what to do: re-read under a new
-  stream name (section 7) or reload that file.
+- **R2 failing:** a file was read half-written. Escalate to the pipeline owner, then re-read
+  under a new stream name (section 7): the key makes a re-read safe (ADR-002) and no table is
+  edited by hand. Reconcile the new name afterwards. Not yet rehearsed.
 - Any other check failing: escalate.
 
 ## 7. Deleting a checkpoint
@@ -281,8 +296,11 @@ Facts about this design:
   - keep the checkpoint and stream name, and change only the table and the code that fills it
   - or move to a new stream name (section 7)
 
-**[DECISION]** Which way, and why, goes in the ADR for the drill. The exact change is given on
-the day.
+**Default: keep the checkpoint and the stream name.** The checkpoint holds only which files
+were read, which the change does not touch, so keeping it avoids re-reading the day's files and
+keeps one ledger for the day. Use a new stream name (section 7) only if the job refuses to start
+from the existing checkpoint. The choice made on the day, and why, goes in an ADR for the drill.
+The exact change is given on the day.
 
 Steps common to both:
 
@@ -310,10 +328,11 @@ Steps common to both:
 ## 9. Who owns what
 
 - Pipeline owner: Kemoko.
-- First responder to the alert: the on-call data engineer. Their back-up: **[DECISION]**.
-- Who tells Nana's analyst when numbers were stale or wrong: **[DECISION]**.
+- First responder to the alert: the on-call data engineer. Their back-up: the pipeline owner.
+- Who tells Nana's analyst when numbers were stale or wrong: the first responder, by email, with
+  the window from the `[CLEARED]` email (section 4, step 6).
 
-## 10. How this runbook was tested (17 Dec 2026)
+## 10. How this runbook was tested (17 and 19 Dec 2026)
 
 Tests used a throwaway schema `test_ops`, the frozen dev feed (`landing/`, 459 files), and Spark
 at 2 CPU / 4 GB, `local[2]`. Evidence is in `evidence/runbook_test/test_ops.log` and
@@ -330,7 +349,22 @@ at 2 CPU / 4 GB, `local[2]`. Evidence is in `evidence/runbook_test/test_ops.log`
 | Restart as `test_ops_v2` | re-read every file, stored nothing new |
 | `reconcile.sh` over both names | `# RECONCILED` |
 
+**Drill 1 rehearsal, 19 Dec** (`evidence/drill1_rehearsal/`): a live feed at the normal pace,
+stream `rehearsal_v1`, the alert running; section 5 followed step by step.
+
+| Kill | Result |
+|---|---|
+| `kill -9` of the job's processes during batch 21's COPY (`jobs/ops/drill_kill.py`) | `offsets/21` without `commits/21`, ledger max 20, nothing of batch 21's file stored; on restart batch 21 ran again with the same file; alert fired 60 s after the kill, cleared 2 min later; `# RECONCILED` |
+| `docker kill` of the whole Spark container (landed 2 s after batch 87 finished: nothing in flight) | `job_status.sh` said `container=DOWN`; `dc.sh up -d spark`, then the steps; alert fired 78 s after the kill from its own container; `# RECONCILED` |
+
+What the rehearsal changed:
+- step 2 shows the highest batch numbers (`ls` sorted them as text: 10 before 2)
+- step 1 covers a killed container. Before the fix, with the Spark container down,
+  `dc.sh exec spark` silently ran in the alert's container: `job_status.sh` reported from there
+  and `start_job.sh` printed "started" without starting anything. `dc.sh`, `job_status.sh` and
+  `start_job.sh` now refuse and say to start the container.
+- `reconcile.sh` R1b no longer fails on files stored while it runs (7 such files in the first try)
+
 Not yet tested:
-- a stop **during** the database commit
-- the alert (built 19 Dec and shown firing, reminding and clearing in `evidence/alert/20261219T185918Z/`; section 4 not yet followed cold by someone else)
+- a container kill **during** a write (the process kill covered a mid-write rollback)
 - following this runbook cold, by someone other than its author

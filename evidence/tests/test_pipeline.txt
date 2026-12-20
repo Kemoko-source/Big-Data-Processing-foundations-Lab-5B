@@ -1,6 +1,6 @@
-# tests: started 2026-12-17T14:00:35Z, schema test_unit
+# tests: started 2026-12-19T22:44:12Z, schema test_unit
 # limits: memory.max=4294967296 cpu.max=200000 100000, master local[2]
-# test feed in /tmp/kloudkart_test_d4qzgfrn (inside the container), schema test_unit
+# test feed in /tmp/kloudkart_test_x8x49zc8 (inside the container), schema test_unit
 PASS  F1 line 0: header
 PASS  F1 line 1: event view
 PASS  F1 line 2: event view
@@ -39,4 +39,4 @@ PASS  re-upload: no scoreboard change
 PASS  re-upload: every copy recorded in event_sources
 PASS  reconciliation: batch_files data lines = ledger data lines = keyed + quarantined - 2 bad headers
 # ALL PASSED
-# tests: ended 2026-12-17T14:00:57Z
+# tests: ended 2026-12-19T22:45:04Z

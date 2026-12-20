@@ -6,3 +6,9 @@ gen_end=2026-12-18T15:50:30Z gen_exit=0
 caught_up=yes catchup_s=53 at=2026-12-18T15:51:23Z
 status_after: checked_at=2026-12-18T15:51:22Z state=STALE threshold_s=30 schema=load_p60_x1 stream=load_p60_x1_v1 files_on_disk=99 committed=99 pending=0 oldest_pending_wait_s=0.0 recent_window_s=120 recent_files=22 recent_worst_landed_to_commit_s=58.1 last_batch=5 since_last_commit_s=1.4
 reconcile_exit=0
+# added 2026-12-19: generator.log holds only "./scripts/load_step.sh: line 88: ash: command not
+# found". scripts/load_step.sh was edited (the limits line fix) while this step ran, and bash
+# reads a running script as it goes, so it ran a garbled fragment. The generator itself ran:
+# probe.csv has 99 files (the same 99 files / 7,805 rows as every other 26 ev/s step, e.g.
+# p5_x1/generator.log), but its "written" line was lost, so results.md shows achieved "nan" and
+# files/rows 0 for p60_x1. Latency and CPU figures are unaffected (probe and docker stats).
