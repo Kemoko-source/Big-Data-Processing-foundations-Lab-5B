@@ -1,0 +1,3 @@
+# 2026-12-20T11:18:53.713180Z start: folder=/opt/kloudkart/landing/verify_refactor schema=verify_old stream=verify_old_v1 checkpoint=/opt/kloudkart/checkpoints/verify_old_v1 trigger=5s master=local[2]
+# 2026-12-20T11:19:24.129438Z batch 0: files=99 lines=7900 data=7805 keyed=7760 new_events=7652 new_sources=7702 quarantined=45 scoreboard_cells=136 took=16.53s oldest_landed_to_commit=408.44s
+# 2026-12-20T11:19:24.884954Z trigger 0: rows=7900 durationMs={"addBatch":17865,"commitOffsets":287,"getBatch":7384,"latestOffset":271,"queryPlanning":981,"triggerExecution":26932,"walCommit":96}

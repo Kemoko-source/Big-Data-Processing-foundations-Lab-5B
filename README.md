@@ -161,6 +161,7 @@ evidence/                 the saved output behind every number:
   drill1_container_kill_write/   container kill during a write (postmortem action 4)
   supervisor_drill/         the automatic-restart drill (ADR-006)
   fresh_clone/              fresh clone reproduced end to end; real stack unchanged after
+  refactor_live/            the refactored job run live, compared row for row with the previous code
   reconcile/ tests/ runbook_test/ job/ env/   reconcile outputs, test runs, runbook tests, job logs, versions
 landing/                  (git-ignored) the dev feed and early runs, mounted read-only in the container
 ```

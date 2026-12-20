@@ -1,0 +1,7 @@
+# files read by both: 99
+PASS  batch_files: verify_new 99 rows, verify_old 99 rows; only in verify_new 0, only in verify_old 0
+PASS  events: verify_new 7652 rows, verify_old 7652 rows; only in verify_new 0, only in verify_old 0
+PASS  event_sources: verify_new 7702 rows, verify_old 7702 rows; only in verify_new 0, only in verify_old 0
+PASS  quarantine: verify_new 45 rows, verify_old 45 rows; only in verify_new 0, only in verify_old 0
+PASS  scoreboard_recount: verify_new 136 rows, verify_old 136 rows; only in verify_new 0, only in verify_old 0
+# SAME ROWS
